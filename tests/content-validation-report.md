@@ -1,4 +1,4 @@
-# CagliariGPG P2 — Rapporto contenuti e fonti
+# CagliariGPG P2.1 — Rapporto contenuti e fonti
 
 Data: 21 dicembre 2026
 
@@ -15,7 +15,7 @@ Data: 21 dicembre 2026
 | Informatica pratica | 80 | 76 | 22/42/16 | 25,0% |
 | **Totale** | **460** | **366** | — | **113/460 = 24,6%** |
 
-Casi: 48 distinti (30 P0/P1 + 18 nuovi), tutti con rubrica e lessonRef; 18 con bivi nativi, gli altri con fallback dalla rubrica.
+Casi: 48 distinti, tutti con rubrica, lessonRef e **bivi nativi 48/48** in P2.1 (96 nodi; migliore posizione 32/32/32, più-lunga 32/96). Cue domande P2.1: più-lunga stretta 108/460 (23,5%), inclusiva 142/460 (30,9%), più-corta inclusiva 129/460 (28,0%), ogni materia ≤35% in entrambe le direzioni. Fonti amministrativo con label/type/ancore; `q.penale.p2-040` corretta con distinzione art. 255 Reg. TULPS; dispense v2.1 72 pagine.
 
 ## Fonti e controlli
 

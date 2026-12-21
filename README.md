@@ -1,70 +1,59 @@
-# CagliariGPG P2 completa
+# CagliariGPG P2.1 completa
 
-Web app statica, mobile-first, installabile e offline per prepararsi al concorso per Guardia Particolare Giurata del Comune di Cagliari. La P2 contiene integralmente P0 e P1 e aggiunge espansione contenuti, profili esame, PWA, urna orale e gamification personale. Nessun account, backend, notifica o tracciamento.
+Web app statica, mobile-first, installabile e offline per prepararsi al concorso per Guardia Particolare Giurata del Comune di Cagliari. La P2.1 contiene integralmente P0, P1 e P2 e corregge i rilievi dell'audit pre-consegna, inclusi i residui di roadmap. Nessun account, backend, notifica o tracciamento: progressi e registrazioni restano sul dispositivo.
+
+Versione app: **0.3.1-p2.1** · Schema dati utente: **v4** (invariato rispetto alla P2: aggiornamento senza perdita di progressi).
 
 ## Contenuti
 
-- **460 domande/concetti distinti**: TULPS/DM 269 60, penale/procedura 60, TUEL 60, amministrativo 60, privacy 60, inglese operativo 80, informatica pratica 80.
-- ID delle 94 domande P0/P1 invariati; 366 nuove domande verificate su fonti ufficiali o didattiche affidabili, con spiegazioni dei distrattori e collegamento alla dispensa.
-- **48 casi operativi distinti**, tutti con rubrica; 18 nuovi casi a bivi nativi e fallback a bivi dalla rubrica per gli altri.
-- 7 dispense aggiornate P1, 63 pagine, 43 sezioni ricercabili e collegate a domande/casi.
-- Mappa completa dei 500 ID legacy e recupero JSON Base/Avanzata.
+- **460 domande/concetti distinti**: TULPS/DM 269 60, penale/procedura 60, TUEL 60, amministrativo 60, privacy 60, inglese operativo 80, informatica pratica 80. ID e conceptId invariati rispetto alla P2.
+- **48 casi operativi distinti**, tutti con rubrica e **bivi nativi per tutti i 48** (96 nodi); scelte mescolate a ogni tentativo, posizione/lunghezza della scelta migliore non deterministiche.
+- Cue di lunghezza monitorati dal validatore in entrambe le direzioni, pari merito inclusi: più-lunga inclusiva 142/460 (30,9%), più-corta inclusiva 129/460 (28,0%), ogni materia ≤35%.
+- 7 dispense aggiornate P2.1, **72 pagine**, 43 sezioni ricercabili collegate a domande/casi con pagina PDF corretta.
+- Mappa completa dei 500 ID legacy e recupero JSON Base/Avanzata, più rilevamento guidato delle chiavi legacy sullo stesso dominio (mai import automatico).
 
-## Studio e simulazioni
+## Studio, simulazioni, orale
 
-- Diagnosi, missione quotidiana 5/10/15/20 minuti, ripasso programmato, padronanza/statistiche e piano settimanale P1.
-- Quiz riprovabile, opzioni mescolate, sicurezza, fonti e sezione dispensa.
-- Preset breve/standard/intensivo e profilo personalizzato: numero, durata, punti corretta/errata/vuota, soglia, distribuzione per materia, inglese/informatica separati o esclusi, stato ipotesi/ufficiale, fonte/data/istruzioni.
-- Import/export profili esame; storico simulazioni con snapshot del profilo usato.
-- Al 21/12/2026 le fonti ufficiali consultate confermano scritta max 30 e soglia 21/30, ma **non** numero quesiti, durata, distribuzione o punteggi unitari/penalità: i preset restano ipotesi. Dettagli in `tests/official-exam-research.md`.
+- Onboarding primo avvio con importazione legacy evidente; diagnosi, missione quotidiana 5/10/15/20 minuti, ripasso programmato, padronanza/statistiche e piano settimanale.
+- Quiz riprovabile, opzioni mescolate, sicurezza dichiarata (nessuna preselezione), fonti con etichetta visibile e sezione dispensa.
+- **Ascolto inglese** con sintesi vocale del dispositivo (voce/velocità, fallback dichiarato) in laboratorio, quiz e orale; contenuti inglesi con `lang="en"`.
+- **Informatica interattiva**: ordinamento di azioni e scenari sequenziali con progresso e XP anti-abuso.
+- Preset breve/standard/intensivo e profilo personalizzato; avvisi timer a 5 e 1 minuto, controllo scadenza al ritorno in primo piano. I preset restano **ipotetici** finché Comune/InPA/Commissione non pubblicano numero quesiti, durata, distribuzione e penalità; un profilo importato dichiarato "ufficiale" è etichettato come dichiarato, non verificato.
+- Urna orale con preparazione/esposizione, niente scaletta prima del tentativo, ripresa con fase e tempi; audio facoltativo solo locale, scarto reale, microfono fermato a ogni uscita, limiti durata/dimensione, mai nel backup.
+- Gamification personale con XP anti-farming (sottotetti per attività, durate minime, diagnosi/missione non farmabili), gradi, badge, mappa, missioni settimanali, serie con recupero e sfide locali.
 
-## Orale e casi a bivi
+## Dati, sicurezza, compatibilità
 
-- Urna orale per materia, domanda, caso, inglese e informatica; preparazione ed esposizione configurabili, scaletta/modello dopo il tentativo, griglia, errori critici, riprogramma dei concetti deboli e storico.
-- Registrazione audio facoltativa solo locale, con fallback e cancellazione; l'audio non viene caricato né incluso nel backup.
-- Simulazione orale completa: materie, caso, inglese e informatica, con incrementi di riferimento max 1,5 punti ciascuno e report prudente.
-- Casi a bivi con punteggi sicurezza/legalità/comunicazione/documentazione e debrief.
-
-## Gamification personale
-
-XP anti-abuso con tetti e rendimenti decrescenti, 7 gradi, badge, mappa stilizzata di Cagliari, missioni settimanali, serie con recupero, record personali e sfide asincrone tramite codice locale. Nessuna classifica pubblica e nessuna notifica. Suoni disattivati per impostazione predefinita; movimento ridotto rispettato.
+- Import backup/legacy/profili/challenge con validazione profonda e normalizzazione: limiti di dimensione/stringhe/array/date, chiavi pericolose rifiutate, escaping sistematico, niente HTML injection né crash persistenti. Il checksum è integrità, non autenticità dell'origine.
+- Merge sicuro con anteprima; XP dichiarati senza eventi limitati (+400 max non verificabili), tetto giornaliero applicato anche agli import.
+- Recupero automatico da chiavi P1/P0 se la v4 è corrotta (copia diagnostica conservata); errori di quota senza falsi successi; multi-tab con merge; reset completo di tutte le chiavi `cagliari_gpg_*` dopo backup preventivo.
+- Backup non cifrato: l'app avvisa di custodirlo; nome file con data Europe/Rome. Audio escluso dal backup.
+- Tema chiaro/scuro/automatico, contrasto elevato, testo grande uniforme, movimento ridotto, navigazione leggibile, pattern tab corretto, link esterni segnalati.
 
 ## PWA offline
 
-Manifest, icone 192/512/maskable, service worker versionato e cache di shell, CSS/JS, JSON, icone e PDF. Aggiornamenti proposti con conferma, fallback offline e istruzioni di installazione Android/iOS. Tutti i percorsi sono relativi e compatibili con sottopercorsi GitHub Pages.
+Manifest e icone 192/512/maskable con percorsi relativi; service worker `cagliari-gpg-p2-1-v1` resiliente: precache per singolo asset con controllo `response.ok`, un 404 opzionale non blocca l'installazione, shell critica incompleta mantiene la versione precedente (niente combinazioni miste), aggiornamento solo dopo conferma e salvataggio riuscito. Barre di progresso compatibili con la CSP senza indebolirla.
 
-## Dati e compatibilità
+## Aggiornamento del repository esistente
 
-Schema utente v4. Stato locale e backup P0 v2/P1 v3 vengono migrati senza perdita; le vecchie chiavi non vengono cancellate. Import legacy Base/Avanzata invariato. Backup P2 con checksum SHA-256; audio escluso. Conservare periodicamente una copia del backup fuori dal telefono.
+Vedi `GUIDA-AGGIORNAMENTO.md`: sostituire il contenuto del repository `cagliari-gpg` con il contenuto di questa cartella (non la cartella stessa), senza toccare il repository della vecchia app. I progressi sul telefono non dipendono dai file del repository e restano intatti; esportare comunque un backup prima dell'aggiornamento.
 
-## Pubblicazione su GitHub Pages
-
-1. Creare un repository GitHub, ad esempio `cagliari-gpg`.
-2. Caricare **il contenuto** di questa cartella nella root del branch scelto, con `index.html` nella root.
-3. Aprire **Settings → Pages**, scegliere **Deploy from a branch**, branch `main`, cartella `/ (root)`.
-4. Aprire l'URL pubblicato da smartphone Android e verificare installazione, offline, quiz, orale, simulazione, PDF e importazioni.
-
-Per prova locale usare un server HTTP, ad esempio `python3 -m http.server 8000` dalla cartella dell'app; non aprire soltanto `index.html` da file locale.
+`tests/` e `tools/` restano nel pacchetto per manutenzione e trasparenza (validatore e regressioni rieseguibili); non contengono segreti né dati personali. Se si preferisce un repository pubblico minimale, possono essere rimossi dopo l'aggiornamento senza effetto sull'app, conservandone una copia locale.
 
 ## Validazione e test
 
 ```bash
 python3 tools/validate-content.py .
 node tests/run-tests.mjs
+node tests/p21-regressions.mjs
 node --check assets/app.js
 node --check service-worker.js
 ```
 
-Rapporti: `tests/test-report.md`, `tests/content-validation-report.md`, `tests/official-exam-research.md`, oltre ai rapporti P0/P1 conservati.
+Rapporti: `tests/p21-corrections-report.md` (mapping audit→fix→test), `tests/test-report.md`, `tests/content-validation-report.md`, `tests/official-exam-research.md`. Checklist telefono: `CHECKLIST-COLLAUDO.md`.
 
 ## Limiti noti
 
 - Modalità ufficiali della prova non ancora pubblicate nelle fonti consultate: preset ipotetici.
-- Regolamento interno, procedure dell'Ente/Prefettura, piano di emergenza e criteri della Commissione non forniti; checklist operative da confermare con disposizioni interne.
-- Nessuna revisione legale esterna; inglese/informatica sono supporti didattici, non programma ufficiale dettagliato.
-- PWA, audio e interfaccia richiedono prova finale su Android/Chrome e GitHub Pages pubblicato.
-- Pubblicazione subordinata alla revisione di Piergiorgio.
-
-## Checklist di revisione
-
-Verificare su Android: installazione PWA e riapertura offline; importazione anteprima JSON reali e backup P0/P1; diagnosi e missione; simulazione con profilo personalizzato e penalità; urna orale con timer/audio; caso a bivi; mappa/badge/sfida; apertura PDF; backup P2 esportato e reimportato; leggibilità con testo ingrandito.
+- Regolamento interno, procedure Ente/Prefettura, piano di emergenza e criteri della Commissione non forniti; nessuna revisione legale esterna.
+- Installazione PWA, offline reale, microfono, voci TTS e TalkBack richiedono collaudo sul telefono Android (checklist allegata); non dichiarati come testati in questo ambiente.

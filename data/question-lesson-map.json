@@ -1,2767 +1,2767 @@
 {
-  "version": 2,
-  "updatedAt": "2026-12-21",
-  "count": 460,
-  "map": {
-    "q.tulps.advanced-01": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.advanced-01",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.advanced-02": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.advanced-02",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.advanced-03": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.advanced-03",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.advanced-04": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.advanced-04",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.advanced-05": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.advanced-05",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.advanced-25": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.advanced-25",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.base-01": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.base-01",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.base-02": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.base-02",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.base-03": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.base-03",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.base-04": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.base-04",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.base-05": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.base-05",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.base-06": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.base-06",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.base-07": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.base-07",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.base-08": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.base-08",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.base-41": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.base-41",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.base-42": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.base-42",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.base-43": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.base-43",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.base-44": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.base-44",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.base-61": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.base-61",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.base-62": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.base-62",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-001": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.p2-001",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.p2-002": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.p2-002",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.p2-003": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-003",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-004": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-004",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-005": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-005",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-006": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-006",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-007": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-007",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-008": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-008",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-009": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-009",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-010": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-010",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-011": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-011",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-012": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-012",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-013": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-013",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-014": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-014",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-015": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-015",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-016": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-016",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-017": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-017",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-018": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-018",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-019": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-019",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-020": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s3-requisiti-nomina",
-      "conceptId": "tulps.p2-020",
-      "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
-    },
-    "q.tulps.p2-021": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.p2-021",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.p2-022": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.p2-022",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.p2-023": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.p2-023",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.p2-024": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.p2-024",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.p2-025": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s2-oggetto-limiti",
-      "conceptId": "tulps.p2-025",
-      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
-    },
-    "q.tulps.p2-026": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-026",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-027": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-027",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-028": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-028",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-029": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-029",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-030": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-030",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-031": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-031",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-032": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s1-quadro-autorita",
-      "conceptId": "tulps.p2-032",
-      "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
-    },
-    "q.tulps.p2-033": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.p2-033",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.p2-034": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.p2-034",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.p2-035": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s4-uniforme-verbali-servizi",
-      "conceptId": "tulps.p2-035",
-      "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
-    },
-    "q.tulps.p2-036": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.p2-036",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.p2-037": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.p2-037",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.p2-038": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.p2-038",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.p2-039": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s5-armi-formazione",
-      "conceptId": "tulps.p2-039",
-      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
-    },
-    "q.tulps.p2-040": {
-      "dispensaId": "dispensa-1",
-      "sectionId": "d1-s6-procedure-operative",
-      "conceptId": "tulps.p2-040",
-      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
-    },
-    "q.penale.advanced-06": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.advanced-06",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.advanced-07": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.advanced-07",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.advanced-08": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.advanced-08",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.advanced-09": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.advanced-09",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.advanced-10": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s6-patrimonio-persona",
-      "conceptId": "penale.advanced-10",
-      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
-    },
-    "q.penale.advanced-26": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.advanced-26",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.base-09": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.base-09",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.base-10": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.base-10",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.base-11": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s1-qualifiche",
-      "conceptId": "penale.base-11",
-      "lessonRef": "dispensa-2#d2-s1-qualifiche"
-    },
-    "q.penale.base-12": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.base-12",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.base-13": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.base-13",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.base-14": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.base-14",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.base-15": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.base-15",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.base-16": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.base-16",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.base-45": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.base-45",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.base-46": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.base-46",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.base-47": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.base-47",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.base-48": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.base-48",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.base-63": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s1-qualifiche",
-      "conceptId": "penale.base-63",
-      "lessonRef": "dispensa-2#d2-s1-qualifiche"
-    },
-    "q.penale.base-64": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.base-64",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.p2-001": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s1-qualifiche",
-      "conceptId": "penale.p2-001",
-      "lessonRef": "dispensa-2#d2-s1-qualifiche"
-    },
-    "q.penale.p2-002": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s1-qualifiche",
-      "conceptId": "penale.p2-002",
-      "lessonRef": "dispensa-2#d2-s1-qualifiche"
-    },
-    "q.penale.p2-003": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s1-qualifiche",
-      "conceptId": "penale.p2-003",
-      "lessonRef": "dispensa-2#d2-s1-qualifiche"
-    },
-    "q.penale.p2-004": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s1-qualifiche",
-      "conceptId": "penale.p2-004",
-      "lessonRef": "dispensa-2#d2-s1-qualifiche"
-    },
-    "q.penale.p2-005": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-005",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-006": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-006",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-007": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-007",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-008": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-008",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-009": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-009",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-010": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-010",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-011": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-011",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-012": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s2-reato-procedibilita",
-      "conceptId": "penale.p2-012",
-      "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
-    },
-    "q.penale.p2-013": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.p2-013",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.p2-014": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.p2-014",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.p2-015": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.p2-015",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.p2-016": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.p2-016",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.p2-017": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.p2-017",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.p2-018": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s3-giustificazioni-arma",
-      "conceptId": "penale.p2-018",
-      "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
-    },
-    "q.penale.p2-019": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.p2-019",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.p2-020": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.p2-020",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.p2-021": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.p2-021",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.p2-022": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.p2-022",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.p2-023": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.p2-023",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.p2-024": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.p2-024",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.p2-025": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s4-flagranza-denuncia",
-      "conceptId": "penale.p2-025",
-      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
-    },
-    "q.penale.p2-026": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.p2-026",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.p2-027": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.p2-027",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.p2-028": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.p2-028",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.p2-029": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.p2-029",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.p2-030": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.p2-030",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.p2-031": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s5-reati-pa",
-      "conceptId": "penale.p2-031",
-      "lessonRef": "dispensa-2#d2-s5-reati-pa"
-    },
-    "q.penale.p2-032": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s6-patrimonio-persona",
-      "conceptId": "penale.p2-032",
-      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
-    },
-    "q.penale.p2-033": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s6-patrimonio-persona",
-      "conceptId": "penale.p2-033",
-      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
-    },
-    "q.penale.p2-034": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s6-patrimonio-persona",
-      "conceptId": "penale.p2-034",
-      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
-    },
-    "q.penale.p2-035": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s6-patrimonio-persona",
-      "conceptId": "penale.p2-035",
-      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
-    },
-    "q.penale.p2-036": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s6-patrimonio-persona",
-      "conceptId": "penale.p2-036",
-      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
-    },
-    "q.penale.p2-037": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s6-patrimonio-persona",
-      "conceptId": "penale.p2-037",
-      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
-    },
-    "q.penale.p2-038": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s7-condotta-documentazione",
-      "conceptId": "penale.p2-038",
-      "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
-    },
-    "q.penale.p2-039": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s7-condotta-documentazione",
-      "conceptId": "penale.p2-039",
-      "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
-    },
-    "q.penale.p2-040": {
-      "dispensaId": "dispensa-2",
-      "sectionId": "d2-s7-condotta-documentazione",
-      "conceptId": "penale.p2-040",
-      "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
-    },
-    "q.tuel.advanced-11": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.advanced-11",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.advanced-12": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.advanced-12",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.advanced-13": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.advanced-13",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.advanced-14": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.advanced-14",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.advanced-21": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.advanced-21",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.base-17": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.base-17",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.base-18": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s4-ordinanze-crisi",
-      "conceptId": "tuel.base-18",
-      "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
-    },
-    "q.tuel.base-19": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.base-19",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.base-20": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.base-20",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.base-21": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.base-21",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.base-22": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.base-22",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.base-23": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.base-23",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.base-49": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.base-49",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.base-50": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.base-50",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.base-51": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.base-51",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.base-65": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.base-65",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.base-66": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s4-ordinanze-crisi",
-      "conceptId": "tuel.base-66",
-      "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
-    },
-    "q.tuel.p2-001": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-001",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-002": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-002",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-003": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-003",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-004": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-004",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-005": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-005",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-006": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-006",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-007": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-007",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-008": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s1-comune-fonti",
-      "conceptId": "tuel.p2-008",
-      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
-    },
-    "q.tuel.p2-009": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-009",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-010": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-010",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-011": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-011",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-012": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-012",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-013": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-013",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-014": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-014",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-015": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-015",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-016": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s2-consiglio",
-      "conceptId": "tuel.p2-016",
-      "lessonRef": "dispensa-3#d3-s2-consiglio"
-    },
-    "q.tuel.p2-017": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-017",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-018": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-018",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-019": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-019",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-020": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-020",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-021": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-021",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-022": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-022",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-023": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-023",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-024": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-024",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-025": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s3-giunta-sindaco",
-      "conceptId": "tuel.p2-025",
-      "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
-    },
-    "q.tuel.p2-026": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s4-ordinanze-crisi",
-      "conceptId": "tuel.p2-026",
-      "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
-    },
-    "q.tuel.p2-027": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s4-ordinanze-crisi",
-      "conceptId": "tuel.p2-027",
-      "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
-    },
-    "q.tuel.p2-028": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s4-ordinanze-crisi",
-      "conceptId": "tuel.p2-028",
-      "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
-    },
-    "q.tuel.p2-029": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s4-ordinanze-crisi",
-      "conceptId": "tuel.p2-029",
-      "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
-    },
-    "q.tuel.p2-030": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.p2-030",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.p2-031": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.p2-031",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.p2-032": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.p2-032",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.p2-033": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.p2-033",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.p2-034": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.p2-034",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.p2-035": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s5-indirizzo-gestione",
-      "conceptId": "tuel.p2-035",
-      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
-    },
-    "q.tuel.p2-036": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-036",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.p2-037": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-037",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.p2-038": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-038",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.p2-039": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-039",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.p2-040": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-040",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.p2-041": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-041",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.p2-042": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-042",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.tuel.p2-043": {
-      "dispensaId": "dispensa-3",
-      "sectionId": "d3-s6-segretario-controlli",
-      "conceptId": "tuel.p2-043",
-      "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
-    },
-    "q.amministrativo.advanced-15": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.advanced-15",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.advanced-16": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.advanced-16",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.advanced-17": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.advanced-17",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.advanced-22": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.advanced-22",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.base-24": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.base-24",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.base-25": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.base-25",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.base-26": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.base-26",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.base-27": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s6-codice-comportamento",
-      "conceptId": "amministrativo.base-27",
-      "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
-    },
-    "q.amministrativo.base-28": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.base-28",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.base-29": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.base-29",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.base-30": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.base-30",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.base-52": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.base-52",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.base-53": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.base-53",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.base-54": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.base-54",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.base-67": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.base-67",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.base-68": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.base-68",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-001": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-001",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-002": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-002",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-003": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-003",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-004": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-004",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-005": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-005",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-006": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-006",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-007": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-007",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-008": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-008",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-009": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-009",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-010": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-010",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-011": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-011",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-012": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-012",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-013": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-013",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-014": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-014",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-015": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s1-procedimento",
-      "conceptId": "amministrativo.p2-015",
-      "lessonRef": "dispensa-4#d4-s1-procedimento"
-    },
-    "q.amministrativo.p2-016": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-016",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-017": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-017",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-018": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-018",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-019": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-019",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-020": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-020",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-021": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s2-termini-silenzio",
-      "conceptId": "amministrativo.p2-021",
-      "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
-    },
-    "q.amministrativo.p2-022": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.p2-022",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.p2-023": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.p2-023",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.p2-024": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.p2-024",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.p2-025": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.p2-025",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.p2-026": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s3-invalidita-autotutela",
-      "conceptId": "amministrativo.p2-026",
-      "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
-    },
-    "q.amministrativo.p2-027": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.p2-027",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.p2-028": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.p2-028",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.p2-029": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.p2-029",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.p2-030": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.p2-030",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.p2-031": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.p2-031",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.p2-032": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.p2-032",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.p2-033": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s4-accesso",
-      "conceptId": "amministrativo.p2-033",
-      "lessonRef": "dispensa-4#d4-s4-accesso"
-    },
-    "q.amministrativo.p2-034": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-034",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-035": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-035",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-036": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-036",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-037": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s6-codice-comportamento",
-      "conceptId": "amministrativo.p2-037",
-      "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
-    },
-    "q.amministrativo.p2-038": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-038",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-039": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-039",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-040": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-040",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-041": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-041",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-042": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-042",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-043": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s5-autocert-impiego",
-      "conceptId": "amministrativo.p2-043",
-      "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
-    },
-    "q.amministrativo.p2-044": {
-      "dispensaId": "dispensa-4",
-      "sectionId": "d4-s6-codice-comportamento",
-      "conceptId": "amministrativo.p2-044",
-      "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
-    },
-    "q.privacy.advanced-18": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.advanced-18",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.advanced-19": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.advanced-19",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.advanced-23": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.advanced-23",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.base-31": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.base-31",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.base-32": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.base-32",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.base-33": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.base-33",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.base-34": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.base-34",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.base-35": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.base-35",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.base-36": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.base-36",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.base-55": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.base-55",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.base-56": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.base-56",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.base-59": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.base-59",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-001": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-001",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-002": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-002",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-003": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-003",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-004": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-004",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-005": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-005",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-006": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-006",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-007": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-007",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-008": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s1-principi-definizioni",
-      "conceptId": "privacy.p2-008",
-      "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
-    },
-    "q.privacy.p2-009": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-009",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-010": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-010",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-011": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-011",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-012": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-012",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-013": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-013",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-014": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-014",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-015": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-015",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-016": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-016",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-017": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-017",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-018": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-018",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-019": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-019",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-020": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-020",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-021": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s2-ruoli-base-diritti",
-      "conceptId": "privacy.p2-021",
-      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
-    },
-    "q.privacy.p2-022": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s3-portineria-registri",
-      "conceptId": "privacy.p2-022",
-      "lessonRef": "dispensa-5#d5-s3-portineria-registri"
-    },
-    "q.privacy.p2-023": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s3-portineria-registri",
-      "conceptId": "privacy.p2-023",
-      "lessonRef": "dispensa-5#d5-s3-portineria-registri"
-    },
-    "q.privacy.p2-024": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s3-portineria-registri",
-      "conceptId": "privacy.p2-024",
-      "lessonRef": "dispensa-5#d5-s3-portineria-registri"
-    },
-    "q.privacy.p2-025": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s3-portineria-registri",
-      "conceptId": "privacy.p2-025",
-      "lessonRef": "dispensa-5#d5-s3-portineria-registri"
-    },
-    "q.privacy.p2-026": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s3-portineria-registri",
-      "conceptId": "privacy.p2-026",
-      "lessonRef": "dispensa-5#d5-s3-portineria-registri"
-    },
-    "q.privacy.p2-027": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-027",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-028": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-028",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-029": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-029",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-030": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-030",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-031": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-031",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-032": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-032",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-033": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-033",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-034": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s4-videosorveglianza",
-      "conceptId": "privacy.p2-034",
-      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
-    },
-    "q.privacy.p2-035": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.p2-035",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.p2-036": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.p2-036",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.p2-037": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.p2-037",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.p2-038": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.p2-038",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.p2-039": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.p2-039",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.p2-040": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.p2-040",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.p2-041": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
-      "conceptId": "privacy.p2-041",
-      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
-    },
-    "q.privacy.p2-042": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.p2-042",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.p2-043": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.p2-043",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.p2-044": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.p2-044",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.p2-045": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.p2-045",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.p2-046": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.p2-046",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.p2-047": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.p2-047",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.privacy.p2-048": {
-      "dispensaId": "dispensa-5",
-      "sectionId": "d5-s6-breach-richieste",
-      "conceptId": "privacy.p2-048",
-      "lessonRef": "dispensa-5#d5-s6-breach-richieste"
-    },
-    "q.inglese.advanced-24": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.advanced-24",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.base-37": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.base-37",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.base-38": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.base-38",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.base-57": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.base-57",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.base-60": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.base-60",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-001": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-001",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-002": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-002",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-003": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-003",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-004": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-004",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-005": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-005",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-006": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-006",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-007": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-007",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-008": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-008",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-009": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-009",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-010": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-010",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-011": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-011",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-012": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-012",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-013": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-013",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-014": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-014",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-015": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-015",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-016": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-016",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-017": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-017",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-018": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-018",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-019": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-019",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-020": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-020",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-021": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-021",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-022": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-022",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-023": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-023",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-024": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-024",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-025": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-025",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-026": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-026",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-027": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-027",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-028": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-028",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-029": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-029",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-030": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-030",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-031": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-031",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-032": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-032",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-033": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-033",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-034": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-034",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-035": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-035",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-036": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-036",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-037": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-037",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-038": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-038",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-039": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-039",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-040": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-040",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-041": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-041",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-042": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-042",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-043": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-043",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-044": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-044",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-045": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-045",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-046": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-046",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-047": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-047",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-048": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-048",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-049": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-049",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-050": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-050",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-051": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-051",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-052": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-052",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-053": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-053",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-054": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-054",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-055": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s2-indicazioni",
-      "conceptId": "inglese.p2-055",
-      "lessonRef": "dispensa-6#d6-s2-indicazioni"
-    },
-    "q.inglese.p2-056": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-056",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-057": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-057",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-058": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-058",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-059": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-059",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-060": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-060",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-061": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-061",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-062": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-062",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-063": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-063",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-064": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-064",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-065": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-065",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-066": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-066",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-067": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-067",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-068": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s1-documenti",
-      "conceptId": "inglese.p2-068",
-      "lessonRef": "dispensa-6#d6-s1-documenti"
-    },
-    "q.inglese.p2-069": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-069",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-070": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-070",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.inglese.p2-071": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s5-dialoghi-comprensione",
-      "conceptId": "inglese.p2-071",
-      "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
-    },
-    "q.inglese.p2-072": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s3-regole-segnaletica",
-      "conceptId": "inglese.p2-072",
-      "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
-    },
-    "q.inglese.p2-073": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-073",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-074": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s4-emergenze",
-      "conceptId": "inglese.p2-074",
-      "lessonRef": "dispensa-6#d6-s4-emergenze"
-    },
-    "q.inglese.p2-075": {
-      "dispensaId": "dispensa-6",
-      "sectionId": "d6-s6-pronuncia-orale",
-      "conceptId": "inglese.p2-075",
-      "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
-    },
-    "q.informatica.advanced-20": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.advanced-20",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.base-39": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.base-39",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.base-40": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.base-40",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.base-58": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.base-58",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-001": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-001",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-002": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-002",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-003": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-003",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-004": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-004",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-005": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-005",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-006": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-006",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-007": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-007",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-008": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-008",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-009": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-009",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-010": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-010",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-011": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-011",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-012": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-012",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-013": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-013",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-014": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-014",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-015": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-015",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-016": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-016",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-017": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-017",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-018": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-018",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-019": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-019",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-020": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-020",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-021": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-021",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-022": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-022",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-023": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-023",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-024": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-024",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-025": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-025",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-026": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-026",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-027": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-027",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-028": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-028",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-029": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-029",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-030": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-030",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-031": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-031",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-032": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-032",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-033": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-033",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-034": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-034",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-035": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-035",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-036": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-036",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-037": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-037",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-038": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-038",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-039": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-039",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-040": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-040",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-041": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-041",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-042": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-042",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-043": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-043",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-044": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-044",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-045": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-045",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-046": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s4-email-pec-firma",
-      "conceptId": "informatica.p2-046",
-      "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
-    },
-    "q.informatica.p2-047": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-047",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-048": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-048",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-049": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-049",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-050": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-050",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-051": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-051",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-052": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-052",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-053": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-053",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-054": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s5-browser-servizi-privacy",
-      "conceptId": "informatica.p2-054",
-      "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
-    },
-    "q.informatica.p2-055": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-055",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-056": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-056",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-057": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-057",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-058": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-058",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-059": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-059",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-060": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-060",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-061": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-061",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-062": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-062",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-063": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-063",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-064": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-064",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-065": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-065",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-066": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-066",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-067": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-067",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-068": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-068",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-069": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s3-file-documenti-backup",
-      "conceptId": "informatica.p2-069",
-      "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
-    },
-    "q.informatica.p2-070": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s2-phishing-malware",
-      "conceptId": "informatica.p2-070",
-      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
-    },
-    "q.informatica.p2-071": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-071",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    },
-    "q.informatica.p2-072": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-072",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-073": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-073",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-074": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-074",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-075": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s1-account-postazione",
-      "conceptId": "informatica.p2-075",
-      "lessonRef": "dispensa-7#d7-s1-account-postazione"
-    },
-    "q.informatica.p2-076": {
-      "dispensaId": "dispensa-7",
-      "sectionId": "d7-s6-video-incidenti",
-      "conceptId": "informatica.p2-076",
-      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
-    }
+ "version": 3,
+ "updatedAt": "2026-12-21",
+ "count": 460,
+ "map": {
+  "q.tulps.advanced-01": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.advanced-01",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.advanced-02": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.advanced-02",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.advanced-03": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.advanced-03",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.advanced-04": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.advanced-04",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.advanced-05": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.advanced-05",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.advanced-25": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.advanced-25",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.base-01": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.base-01",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.base-02": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.base-02",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.base-03": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.base-03",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.base-04": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.base-04",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.base-05": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.base-05",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.base-06": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.base-06",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.base-07": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.base-07",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.base-08": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.base-08",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.base-41": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.base-41",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.base-42": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.base-42",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.base-43": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.base-43",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.base-44": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.base-44",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.base-61": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.base-61",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.base-62": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.base-62",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-001": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.p2-001",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.p2-002": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.p2-002",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.p2-003": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-003",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-004": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-004",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-005": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-005",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-006": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-006",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-007": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-007",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-008": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-008",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-009": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-009",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-010": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-010",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-011": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-011",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-012": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-012",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-013": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-013",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-014": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-014",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-015": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-015",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-016": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-016",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-017": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-017",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-018": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-018",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-019": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-019",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-020": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s3-requisiti-nomina",
+   "conceptId": "tulps.p2-020",
+   "lessonRef": "dispensa-1#d1-s3-requisiti-nomina"
+  },
+  "q.tulps.p2-021": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.p2-021",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.p2-022": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.p2-022",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.p2-023": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.p2-023",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.p2-024": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.p2-024",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.p2-025": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s2-oggetto-limiti",
+   "conceptId": "tulps.p2-025",
+   "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+  },
+  "q.tulps.p2-026": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-026",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-027": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-027",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-028": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-028",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-029": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-029",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-030": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-030",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-031": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-031",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-032": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s1-quadro-autorita",
+   "conceptId": "tulps.p2-032",
+   "lessonRef": "dispensa-1#d1-s1-quadro-autorita"
+  },
+  "q.tulps.p2-033": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.p2-033",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.p2-034": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.p2-034",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.p2-035": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s4-uniforme-verbali-servizi",
+   "conceptId": "tulps.p2-035",
+   "lessonRef": "dispensa-1#d1-s4-uniforme-verbali-servizi"
+  },
+  "q.tulps.p2-036": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.p2-036",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.p2-037": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.p2-037",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.p2-038": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.p2-038",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.p2-039": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s5-armi-formazione",
+   "conceptId": "tulps.p2-039",
+   "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+  },
+  "q.tulps.p2-040": {
+   "dispensaId": "dispensa-1",
+   "sectionId": "d1-s6-procedure-operative",
+   "conceptId": "tulps.p2-040",
+   "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+  },
+  "q.penale.advanced-06": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.advanced-06",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.advanced-07": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.advanced-07",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.advanced-08": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.advanced-08",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.advanced-09": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.advanced-09",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.advanced-10": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s6-patrimonio-persona",
+   "conceptId": "penale.advanced-10",
+   "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+  },
+  "q.penale.advanced-26": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.advanced-26",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.base-09": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.base-09",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.base-10": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.base-10",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.base-11": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s1-qualifiche",
+   "conceptId": "penale.base-11",
+   "lessonRef": "dispensa-2#d2-s1-qualifiche"
+  },
+  "q.penale.base-12": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.base-12",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.base-13": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.base-13",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.base-14": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.base-14",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.base-15": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.base-15",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.base-16": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.base-16",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.base-45": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.base-45",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.base-46": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.base-46",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.base-47": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.base-47",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.base-48": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.base-48",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.base-63": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s1-qualifiche",
+   "conceptId": "penale.base-63",
+   "lessonRef": "dispensa-2#d2-s1-qualifiche"
+  },
+  "q.penale.base-64": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.base-64",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.p2-001": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s1-qualifiche",
+   "conceptId": "penale.p2-001",
+   "lessonRef": "dispensa-2#d2-s1-qualifiche"
+  },
+  "q.penale.p2-002": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s1-qualifiche",
+   "conceptId": "penale.p2-002",
+   "lessonRef": "dispensa-2#d2-s1-qualifiche"
+  },
+  "q.penale.p2-003": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s1-qualifiche",
+   "conceptId": "penale.p2-003",
+   "lessonRef": "dispensa-2#d2-s1-qualifiche"
+  },
+  "q.penale.p2-004": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s1-qualifiche",
+   "conceptId": "penale.p2-004",
+   "lessonRef": "dispensa-2#d2-s1-qualifiche"
+  },
+  "q.penale.p2-005": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-005",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-006": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-006",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-007": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-007",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-008": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-008",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-009": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-009",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-010": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-010",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-011": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-011",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-012": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s2-reato-procedibilita",
+   "conceptId": "penale.p2-012",
+   "lessonRef": "dispensa-2#d2-s2-reato-procedibilita"
+  },
+  "q.penale.p2-013": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.p2-013",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.p2-014": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.p2-014",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.p2-015": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.p2-015",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.p2-016": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.p2-016",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.p2-017": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.p2-017",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.p2-018": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s3-giustificazioni-arma",
+   "conceptId": "penale.p2-018",
+   "lessonRef": "dispensa-2#d2-s3-giustificazioni-arma"
+  },
+  "q.penale.p2-019": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.p2-019",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.p2-020": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.p2-020",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.p2-021": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.p2-021",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.p2-022": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.p2-022",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.p2-023": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.p2-023",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.p2-024": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.p2-024",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.p2-025": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s4-flagranza-denuncia",
+   "conceptId": "penale.p2-025",
+   "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+  },
+  "q.penale.p2-026": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.p2-026",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.p2-027": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.p2-027",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.p2-028": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.p2-028",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.p2-029": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.p2-029",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.p2-030": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.p2-030",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.p2-031": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s5-reati-pa",
+   "conceptId": "penale.p2-031",
+   "lessonRef": "dispensa-2#d2-s5-reati-pa"
+  },
+  "q.penale.p2-032": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s6-patrimonio-persona",
+   "conceptId": "penale.p2-032",
+   "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+  },
+  "q.penale.p2-033": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s6-patrimonio-persona",
+   "conceptId": "penale.p2-033",
+   "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+  },
+  "q.penale.p2-034": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s6-patrimonio-persona",
+   "conceptId": "penale.p2-034",
+   "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+  },
+  "q.penale.p2-035": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s6-patrimonio-persona",
+   "conceptId": "penale.p2-035",
+   "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+  },
+  "q.penale.p2-036": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s6-patrimonio-persona",
+   "conceptId": "penale.p2-036",
+   "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+  },
+  "q.penale.p2-037": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s6-patrimonio-persona",
+   "conceptId": "penale.p2-037",
+   "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+  },
+  "q.penale.p2-038": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s7-condotta-documentazione",
+   "conceptId": "penale.p2-038",
+   "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
+  },
+  "q.penale.p2-039": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s7-condotta-documentazione",
+   "conceptId": "penale.p2-039",
+   "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
+  },
+  "q.penale.p2-040": {
+   "dispensaId": "dispensa-2",
+   "sectionId": "d2-s7-condotta-documentazione",
+   "conceptId": "penale.p2-040",
+   "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
+  },
+  "q.tuel.advanced-11": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.advanced-11",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.advanced-12": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.advanced-12",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.advanced-13": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.advanced-13",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.advanced-14": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.advanced-14",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.advanced-21": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.advanced-21",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.base-17": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.base-17",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.base-18": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s4-ordinanze-crisi",
+   "conceptId": "tuel.base-18",
+   "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
+  },
+  "q.tuel.base-19": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.base-19",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.base-20": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.base-20",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.base-21": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.base-21",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.base-22": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.base-22",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.base-23": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.base-23",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.base-49": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.base-49",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.base-50": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.base-50",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.base-51": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.base-51",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.base-65": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.base-65",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.base-66": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s4-ordinanze-crisi",
+   "conceptId": "tuel.base-66",
+   "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
+  },
+  "q.tuel.p2-001": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-001",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-002": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-002",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-003": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-003",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-004": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-004",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-005": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-005",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-006": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-006",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-007": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-007",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-008": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s1-comune-fonti",
+   "conceptId": "tuel.p2-008",
+   "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+  },
+  "q.tuel.p2-009": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-009",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-010": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-010",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-011": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-011",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-012": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-012",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-013": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-013",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-014": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-014",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-015": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-015",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-016": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s2-consiglio",
+   "conceptId": "tuel.p2-016",
+   "lessonRef": "dispensa-3#d3-s2-consiglio"
+  },
+  "q.tuel.p2-017": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-017",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-018": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-018",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-019": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-019",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-020": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-020",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-021": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-021",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-022": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-022",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-023": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-023",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-024": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-024",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-025": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s3-giunta-sindaco",
+   "conceptId": "tuel.p2-025",
+   "lessonRef": "dispensa-3#d3-s3-giunta-sindaco"
+  },
+  "q.tuel.p2-026": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s4-ordinanze-crisi",
+   "conceptId": "tuel.p2-026",
+   "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
+  },
+  "q.tuel.p2-027": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s4-ordinanze-crisi",
+   "conceptId": "tuel.p2-027",
+   "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
+  },
+  "q.tuel.p2-028": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s4-ordinanze-crisi",
+   "conceptId": "tuel.p2-028",
+   "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
+  },
+  "q.tuel.p2-029": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s4-ordinanze-crisi",
+   "conceptId": "tuel.p2-029",
+   "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
+  },
+  "q.tuel.p2-030": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.p2-030",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.p2-031": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.p2-031",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.p2-032": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.p2-032",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.p2-033": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.p2-033",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.p2-034": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.p2-034",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.p2-035": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s5-indirizzo-gestione",
+   "conceptId": "tuel.p2-035",
+   "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+  },
+  "q.tuel.p2-036": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-036",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.p2-037": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-037",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.p2-038": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-038",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.p2-039": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-039",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.p2-040": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-040",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.p2-041": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-041",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.p2-042": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-042",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.tuel.p2-043": {
+   "dispensaId": "dispensa-3",
+   "sectionId": "d3-s6-segretario-controlli",
+   "conceptId": "tuel.p2-043",
+   "lessonRef": "dispensa-3#d3-s6-segretario-controlli"
+  },
+  "q.amministrativo.advanced-15": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.advanced-15",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.advanced-16": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.advanced-16",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.advanced-17": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.advanced-17",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.advanced-22": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.advanced-22",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.base-24": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.base-24",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.base-25": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.base-25",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.base-26": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.base-26",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.base-27": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s6-codice-comportamento",
+   "conceptId": "amministrativo.base-27",
+   "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
+  },
+  "q.amministrativo.base-28": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.base-28",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.base-29": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.base-29",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.base-30": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.base-30",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.base-52": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.base-52",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.base-53": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.base-53",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.base-54": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.base-54",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.base-67": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.base-67",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.base-68": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.base-68",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-001": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-001",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-002": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-002",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-003": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-003",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-004": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-004",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-005": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-005",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-006": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-006",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-007": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-007",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-008": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-008",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-009": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-009",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-010": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-010",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-011": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-011",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-012": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-012",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-013": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-013",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-014": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-014",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-015": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s1-procedimento",
+   "conceptId": "amministrativo.p2-015",
+   "lessonRef": "dispensa-4#d4-s1-procedimento"
+  },
+  "q.amministrativo.p2-016": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-016",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-017": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-017",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-018": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-018",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-019": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-019",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-020": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-020",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-021": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s2-termini-silenzio",
+   "conceptId": "amministrativo.p2-021",
+   "lessonRef": "dispensa-4#d4-s2-termini-silenzio"
+  },
+  "q.amministrativo.p2-022": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.p2-022",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.p2-023": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.p2-023",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.p2-024": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.p2-024",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.p2-025": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.p2-025",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.p2-026": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s3-invalidita-autotutela",
+   "conceptId": "amministrativo.p2-026",
+   "lessonRef": "dispensa-4#d4-s3-invalidita-autotutela"
+  },
+  "q.amministrativo.p2-027": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.p2-027",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.p2-028": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.p2-028",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.p2-029": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.p2-029",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.p2-030": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.p2-030",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.p2-031": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.p2-031",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.p2-032": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.p2-032",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.p2-033": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s4-accesso",
+   "conceptId": "amministrativo.p2-033",
+   "lessonRef": "dispensa-4#d4-s4-accesso"
+  },
+  "q.amministrativo.p2-034": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-034",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-035": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-035",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-036": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-036",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-037": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s6-codice-comportamento",
+   "conceptId": "amministrativo.p2-037",
+   "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
+  },
+  "q.amministrativo.p2-038": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-038",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-039": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-039",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-040": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-040",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-041": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-041",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-042": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-042",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-043": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s5-autocert-impiego",
+   "conceptId": "amministrativo.p2-043",
+   "lessonRef": "dispensa-4#d4-s5-autocert-impiego"
+  },
+  "q.amministrativo.p2-044": {
+   "dispensaId": "dispensa-4",
+   "sectionId": "d4-s6-codice-comportamento",
+   "conceptId": "amministrativo.p2-044",
+   "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
+  },
+  "q.privacy.advanced-18": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.advanced-18",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.advanced-19": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.advanced-19",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.advanced-23": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.advanced-23",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.base-31": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.base-31",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.base-32": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.base-32",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.base-33": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.base-33",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.base-34": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.base-34",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.base-35": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.base-35",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.base-36": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.base-36",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.base-55": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.base-55",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.base-56": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.base-56",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.base-59": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.base-59",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-001": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-001",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-002": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-002",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-003": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-003",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-004": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-004",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-005": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-005",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-006": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-006",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-007": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-007",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-008": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s1-principi-definizioni",
+   "conceptId": "privacy.p2-008",
+   "lessonRef": "dispensa-5#d5-s1-principi-definizioni"
+  },
+  "q.privacy.p2-009": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-009",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-010": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-010",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-011": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-011",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-012": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-012",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-013": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-013",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-014": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-014",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-015": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-015",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-016": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-016",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-017": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-017",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-018": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-018",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-019": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-019",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-020": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-020",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-021": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s2-ruoli-base-diritti",
+   "conceptId": "privacy.p2-021",
+   "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+  },
+  "q.privacy.p2-022": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s3-portineria-registri",
+   "conceptId": "privacy.p2-022",
+   "lessonRef": "dispensa-5#d5-s3-portineria-registri"
+  },
+  "q.privacy.p2-023": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s3-portineria-registri",
+   "conceptId": "privacy.p2-023",
+   "lessonRef": "dispensa-5#d5-s3-portineria-registri"
+  },
+  "q.privacy.p2-024": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s3-portineria-registri",
+   "conceptId": "privacy.p2-024",
+   "lessonRef": "dispensa-5#d5-s3-portineria-registri"
+  },
+  "q.privacy.p2-025": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s3-portineria-registri",
+   "conceptId": "privacy.p2-025",
+   "lessonRef": "dispensa-5#d5-s3-portineria-registri"
+  },
+  "q.privacy.p2-026": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s3-portineria-registri",
+   "conceptId": "privacy.p2-026",
+   "lessonRef": "dispensa-5#d5-s3-portineria-registri"
+  },
+  "q.privacy.p2-027": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-027",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-028": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-028",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-029": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-029",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-030": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-030",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-031": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-031",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-032": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-032",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-033": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-033",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-034": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s4-videosorveglianza",
+   "conceptId": "privacy.p2-034",
+   "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+  },
+  "q.privacy.p2-035": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.p2-035",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.p2-036": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.p2-036",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.p2-037": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.p2-037",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.p2-038": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.p2-038",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.p2-039": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.p2-039",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.p2-040": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.p2-040",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.p2-041": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+   "conceptId": "privacy.p2-041",
+   "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+  },
+  "q.privacy.p2-042": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.p2-042",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.p2-043": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.p2-043",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.p2-044": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.p2-044",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.p2-045": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.p2-045",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.p2-046": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.p2-046",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.p2-047": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.p2-047",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.privacy.p2-048": {
+   "dispensaId": "dispensa-5",
+   "sectionId": "d5-s6-breach-richieste",
+   "conceptId": "privacy.p2-048",
+   "lessonRef": "dispensa-5#d5-s6-breach-richieste"
+  },
+  "q.inglese.advanced-24": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.advanced-24",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.base-37": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.base-37",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.base-38": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.base-38",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.base-57": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.base-57",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.base-60": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.base-60",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-001": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-001",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-002": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-002",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-003": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-003",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-004": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-004",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-005": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-005",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-006": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-006",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-007": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-007",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-008": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-008",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-009": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-009",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-010": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-010",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-011": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-011",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-012": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-012",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-013": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-013",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-014": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-014",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-015": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-015",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-016": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-016",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-017": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-017",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-018": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-018",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-019": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-019",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-020": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-020",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-021": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-021",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-022": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-022",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-023": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-023",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-024": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-024",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-025": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-025",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-026": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-026",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-027": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-027",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-028": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-028",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-029": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-029",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-030": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-030",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-031": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-031",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-032": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-032",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-033": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-033",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-034": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-034",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-035": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-035",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-036": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-036",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-037": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-037",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-038": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-038",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-039": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-039",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-040": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-040",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-041": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-041",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-042": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-042",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-043": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-043",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-044": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-044",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-045": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-045",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-046": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-046",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-047": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-047",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-048": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-048",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-049": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-049",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-050": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-050",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-051": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-051",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-052": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-052",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-053": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-053",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-054": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-054",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-055": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s2-indicazioni",
+   "conceptId": "inglese.p2-055",
+   "lessonRef": "dispensa-6#d6-s2-indicazioni"
+  },
+  "q.inglese.p2-056": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-056",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-057": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-057",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-058": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-058",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-059": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-059",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-060": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-060",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-061": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-061",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-062": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-062",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-063": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-063",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-064": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-064",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-065": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-065",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-066": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-066",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-067": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-067",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-068": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s1-documenti",
+   "conceptId": "inglese.p2-068",
+   "lessonRef": "dispensa-6#d6-s1-documenti"
+  },
+  "q.inglese.p2-069": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-069",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-070": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-070",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.inglese.p2-071": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s5-dialoghi-comprensione",
+   "conceptId": "inglese.p2-071",
+   "lessonRef": "dispensa-6#d6-s5-dialoghi-comprensione"
+  },
+  "q.inglese.p2-072": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s3-regole-segnaletica",
+   "conceptId": "inglese.p2-072",
+   "lessonRef": "dispensa-6#d6-s3-regole-segnaletica"
+  },
+  "q.inglese.p2-073": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-073",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-074": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s4-emergenze",
+   "conceptId": "inglese.p2-074",
+   "lessonRef": "dispensa-6#d6-s4-emergenze"
+  },
+  "q.inglese.p2-075": {
+   "dispensaId": "dispensa-6",
+   "sectionId": "d6-s6-pronuncia-orale",
+   "conceptId": "inglese.p2-075",
+   "lessonRef": "dispensa-6#d6-s6-pronuncia-orale"
+  },
+  "q.informatica.advanced-20": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.advanced-20",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.base-39": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.base-39",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.base-40": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.base-40",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.base-58": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.base-58",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-001": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-001",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-002": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-002",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-003": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-003",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-004": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-004",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-005": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-005",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-006": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-006",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-007": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-007",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-008": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-008",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-009": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-009",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-010": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-010",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-011": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-011",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-012": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-012",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-013": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-013",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-014": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-014",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-015": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-015",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-016": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-016",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-017": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-017",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-018": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-018",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-019": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-019",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-020": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-020",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-021": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-021",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-022": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-022",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-023": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-023",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-024": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-024",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-025": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-025",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-026": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-026",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-027": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-027",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-028": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-028",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-029": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-029",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-030": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-030",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-031": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-031",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-032": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-032",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-033": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-033",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-034": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-034",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-035": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-035",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-036": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-036",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-037": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-037",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-038": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-038",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-039": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-039",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-040": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-040",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-041": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-041",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-042": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-042",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-043": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-043",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-044": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-044",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-045": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-045",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-046": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s4-email-pec-firma",
+   "conceptId": "informatica.p2-046",
+   "lessonRef": "dispensa-7#d7-s4-email-pec-firma"
+  },
+  "q.informatica.p2-047": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-047",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-048": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-048",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-049": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-049",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-050": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-050",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-051": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-051",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-052": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-052",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-053": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-053",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-054": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s5-browser-servizi-privacy",
+   "conceptId": "informatica.p2-054",
+   "lessonRef": "dispensa-7#d7-s5-browser-servizi-privacy"
+  },
+  "q.informatica.p2-055": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-055",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-056": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-056",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-057": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-057",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-058": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-058",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-059": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-059",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-060": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-060",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-061": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-061",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-062": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-062",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-063": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-063",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-064": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-064",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-065": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-065",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-066": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-066",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-067": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-067",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-068": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-068",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-069": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s3-file-documenti-backup",
+   "conceptId": "informatica.p2-069",
+   "lessonRef": "dispensa-7#d7-s3-file-documenti-backup"
+  },
+  "q.informatica.p2-070": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s2-phishing-malware",
+   "conceptId": "informatica.p2-070",
+   "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+  },
+  "q.informatica.p2-071": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-071",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+  },
+  "q.informatica.p2-072": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-072",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-073": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-073",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-074": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-074",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-075": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s1-account-postazione",
+   "conceptId": "informatica.p2-075",
+   "lessonRef": "dispensa-7#d7-s1-account-postazione"
+  },
+  "q.informatica.p2-076": {
+   "dispensaId": "dispensa-7",
+   "sectionId": "d7-s6-video-incidenti",
+   "conceptId": "informatica.p2-076",
+   "lessonRef": "dispensa-7#d7-s6-video-incidenti"
   }
+ }
 }

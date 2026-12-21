@@ -247,7 +247,7 @@ test("migrazione stato/backup P0 v2 -> P2 v4 senza perdita", () => {
   assert.equal(Core.validateStateShape(before).ok, true);
   const migrated = Core.migrateState(before, "2026-12-21T09:00:00.000Z");
   assert.equal(migrated.schemaVersion, 4);
-  assert.equal(migrated.appVersion, "0.3.0-p2");
+  assert.equal(migrated.appVersion, "0.3.1-p2.1");
   assert.equal(migrated.attempts.length, 1);
   assert.equal(migrated.simulations.length, 1);
   assert.deepEqual(migrated.bookmarks, before.bookmarks);
@@ -474,10 +474,10 @@ test("P1 lessons 7 dispense aggiornate, link sezione e mappe complete", () => {
   assert.deepEqual(Core.normalizeLessons(null).dispense, []);
 });
 
-test("smoke UI P2: missione/diagnosi/piano/note/orale/bivi/PWA, nessun tracking", () => {
+test("smoke UI P2.1: missione/diagnosi/piano/note/orale/bivi/PWA, nessun tracking", () => {
   const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
-  assert.match(index, /P2 · dati locali/);
+  assert.match(index, /P2\.1 · dati locali/);
   assert.match(index, /Missione quotidiana/);
   assert.match(index, /Diagnosi breve/);
   assert.match(index, /Piano di studio/);
@@ -686,7 +686,7 @@ test("P2 casi a bivi: schema nativo, fallback rubrica, dimensioni, debrief, erro
   assert.match(run.debrief.note, /errore critico/);
   assert.throws(() => Core.chooseBranch(run, nativeCase, "fine"));
   // Fallback dalla rubrica su caso reale senza branching nativo
-  const realCase = cases.find((c) => (c.keyPoints || []).length >= 2 && (c.criticalErrors || []).length >= 1);
+  const realCase = { ...cases.find((c) => (c.keyPoints || []).length >= 2 && (c.criticalErrors || []).length >= 1) }; delete realCase.branching; // P2.1: tutti i casi reali hanno bivi nativi; fallback provato su copia senza branching
   const synth = Core.normalizeBranchingCase(realCase);
   assert.equal(synth.valid, true);
   assert.equal(synth.synthesized, true);
@@ -772,7 +772,7 @@ test("P2 gamification: XP anti-abuso/tetti/diminishing, gradi, badge, mappa, mis
   assert.match(created.code, /^GPG2\./);
   const decoded = Core.decodeChallenge(created.code);
   assert.equal(decoded.title, "Sfida test");
-  assert.throws(() => Core.decodeChallenge(created.code.slice(0, -1) + "0"));
+  assert.throws(() => Core.decodeChallenge(created.code.slice(0, -1) + (created.code.endsWith("0") ? "1" : "0")));
   const imported = Core.importChallenge(Core.createEmptyState(), created.code, "2026-12-21T11:00:00.000Z");
   assert.equal(imported.applied, true);
   assert.equal(Core.importChallenge(imported.state, created.code, "2026-12-21T12:00:00.000Z").applied, false);
@@ -803,7 +803,7 @@ test("P2 PWA statica: manifest, icone PNG 192/512/maskable, service worker, offl
     assert.ok(fs.existsSync(path.join(root, icon.src)), icon.src);
   });
   const sw = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.match(sw, /CACHE_VERSION = "cagliari-gpg-p2-v\d+"/);
+  assert.match(sw, /CACHE_VERSION = "cagliari-gpg-p2-1-v\d+"/);
   ["index.html", "offline.html", "manifest.webmanifest", "assets/app.css", "assets/app.js",
    "data/questions.json", "data/cases.json", "data/lessons.json", "data/exam-profiles.json",
    "assets/icons/icon-192.png", "assets/icons/icon-maskable-512.png"].forEach((asset) => {

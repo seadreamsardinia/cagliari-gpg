@@ -1,21 +1,23 @@
 "use strict";
 
-/* CagliariGPG P2 — core logic + UI. No external dependencies, no tracking, no notifications. */
+/* CagliariGPG P2.1 — core logic + UI. No external dependencies, no tracking, no notifications. */
 const CagliariGPGCore = (() => {
-  const APP_VERSION = "0.3.0-p2";
+  const APP_VERSION = "0.3.1-p2.1";
   const SCHEMA_VERSION = 4;
   const SUPPORTED_SCHEMA_VERSIONS = [2, 3, 4];
 
+
   function clone(value) {
+    if (value === undefined) return undefined;
     return JSON.parse(JSON.stringify(value));
   }
 
-  function canonicalStringify(value) {
+  function canonicalStringify(value, depth = 0) {
     if (value === null || typeof value !== "object") return JSON.stringify(value);
-    if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(",")}]`;
-    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalStringify(value[key])}`).join(",")}}`;
+    if (depth > 32) return '"[troppo annidato]"';
+    if (Array.isArray(value)) return `[${value.map((item) => canonicalStringify(item, depth + 1)).join(",")}]`;
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalStringify(value[key], depth + 1)}`).join(",")}}`;
   }
-
   function fnv1a(text) {
     let hash = 0x811c9dc5;
     for (let i = 0; i < text.length; i += 1) {
@@ -73,89 +75,873 @@ const CagliariGPGCore = (() => {
     return value !== null && typeof value === "object" && !Array.isArray(value);
   }
 
+  /* ---- P2.1: validazione profonda e normalizzazione di import/storage ----
+     Ogni dato che entra da file, codice sfida o localStorage viene ricostruito
+     campo per campo con tipi, enum, limiti e lunghezze massime. Elementi
+     malformati vengono scartati (mai persistiti), chiavi pericolose
+     (__proto__/constructor/prototype) rifiutate, numeri e date validati.
+     Schema utente resta v4: la normalizzazione e' idempotente e senza perdita
+     per gli stati generati da P0/P1/P2. */
+  const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+  const LIMITS = {
+    attempts: 30000, simulations: 500, missions: 1000, diagnostics: 200,
+    oralSessions: 1000, oralSimulations: 200, branchingCaseRuns: 1000,
+    caseReviews: 5000, errorNotes: 500, migrations: 100, bookmarks: 1000,
+    concepts: 5000, xpEvents: 30000, challenges: 50, customExamProfiles: 20,
+    legacyFileBytes: 2 * 1024 * 1024, backupFileBytes: 10 * 1024 * 1024,
+    profileFileBytes: 1024 * 1024, challengeCodeChars: 4000
+  };
+  function isSafeKey(key) {
+    return typeof key === "string" && key.length > 0 && key.length <= 128 && !DANGEROUS_KEYS.has(key);
+  }
+  function cleanString(value, max = 500) {
+    if (typeof value !== "string") return "";
+    return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").slice(0, max);
+  }
+  function cleanId(value, max = 128) {
+    const text = cleanString(value, max).trim();
+    return /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(text) && !DANGEROUS_KEYS.has(text) ? text : "";
+  }
+  function cleanInt(value, min, max, fallback = 0) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : fallback;
+  }
+  function cleanNum(value, min, max, fallback = 0) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  }
+  function cleanIso(value) {
+    if (typeof value !== "string" || value.length > 40) return null;
+    return Number.isFinite(Date.parse(value)) ? value : null;
+  }
+  function cleanStringArray(value, maxItems = 100, maxLen = 300) {
+    if (!Array.isArray(value)) return [];
+    const out = [];
+    value.slice(0, maxItems).forEach((item) => {
+      const text = cleanString(item, maxLen);
+      if (text) out.push(text);
+    });
+    return out;
+  }
+  function safeUrl(value) {
+    const text = cleanString(value, 600).trim();
+    if (/^https:\/\/[^\s"'<>]+$/i.test(text)) return text;
+    if (/^(dispense|data|assets)\/[A-Za-z0-9._/-]+(#[A-Za-z0-9=_-]+)?$/.test(text)) return text;
+    return "";
+  }
+  function deepSanitizeUnknown(value, depth = 0) {
+    if (value === null || typeof value === "boolean") return value;
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value === "string") return cleanString(value, 2000);
+    if (Array.isArray(value)) {
+      if (depth >= 6) return [];
+      return value.slice(0, 200).map((item) => deepSanitizeUnknown(item, depth + 1));
+    }
+    if (isPlainObject(value)) {
+      if (depth >= 6) return {};
+      const out = {};
+      Object.keys(value).slice(0, 100).forEach((key) => {
+        if (isSafeKey(key)) out[key] = deepSanitizeUnknown(value[key], depth + 1);
+      });
+      return out;
+    }
+    return null;
+  }
+  function generatedId(prefix, raw) {
+    return `${prefix}-${fnv1a(canonicalStringify(deepSanitizeUnknown(raw)))}`;
+  }
+  function sanitizeList(rawList, sanitizer, cap, report, idOf) {
+    if (!Array.isArray(rawList)) return [];
+    const out = [];
+    const seen = new Set();
+    const items = rawList.length > cap ? rawList.slice(rawList.length - cap) : rawList;
+    if (rawList.length > cap && report) report.dropped += rawList.length - cap;
+    items.forEach((raw) => {
+      const item = sanitizer(raw);
+      if (!item) { if (report) report.dropped += 1; return; }
+      const id = idOf ? cleanString(idOf(item), 200) : "";
+      if (id) {
+        if (seen.has(id)) { if (report) report.dropped += 1; return; }
+        seen.add(id);
+      }
+      out.push(item);
+    });
+    return out;
+  }
+  function sanitizeSrs(raw) {
+    const s = isPlainObject(raw) ? raw : {};
+    return {
+      intervalDays: cleanInt(s.intervalDays, 0, 365),
+      dueDate: isValidDateKey(s.dueDate) ? s.dueDate : null,
+      lapses: cleanInt(s.lapses, 0, 1000),
+      streak: cleanInt(s.streak, 0, 1000),
+      lastIntervalDays: cleanInt(s.lastIntervalDays, 0, 365),
+      reason: cleanString(s.reason, 300) || null,
+      seededFrom: cleanString(s.seededFrom, 80) || null
+    };
+  }
+  function sanitizeConcept(conceptId, raw) {
+    if (!isPlainObject(raw)) return null;
+    const correct = cleanInt(raw.correct, 0, 100000);
+    const wrong = cleanInt(raw.wrong, 0, 100000);
+    let attempts = cleanInt(raw.attempts, 0, 100000);
+    if (correct + wrong > attempts) attempts = correct + wrong;
+    const legacyStatus = ["correct", "wrong", "unstable"].includes(raw.legacyStatus) ? raw.legacyStatus : null;
+    const concept = {
+      conceptId,
+      state: MASTERY_STATES.includes(raw.state) ? raw.state : null,
+      mastery: 0,
+      attempts, correct, wrong,
+      confidenceSum: cleanInt(raw.confidenceSum, 0, 4 * attempts),
+      lastAttemptAt: cleanIso(raw.lastAttemptAt),
+      lastOutcome: ["correct", "wrong", "legacy-correct", "legacy-wrong", "legacy-unstable"].includes(raw.lastOutcome) ? raw.lastOutcome : null,
+      needsReview: raw.needsReview === true,
+      legacyCorrect: cleanInt(raw.legacyCorrect, 0, 500),
+      legacyWrong: cleanInt(raw.legacyWrong, 0, 500),
+      legacyStatus,
+      seenAt: cleanIso(raw.seenAt),
+      diagnosticOnly: raw.diagnosticOnly === true,
+      shortQueue: raw.shortQueue === true,
+      nextReviewReason: cleanString(raw.nextReviewReason, 300) || null,
+      oralWeak: raw.oralWeak === true,
+      oralDueDate: isValidDateKey(raw.oralDueDate) ? raw.oralDueDate : null,
+      lastOralAt: cleanIso(raw.lastOralAt),
+      lastOralPercent: raw.lastOralPercent == null ? null : cleanNum(raw.lastOralPercent, 0, 1, null),
+      srs: sanitizeSrs(raw.srs)
+    };
+    if (!concept.state) concept.state = deriveConceptState(concept);
+    if (!attempts && !legacyStatus && !concept.diagnosticOnly
+        && ["consolidato", "padroneggiato", "in-consolidamento"].includes(concept.state)) {
+      concept.state = deriveConceptState(concept);
+    }
+    if (concept.state === "padroneggiato" && correct < 4) concept.state = deriveConceptState(concept);
+    concept.mastery = computeMasteryScore(concept);
+    return concept;
+  }
+  function sanitizeAttempt(raw) {
+    if (!isPlainObject(raw)) return null;
+    const conceptId = cleanId(raw.conceptId);
+    if (!conceptId) return null;
+    return {
+      attemptId: cleanId(raw.attemptId) || generatedId("attempt", raw),
+      questionId: cleanId(raw.questionId) || null,
+      conceptId,
+      selectedOptionId: cleanId(raw.selectedOptionId, 16) || null,
+      correct: raw.correct === true,
+      confidence: cleanInt(raw.confidence, 1, 4, 2),
+      mode: cleanString(raw.mode, 40) || "studio",
+      role: cleanString(raw.role, 40) || null,
+      diagnostic: raw.diagnostic === true,
+      immediateRetry: raw.immediateRetry === true,
+      sessionId: cleanId(raw.sessionId) || null,
+      simulationId: cleanId(raw.simulationId) || null,
+      startedAt: cleanIso(raw.startedAt),
+      answeredAt: cleanIso(raw.answeredAt),
+      durationMs: cleanInt(raw.durationMs, 0, 3600000),
+      optionOrder: Array.isArray(raw.optionOrder)
+        ? raw.optionOrder.slice(0, 8).map((o) => cleanId(o, 16)).filter(Boolean) : []
+    };
+  }
+  function sanitizeSources(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.slice(0, 10).filter(isPlainObject).map((source) => ({
+      label: cleanString(source.label || source.title, 300) || "Fonte",
+      type: cleanString(source.type, 40) || "fonte",
+      url: safeUrl(source.url)
+    }));
+  }
+  function sanitizePrompt(raw) {
+    if (!isPlainObject(raw)) return null;
+    return {
+      promptId: cleanId(raw.promptId) || generatedId("orale", raw),
+      kind: cleanString(raw.kind, 40) || "materia",
+      subject: cleanString(raw.subject, 40) || "operativo",
+      questionId: cleanId(raw.questionId) || null,
+      conceptId: cleanId(raw.conceptId) || null,
+      caseId: cleanId(raw.caseId) || null,
+      title: cleanString(raw.title, 300) || "Argomento orale",
+      prompt: cleanString(raw.prompt, 2000),
+      outline: cleanStringArray(raw.outline, 10, 300),
+      modelAnswer: cleanString(raw.modelAnswer, 4000),
+      keyPoints: cleanStringArray(raw.keyPoints, 12, 500),
+      criticalErrors: cleanStringArray(raw.criticalErrors, 12, 500),
+      sources: sanitizeSources(raw.sources)
+    };
+  }
+  function sanitizeRubric(raw) {
+    const rubric = {};
+    let hasAny = false;
+    if (isPlainObject(raw)) {
+      ORAL_RUBRIC.forEach((criterion) => {
+        if (criterion.id in raw) { hasAny = true; rubric[criterion.id] = cleanNum(raw[criterion.id], 0, 5, 0); }
+      });
+    }
+    return { rubric, hasAny };
+  }
+  function sanitizeOralSession(raw) {
+    if (!isPlainObject(raw)) return null;
+    const prompt = sanitizePrompt(raw.prompt);
+    if (!prompt) return null;
+    const { rubric, hasAny } = sanitizeRubric(raw.rubric);
+    const criticalErrorsChecked = Array.isArray(raw.criticalErrorsChecked)
+      ? raw.criticalErrorsChecked.slice(0, 20).map((v) => v === true) : [];
+    let result;
+    if (hasAny) {
+      result = scoreOralRubric(rubric, criticalErrorsChecked);
+    } else {
+      const r = isPlainObject(raw.result) ? raw.result : {};
+      const percent = cleanNum(r.percent, 0, 1, 0);
+      result = {
+        average: cleanNum(r.average, 0, 5, Math.round(percent * 500) / 100),
+        percent,
+        criticalCount: cleanInt(r.criticalCount, 0, 20),
+        weak: r.weak === true || percent < 0.6,
+        level: cleanString(r.level, 120) || "da verificare",
+        nextReviewDays: cleanInt(r.nextReviewDays, 1, 30, 3)
+      };
+    }
+    const timers = normalizeOralTimers(raw);
+    return {
+      id: cleanId(raw.id) || generatedId("oral", raw),
+      kind: cleanString(raw.kind, 60) || prompt.kind,
+      prompt,
+      prepMinutes: timers.prepMinutes,
+      exposureMinutes: timers.exposureMinutes,
+      prepUsedSeconds: raw.prepUsedSeconds == null ? null : cleanInt(raw.prepUsedSeconds, 0, 3600),
+      exposureUsedSeconds: raw.exposureUsedSeconds == null ? null : cleanInt(raw.exposureUsedSeconds, 0, 3600),
+      attemptedAt: cleanIso(raw.attemptedAt),
+      revealedAt: cleanIso(raw.revealedAt),
+      rubric,
+      criticalErrorsChecked,
+      selfNotes: cleanString(raw.selfNotes, 1000),
+      audio: isPlainObject(raw.audio) && raw.audio.recorded === true
+        ? { recorded: true, durationSeconds: raw.audio.durationSeconds == null ? null : cleanInt(raw.audio.durationSeconds, 0, 3600), stored: "solo-sessione-locale-non-nel-backup" }
+        : { recorded: false },
+      result,
+      nextReviewDate: isValidDateKey(raw.nextReviewDate) ? raw.nextReviewDate : null,
+      startedAt: cleanIso(raw.startedAt),
+      completedAt: cleanIso(raw.completedAt)
+    };
+  }
+  function sanitizeIdMap(raw, valueFn, cap = 200) {
+    const out = {};
+    if (!isPlainObject(raw)) return out;
+    Object.keys(raw).slice(0, cap).forEach((key) => {
+      const cleanKey = cleanId(key);
+      if (!cleanKey) return;
+      const value = valueFn(raw[key]);
+      if (value !== null && value !== undefined) out[cleanKey] = value;
+    });
+    return out;
+  }
+  function sanitizeSimulationResult(raw, questionCount) {
+    const r = isPlainObject(raw) ? raw : {};
+    const total = cleanInt(questionCount, 0, 200);
+    let correct = cleanInt(r.correct, 0, total || 200);
+    let wrong = cleanInt(r.wrong, 0, total || 200);
+    if (total && correct + wrong > total) wrong = Math.max(0, total - correct);
+    const blank = total ? Math.max(0, total - correct - wrong) : cleanInt(r.blank, 0, 200);
+    const pointsCorrect = cleanNum(r.pointsCorrect, 0.01, 10, 1);
+    const pointsWrong = cleanNum(r.pointsWrong, -10, 10, 0);
+    const pointsBlank = cleanNum(r.pointsBlank, -10, 10, 0);
+    let maxScore = cleanNum(r.maxScore, 0, 2000, 0);
+    if (!maxScore) maxScore = total >= 5 ? total * pointsCorrect : Math.max(total * pointsCorrect, cleanNum(r.score, 0, 2000, 0));
+    const minScore = cleanNum(r.minScore, -2000, 2000, total * Math.min(pointsWrong, pointsBlank));
+    const score = cleanNum(r.score, minScore, maxScore || 2000, 0);
+    const passingScore = cleanNum(r.passingScore, minScore, maxScore || 2000, Math.round(maxScore * 70) / 100);
+    return {
+      score: round2(score), correct, wrong, blank,
+      passed: score >= passingScore,
+      passingScore: round2(passingScore),
+      maxScore: round2(maxScore),
+      minScore: round2(minScore),
+      pointsCorrect, pointsWrong, pointsBlank,
+      penaltyTotal: round2(cleanNum(r.penaltyTotal, -2000, 2000, wrong * pointsWrong + blank * pointsBlank)),
+      percentOfMax: maxScore > 0 ? Math.round(Math.min(1, Math.max(-1, score / maxScore)) * 1000) / 1000 : 0,
+      bySubject: Array.isArray(r.bySubject) ? r.bySubject.slice(0, 12).filter(isPlainObject).map((row) => ({
+        subject: cleanString(row.subject, 40) || "altro",
+        total: cleanInt(row.total, 0, 200), correct: cleanInt(row.correct, 0, 200),
+        wrong: cleanInt(row.wrong, 0, 200), blank: cleanInt(row.blank, 0, 200),
+        score: round2(cleanNum(row.score, -2000, 2000, 0)),
+        maxScore: round2(cleanNum(row.maxScore, 0, 2000, 0))
+      })) : []
+    };
+  }
+  function sanitizeSimulationRecord(raw, active = false) {
+    if (!isPlainObject(raw)) return null;
+    const questionIds = Array.isArray(raw.questionIds)
+      ? [...new Set(raw.questionIds.slice(0, 200).map((q) => cleanId(q)).filter(Boolean))] : [];
+    if (active && !questionIds.length) return null;
+    const profile = isPlainObject(raw.profile)
+      ? { ...normalizeExamProfile(raw.profile), snapshotAt: cleanIso(raw.profile.snapshotAt) } : null;
+    const base = {
+      id: cleanId(raw.id) || generatedId("simulation", raw),
+      submittedAt: cleanIso(raw.submittedAt),
+      profileId: cleanId(raw.profileId) || (profile ? profile.profileId : null),
+      profileStatus: raw.profileStatus === "ufficiale" ? "ufficiale" : "ipotesi",
+      profile,
+      questionIds,
+      answers: sanitizeIdMap(raw.answers, (v) => cleanId(v, 16) || null),
+      flags: Array.isArray(raw.flags) ? [...new Set(raw.flags.slice(0, 200).map((f) => cleanId(f)).filter(Boolean))] : [],
+      durationsMs: sanitizeIdMap(raw.durationsMs, (v) => cleanInt(v, 0, 3600000)),
+      result: raw.result ? sanitizeSimulationResult(raw.result, questionIds.length) : null,
+      autoSubmitted: raw.autoSubmitted === true
+    };
+    if (questionIds.length) {
+      const allowed = new Set(questionIds);
+      Object.keys(base.answers).forEach((k) => { if (!allowed.has(k)) delete base.answers[k]; });
+      Object.keys(base.durationsMs).forEach((k) => { if (!allowed.has(k)) delete base.durationsMs[k]; });
+      base.flags = base.flags.filter((f) => allowed.has(f));
+    }
+    if (!active) return base;
+    if (!["in-progress", "submitted"].includes(raw.status)) return null;
+    return {
+      ...base,
+      status: raw.status,
+      optionOrders: sanitizeIdMap(raw.optionOrders, (v) => (Array.isArray(v)
+        ? [...new Set(v.slice(0, 8).map((o) => cleanId(o, 16)).filter(Boolean))] : null)),
+      currentIndex: cleanInt(raw.currentIndex, 0, Math.max(0, questionIds.length - 1)),
+      startedAt: cleanIso(raw.startedAt),
+      deadlineAt: cleanIso(raw.deadlineAt),
+      enteredAt: cleanInt(raw.enteredAt, 0, 4102444800000, 0) || null,
+      warned5Min: raw.warned5Min === true,
+      warned1Min: raw.warned1Min === true
+    };
+  }
+  function sanitizeSessionItems(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.slice(0, 60).filter(isPlainObject).map((item) => ({
+      kind: item.kind === "case" ? "case" : "question",
+      questionId: cleanId(item.questionId) || null,
+      caseId: cleanId(item.caseId) || null,
+      conceptId: cleanId(item.conceptId) || null,
+      subject: cleanString(item.subject, 40) || null,
+      role: cleanString(item.role, 40) || "studio",
+      immediateRetry: item.immediateRetry === true
+    })).filter((item) => item.questionId || item.caseId);
+  }
+  function sanitizeSessionResults(raw) {
+    const out = {};
+    if (!isPlainObject(raw)) return out;
+    Object.keys(raw).slice(0, 60).forEach((key) => {
+      if (!/^\d{1,3}$/.test(key)) return;
+      const r = raw[key];
+      if (!isPlainObject(r)) return;
+      out[key] = {
+        questionId: cleanId(r.questionId) || null,
+        conceptId: cleanId(r.conceptId) || null,
+        selectedOptionId: cleanId(r.selectedOptionId, 16) || null,
+        correct: r.correct === true,
+        confidence: cleanInt(r.confidence, 1, 4, 2),
+        optionOrder: Array.isArray(r.optionOrder) ? r.optionOrder.slice(0, 8).map((o) => cleanId(o, 16)).filter(Boolean) : [],
+        caseId: cleanId(r.caseId) || null,
+        rating: cleanString(r.rating, 80) || null
+      };
+    });
+    return out;
+  }
+  function sanitizeMissionRecord(raw, active = false) {
+    if (!isPlainObject(raw)) return null;
+    const items = sanitizeSessionItems(raw.items);
+    if (active && !items.length) return null;
+    return {
+      id: cleanId(raw.id) || generatedId("mission", raw),
+      dateKey: isValidDateKey(raw.dateKey) ? raw.dateKey : null,
+      minutes: [5, 10, 15, 20].includes(Number(raw.minutes)) ? Number(raw.minutes) : 15,
+      status: ["in-progress", "completed", "interrupted"].includes(raw.status) ? raw.status : (active ? "in-progress" : "completed"),
+      items,
+      index: cleanInt(raw.index, 0, 60),
+      results: sanitizeSessionResults(raw.results),
+      startedAt: cleanIso(raw.startedAt),
+      completedAt: cleanIso(raw.completedAt),
+      endedAt: cleanIso(raw.endedAt),
+      correct: cleanInt(raw.correct, 0, 60),
+      answered: cleanInt(raw.answered, 0, 60),
+      composition: isPlainObject(raw.composition)
+        ? Object.fromEntries(Object.keys(raw.composition).slice(0, 12).filter(isSafeKey)
+          .map((k) => [k, cleanInt(raw.composition[k], 0, 60)])) : {},
+      dueTotal: cleanInt(raw.dueTotal, 0, 10000),
+      deferredReviews: cleanInt(raw.deferredReviews, 0, 10000)
+    };
+  }
+  function sanitizeActiveDiagnosis(raw) {
+    if (!isPlainObject(raw)) return null;
+    const items = sanitizeSessionItems(raw.items);
+    if (!items.length) return null;
+    return {
+      id: cleanId(raw.id) || generatedId("diagnosis", raw),
+      status: "in-progress",
+      dateKey: isValidDateKey(raw.dateKey) ? raw.dateKey : null,
+      items,
+      index: cleanInt(raw.index, 0, 60),
+      results: sanitizeSessionResults(raw.results),
+      startedAt: cleanIso(raw.startedAt)
+    };
+  }
+  function sanitizeDiagnosisRecord(raw) {
+    if (!isPlainObject(raw)) return null;
+    const s = isPlainObject(raw.summary) ? raw.summary : {};
+    const total = cleanInt(s.total, 0, 100);
+    return {
+      id: cleanId(raw.id) || generatedId("diagnosis", raw),
+      startedAt: cleanIso(raw.startedAt),
+      completedAt: cleanIso(raw.completedAt),
+      skipped: raw.skipped === true,
+      summary: {
+        total,
+        correct: cleanInt(s.correct, 0, total),
+        bySubject: Array.isArray(s.bySubject) ? s.bySubject.slice(0, 12).filter(isPlainObject).map((row) => ({
+          subject: cleanString(row.subject, 40),
+          total: cleanInt(row.total, 0, 100),
+          correct: cleanInt(row.correct, 0, 100),
+          rate: cleanNum(row.rate, 0, 1, 0),
+          label: cleanString(row.label, 200)
+        })) : [],
+        note: cleanString(s.note, 500) || "Diagnosi orientativa: non è un esame."
+      }
+    };
+  }
+  function sanitizeErrorNote(raw) {
+    if (!isPlainObject(raw)) return null;
+    const note = cleanString(raw.note, 1000);
+    const stem = cleanString(raw.stem, 1000);
+    if (!note && !stem) return null;
+    return {
+      id: cleanId(raw.id) || generatedId("note", raw),
+      createdAt: cleanIso(raw.createdAt),
+      questionId: cleanId(raw.questionId) || null,
+      conceptId: cleanId(raw.conceptId) || null,
+      subject: cleanString(raw.subject, 40),
+      topic: cleanString(raw.topic, 200),
+      stem, note
+    };
+  }
+  function sanitizeCaseReview(raw) {
+    if (!isPlainObject(raw)) return null;
+    const caseId = cleanId(raw.caseId);
+    if (!caseId) return null;
+    return {
+      id: cleanId(raw.id) || generatedId("case-review", raw),
+      caseId,
+      rating: cleanString(raw.rating, 80),
+      reviewedAt: cleanIso(raw.reviewedAt),
+      mode: cleanString(raw.mode, 40) || null
+    };
+  }
+  function sanitizeMigration(raw) {
+    if (!isPlainObject(raw)) return null;
+    return {
+      id: cleanId(raw.id) || generatedId("migration", raw),
+      fingerprint: cleanString(raw.fingerprint, 160) || null,
+      type: cleanString(raw.type, 40) || "legacy-json",
+      edition: ["base", "advanced"].includes(raw.edition) ? raw.edition : null,
+      fileName: cleanString(raw.fileName, 255),
+      importedAt: cleanIso(raw.importedAt),
+      mode: ["merge", "replace"].includes(raw.mode) ? raw.mode : null,
+      validAnswers: cleanInt(raw.validAnswers, 0, 1000),
+      invalidAnswers: cleanInt(raw.invalidAnswers, 0, 1000),
+      rawPayload: minimizeLegacyPayload(raw.rawPayload)
+    };
+  }
+  function sanitizeBranchScores(raw) {
+    const out = {};
+    BRANCH_DIMENSIONS.forEach((dim) => {
+      out[dim.id] = cleanNum(isPlainObject(raw) ? raw[dim.id] : 0, 0, 2, 0);
+    });
+    return out;
+  }
+  function sanitizeBranchingRun(raw) {
+    if (!isPlainObject(raw)) return null;
+    const caseId = cleanId(raw.caseId);
+    if (!caseId) return null;
+    const steps = Array.isArray(raw.steps) ? raw.steps.slice(0, 50).filter(isPlainObject).map((step) => ({
+      nodeId: cleanId(step.nodeId) || "",
+      nodeTitle: cleanString(step.nodeTitle, 200),
+      choiceId: cleanId(step.choiceId) || "",
+      label: cleanString(step.label, 600),
+      feedback: cleanString(step.feedback, 3000),
+      criticalError: step.criticalError === true,
+      scores: sanitizeBranchScores(step.scores),
+      at: cleanIso(step.at)
+    })) : [];
+    const criticalErrors = cleanStringArray(raw.criticalErrors, 50, 600);
+    let result = null;
+    if (raw.result || raw.status === "completed") {
+      if (steps.length) {
+        result = branchingScore({ steps, criticalErrors });
+      } else {
+        const r = isPlainObject(raw.result) ? raw.result : {};
+        result = {
+          dimensions: BRANCH_DIMENSIONS.map((dim) => ({ id: dim.id, label: dim.label, score: 0, max: 0, percent: 0 })),
+          total: cleanNum(r.total, 0, 400, 0),
+          max: cleanNum(r.max, 0, 400, 0),
+          percent: cleanNum(r.percent, 0, 1, 0),
+          criticalCount: cleanInt(r.criticalCount, 0, 50),
+          level: cleanString(r.level, 160) || "da verificare"
+        };
+      }
+    }
+    return {
+      id: cleanId(raw.id) || generatedId("branching", raw),
+      caseId,
+      title: cleanString(raw.title, 300),
+      synthesized: raw.synthesized === true,
+      status: raw.status === "completed" ? "completed" : "in-progress",
+      currentNodeId: cleanId(raw.currentNodeId) || null,
+      steps,
+      criticalErrors,
+      startedAt: cleanIso(raw.startedAt),
+      completedAt: cleanIso(raw.completedAt),
+      result,
+      debrief: isPlainObject(raw.debrief) ? {
+        solution: cleanString(raw.debrief.solution, 4000),
+        keyPoints: cleanStringArray(raw.debrief.keyPoints, 12, 500),
+        criticalErrors: cleanStringArray(raw.debrief.criticalErrors, 12, 500),
+        sources: sanitizeSources(raw.debrief.sources),
+        note: cleanString(raw.debrief.note, 1000)
+      } : null,
+      shuffleSeed: cleanString(raw.shuffleSeed, 80) || null
+    };
+  }
+  function sanitizeOralSectionResult(raw) {
+    if (!isPlainObject(raw)) return null;
+    return {
+      sectionId: cleanString(raw.sectionId, 60),
+      label: cleanString(raw.label, 120),
+      promptId: cleanId(raw.promptId) || null,
+      rubric: sanitizeRubric(raw.rubric).rubric,
+      criticalErrorsChecked: Array.isArray(raw.criticalErrorsChecked)
+        ? raw.criticalErrorsChecked.slice(0, 20).map((v) => v === true) : []
+    };
+  }
+  function sanitizeOralSimulationRecord(raw) {
+    if (!isPlainObject(raw)) return null;
+    const sections = Array.isArray(raw.sections)
+      ? raw.sections.slice(0, 12).map(sanitizeOralSectionResult).filter(Boolean) : [];
+    let result;
+    if (sections.length && sections.some((s) => Object.keys(s.rubric).length)) {
+      result = scoreOralSimulation(sections);
+    } else {
+      const r = isPlainObject(raw.result) ? raw.result : {};
+      const inc = isPlainObject(r.increments) ? r.increments : {};
+      result = {
+        rows: [],
+        percent: cleanNum(r.percent, 0, 1, 0),
+        mainReferenceScore30: cleanNum(r.mainReferenceScore30, 0, 30, 0),
+        increments: {
+          inglese: cleanNum(inc.inglese, 0, 1.5, 0),
+          informatica: cleanNum(inc.informatica, 0, 1.5, 0),
+          maxEach: 1.5
+        },
+        criticalCount: cleanInt(r.criticalCount, 0, 100),
+        weakSections: cleanStringArray(r.weakSections, 12, 60),
+        note: cleanString(r.note, 1000)
+      };
+    }
+    return {
+      id: cleanId(raw.id) || generatedId("oral-sim", raw),
+      startedAt: cleanIso(raw.startedAt),
+      completedAt: cleanIso(raw.completedAt),
+      timers: normalizeOralTimers(raw.timers || {}),
+      sections,
+      result
+    };
+  }
+  function sanitizeActiveOral(raw) {
+    if (!isPlainObject(raw)) return null;
+    const prompt = sanitizePrompt(raw.prompt);
+    if (!prompt) return null;
+    return {
+      prompt,
+      kind: cleanString(raw.kind, 60) || prompt.kind,
+      timers: normalizeOralTimers(raw.timers || {}),
+      phase: ["prep", "exposure", "done"].includes(raw.phase) ? raw.phase : "prep",
+      phaseDeadlineAt: cleanIso(raw.phaseDeadlineAt),
+      attemptedAt: cleanIso(raw.attemptedAt),
+      revealedAt: cleanIso(raw.revealedAt),
+      startedAt: cleanIso(raw.startedAt),
+      prepUsedSeconds: raw.prepUsedSeconds == null ? null : cleanInt(raw.prepUsedSeconds, 0, 3600),
+      exposureUsedSeconds: raw.exposureUsedSeconds == null ? null : cleanInt(raw.exposureUsedSeconds, 0, 3600)
+    };
+  }
+  function sanitizeActiveOralSimulation(raw) {
+    if (!isPlainObject(raw)) return null;
+    const sections = Array.isArray(raw.sections) ? raw.sections.slice(0, 12).filter(isPlainObject).map((section) => ({
+      sectionId: cleanString(section.sectionId, 60),
+      label: cleanString(section.label, 120),
+      prompt: sanitizePrompt(section.prompt)
+    })).filter((section) => section.prompt) : [];
+    if (!sections.length) return null;
+    const results = Array.isArray(raw.results) ? raw.results.slice(0, 12).filter(isPlainObject).map((entry) => {
+      const base = sanitizeOralSectionResult(entry);
+      if (!base) return null;
+      const si = isPlainObject(entry.sessionInput) ? entry.sessionInput : null;
+      return {
+        ...base,
+        sessionInput: si ? {
+          kind: cleanString(si.kind, 60),
+          prompt: sanitizePrompt(si.prompt),
+          rubric: sanitizeRubric(si.rubric).rubric,
+          criticalErrorsChecked: Array.isArray(si.criticalErrorsChecked)
+            ? si.criticalErrorsChecked.slice(0, 20).map((v) => v === true) : [],
+          prepMinutes: cleanInt(si.prepMinutes, 0, 5, 2),
+          exposureMinutes: cleanInt(si.exposureMinutes, 3, 5, 4),
+          prepUsedSeconds: si.prepUsedSeconds == null ? null : cleanInt(si.prepUsedSeconds, 0, 3600),
+          exposureUsedSeconds: si.exposureUsedSeconds == null ? null : cleanInt(si.exposureUsedSeconds, 0, 3600),
+          attemptedAt: cleanIso(si.attemptedAt),
+          revealedAt: cleanIso(si.revealedAt),
+          selfNotes: cleanString(si.selfNotes, 1000),
+          audio: null,
+          startedAt: cleanIso(si.startedAt)
+        } : null
+      };
+    }).filter(Boolean) : [];
+    return {
+      id: cleanId(raw.id) || generatedId("oral-sim", raw),
+      sections,
+      index: cleanInt(raw.index, 0, sections.length),
+      results,
+      timers: normalizeOralTimers(raw.timers || {}),
+      startedAt: cleanIso(raw.startedAt),
+      currentPhase: ["prep", "exposure", "done"].includes(raw.currentPhase) ? raw.currentPhase : null,
+      phaseDeadlineAt: cleanIso(raw.phaseDeadlineAt),
+      attemptedAt: cleanIso(raw.attemptedAt),
+      revealedAt: cleanIso(raw.revealedAt),
+      prepUsedSeconds: raw.prepUsedSeconds == null ? null : cleanInt(raw.prepUsedSeconds, 0, 3600),
+      exposureUsedSeconds: raw.exposureUsedSeconds == null ? null : cleanInt(raw.exposureUsedSeconds, 0, 3600)
+    };
+  }
+  const KNOWN_STATE_KEYS = new Set([
+    ...Object.keys(createEmptyState("2026-01-01T00:00:00.000Z")),
+    "schemaVersion", "appVersion", "createdAt", "updatedAt"
+  ]);
+  function sanitizeState(value, nowIso = new Date().toISOString()) {
+    const report = { dropped: 0, warnings: [] };
+    const raw = isPlainObject(value) ? value : {};
+    const state = createEmptyState(cleanIso(raw.createdAt) || nowIso);
+    state.schemaVersion = cleanInt(raw.schemaVersion, 0, 99, SCHEMA_VERSION);
+    state.appVersion = cleanString(raw.appVersion, 40) || APP_VERSION;
+    state.updatedAt = cleanIso(raw.updatedAt) || nowIso;
+    const profile = isPlainObject(raw.profile) ? raw.profile : {};
+    state.profile = {
+      displayName: cleanString(profile.displayName, 60).trim(),
+      dailyGoalMinutes: [5, 10, 15, 20].includes(Number(profile.dailyGoalMinutes))
+        ? Number(profile.dailyGoalMinutes)
+        : (Number(profile.dailyGoalMinutes) > 20 ? 20 : 15),
+      weeklyGoalDays: cleanInt(profile.weeklyGoalDays, 1, 7, 6),
+      targetDate: isValidDateKey(profile.targetDate) ? profile.targetDate : null
+    };
+    const settings = isPlainObject(raw.settings) ? raw.settings : {};
+    state.settings = {
+      textSize: ["normal", "large", "xlarge"].includes(settings.textSize) ? settings.textSize : "normal",
+      customNextStep: cleanString(settings.customNextStep, 140),
+      highContrast: settings.highContrast === true,
+      reduceMotion: settings.reduceMotion === true,
+      soundEnabled: settings.soundEnabled === true,
+      oralPrepMinutes: cleanInt(settings.oralPrepMinutes, 0, 5, 2),
+      oralExposureMinutes: cleanInt(settings.oralExposureMinutes, 3, 5, 4),
+      diagnosisSkippedAt: cleanIso(settings.diagnosisSkippedAt),
+      theme: ["auto", "light", "dark"].includes(settings.theme) ? settings.theme : "auto",
+      ttsEnabled: settings.ttsEnabled !== false,
+      ttsRate: cleanNum(settings.ttsRate, 0.6, 1.2, 0.9),
+      ttsVoice: cleanString(settings.ttsVoice, 200),
+      onboardingSeenAt: cleanIso(settings.onboardingSeenAt),
+      legacyDetectDismissedAt: cleanIso(settings.legacyDetectDismissedAt)
+    };
+    state.concepts = {};
+    if (isPlainObject(raw.concepts)) {
+      const keys = Object.keys(raw.concepts);
+      if (keys.length > LIMITS.concepts) report.dropped += keys.length - LIMITS.concepts;
+      keys.slice(0, LIMITS.concepts).forEach((key) => {
+        const conceptId = cleanId(key);
+        if (!conceptId) { report.dropped += 1; return; }
+        const concept = sanitizeConcept(conceptId, raw.concepts[key]);
+        if (!concept) { report.dropped += 1; return; }
+        state.concepts[conceptId] = concept;
+      });
+    }
+    state.attempts = sanitizeList(raw.attempts, sanitizeAttempt, LIMITS.attempts, report, (a) => a.attemptId);
+    state.simulations = sanitizeList(raw.simulations, (r) => sanitizeSimulationRecord(r, false), LIMITS.simulations, report, (s) => s.id);
+    state.bookmarks = Array.isArray(raw.bookmarks)
+      ? [...new Set(raw.bookmarks.slice(0, LIMITS.bookmarks).map((b) => cleanId(b)).filter(Boolean))] : [];
+    state.migrations = sanitizeList(raw.migrations, sanitizeMigration, LIMITS.migrations, report, (m) => m.fingerprint || m.id);
+    state.diagnostics = sanitizeList(raw.diagnostics, sanitizeDiagnosisRecord, LIMITS.diagnostics, report, (d) => d.id);
+    state.missions = sanitizeList(raw.missions, (r) => sanitizeMissionRecord(r, false), LIMITS.missions, report, (m) => m.id);
+    state.activeMission = sanitizeMissionRecord(raw.activeMission, true);
+    if (state.activeMission && state.activeMission.status !== "in-progress") state.activeMission = null;
+    state.activeDiagnosis = sanitizeActiveDiagnosis(raw.activeDiagnosis);
+    state.errorNotes = sanitizeList(raw.errorNotes, sanitizeErrorNote, LIMITS.errorNotes, report, (n) => n.id);
+    state.caseReviews = sanitizeList(raw.caseReviews, sanitizeCaseReview, LIMITS.caseReviews, report, (r) => r.id);
+    state.activeSimulation = sanitizeSimulationRecord(raw.activeSimulation, true);
+    state.customExamProfiles = sanitizeList(raw.customExamProfiles, (r) => {
+      if (!isPlainObject(r)) return null;
+      const normalized = normalizeExamProfile(r);
+      return validateExamProfile(normalized, null).ok ? normalized : null;
+    }, LIMITS.customExamProfiles, report, (p) => p.profileId);
+    state.selectedExamProfileId = cleanId(raw.selectedExamProfileId) || null;
+    state.oralSessions = sanitizeList(raw.oralSessions, sanitizeOralSession, LIMITS.oralSessions, report, (o) => o.id);
+    state.activeOral = sanitizeActiveOral(raw.activeOral);
+    state.oralSimulations = sanitizeList(raw.oralSimulations, sanitizeOralSimulationRecord, LIMITS.oralSimulations, report, (o) => o.id);
+    state.activeOralSimulation = sanitizeActiveOralSimulation(raw.activeOralSimulation);
+    state.branchingCaseRuns = sanitizeList(raw.branchingCaseRuns, sanitizeBranchingRun, LIMITS.branchingCaseRuns, report, (r) => r.id);
+    const activeBranching = sanitizeBranchingRun(raw.activeBranchingCase);
+    state.activeBranchingCase = activeBranching && activeBranching.status === "in-progress" && activeBranching.currentNodeId
+      ? activeBranching : null;
+    state.gamification = normalizeGamification(raw.gamification, nowIso, report);
+    state.schemaMigrations = sanitizeList(raw.schemaMigrations, (r) => (isPlainObject(r) ? {
+      from: cleanInt(r.from, 0, 99), to: cleanInt(r.to, 0, 99),
+      at: cleanIso(r.at), appVersion: cleanString(r.appVersion, 40)
+    } : null), 20, report, null);
+    const pwa = isPlainObject(raw.pwa) ? raw.pwa : {};
+    state.pwa = { installDismissedAt: cleanIso(pwa.installDismissedAt), installedAt: cleanIso(pwa.installedAt) };
+    Object.keys(raw).slice(0, 200).forEach((key) => {
+      if (KNOWN_STATE_KEYS.has(key) || !isSafeKey(key)) return;
+      state[key] = deepSanitizeUnknown(raw[key]);
+    });
+    if (report.dropped > 0) {
+      report.warnings.push(`${report.dropped} elementi non validi, duplicati o eccedenti sono stati scartati in sicurezza.`);
+    }
+    return { state, report };
+  }
+
+
+  function minimizeLegacyPayload(payload) {
+    // rawPayload minimizzato: solo risposte valide, niente campi extra arbitrari.
+    const answers = {};
+    if (isPlainObject(payload) && isPlainObject(payload.answers)) {
+      Object.entries(payload.answers).slice(0, 1000).forEach(([key, value]) => {
+        if (/^(0|[1-9]\d*)$/.test(key) && Number(key) >= 1 && Number(key) <= 250
+            && Number.isInteger(value) && value >= 0 && value <= 3) {
+          answers[key] = value;
+        }
+      });
+    }
+    return { answers };
+  }
   function validateLegacyPayload(payload) {
     const errors = [];
     const validEntries = [];
     const invalidEntries = [];
     if (!isPlainObject(payload)) {
-      return { ok: false, errors: ["Il file non contiene un oggetto JSON valido."], validEntries, invalidEntries };
+      return { ok: false, errors: ["Il file non contiene un oggetto JSON valido."], validEntries, invalidEntries, extraFields: 0 };
     }
+    const extraFields = Object.keys(payload).filter((key) => key !== "answers").length;
     if (!Object.prototype.hasOwnProperty.call(payload, "answers")) {
-      return { ok: false, errors: ["Manca la proprietà answers."], validEntries, invalidEntries };
+      return { ok: false, errors: ["Manca la proprietà answers."], validEntries, invalidEntries, extraFields };
     }
     if (!isPlainObject(payload.answers)) {
-      return { ok: false, errors: ["answers deve essere un oggetto, non null, array o valore semplice."], validEntries, invalidEntries };
+      return { ok: false, errors: ["answers deve essere un oggetto, non null, array o valore semplice."], validEntries, invalidEntries, extraFields };
     }
-    Object.entries(payload.answers).forEach(([rawId, rawValue]) => {
+    const entries = Object.entries(payload.answers);
+    if (entries.length > 2000) {
+      return { ok: false, errors: ["File legacy con troppi record: importazione annullata."], validEntries, invalidEntries, extraFields };
+    }
+    entries.forEach(([rawId, rawValue]) => {
       const id = Number(rawId);
       const validId = /^(0|[1-9]\d*)$/.test(rawId) && Number.isInteger(id) && id >= 1 && id <= 250;
       const validValue = Number.isInteger(rawValue) && rawValue >= 0 && rawValue <= 3;
       if (validId && validValue) {
         validEntries.push({ legacyId: id, selectedIndex: rawValue });
-      } else {
-        invalidEntries.push({ legacyId: rawId, value: rawValue, reason: !validId ? "ID fuori intervallo 1–250" : "Risposta fuori intervallo 0–3" });
+      } else if (invalidEntries.length < 250) {
+        invalidEntries.push({
+          legacyId: cleanString(rawId, 40),
+          value: typeof rawValue === "number" || typeof rawValue === "string" ? cleanString(String(rawValue), 40) : null,
+          reason: !validId ? "ID fuori intervallo 1–250" : "Risposta fuori intervallo 0–3"
+        });
       }
     });
     validEntries.sort((a, b) => a.legacyId - b.legacyId);
-    return { ok: true, errors, validEntries, invalidEntries };
+    return { ok: true, errors, validEntries, invalidEntries, extraFields };
   }
 
   function legacyFingerprint(edition, payload) {
-    return `${edition}:${fnv1a(canonicalStringify(payload))}:${canonicalStringify(payload).length}`;
+    // Fingerprint sul payload minimizzato: campi extra non cambiano l'identita'
+    // del file e strutture profondamente annidate non possono far crashare.
+    const canonical = canonicalStringify(minimizeLegacyPayload(payload));
+    return `${edition}:${fnv1a(canonical)}:${canonical.length}`;
+  }
+  function legacyFingerprintV1(edition, payload) {
+    // Formato P0-P2 (payload intero): riconosciuto per non reimportare duplicati.
+    const canonical = canonicalStringify(payload);
+    return `${edition}:${fnv1a(canonical)}:${canonical.length}`;
   }
 
   function analyzeLegacyImport(inputs, legacyMap, questions, state) {
-    const mapByKey = new Map(legacyMap.map((entry) => [`${entry.edition}:${entry.legacyId}`, entry]));
-    const questionById = new Map(questions.map((q) => [q.id, q]));
+    const mapByKey = new Map((Array.isArray(legacyMap) ? legacyMap : [])
+      .filter(isPlainObject).map((entry) => [`${entry.edition}:${entry.legacyId}`, entry]));
+    const questionById = new Map((Array.isArray(questions) ? questions : [])
+      .filter(isPlainObject).map((q) => [q.id, q]));
+    const knownFingerprints = new Set(((state && state.migrations) || [])
+      .filter(isPlainObject).map((migration) => migration.fingerprint).filter(Boolean));
     const files = [];
     const conceptOutcomes = new Map();
+    const batchFingerprints = new Set();
+    const payloadByEdition = {};
     let totalValid = 0;
+    let duplicateValid = 0;
     let totalInvalid = 0;
+    let extraFieldsIgnored = 0;
     let fatal = false;
 
-    inputs.forEach((input) => {
-      const validation = validateLegacyPayload(input.payload);
-      const fingerprint = legacyFingerprint(input.edition, input.payload);
-      const duplicate = (state.migrations || []).some((migration) => migration.fingerprint === fingerprint);
+    (Array.isArray(inputs) ? inputs : []).forEach((input) => {
+      const safeInput = isPlainObject(input) ? input : {};
+      const edition = ["base", "advanced"].includes(safeInput.edition) ? safeInput.edition : null;
+      const validation = validateLegacyPayload(safeInput.payload);
+      const fingerprint = edition ? legacyFingerprint(edition, safeInput.payload) : null;
+      const fingerprintV1 = edition ? legacyFingerprintV1(edition, safeInput.payload) : null;
+      const duplicate = Boolean(edition && (knownFingerprints.has(fingerprint)
+        || knownFingerprints.has(fingerprintV1) || batchFingerprints.has(fingerprint)));
+      if (edition) batchFingerprints.add(fingerprint);
+      if (edition) payloadByEdition[edition] = canonicalStringify(minimizeLegacyPayload(safeInput.payload));
       const fileConcepts = new Map();
-      if (!validation.ok) fatal = true;
-      validation.validEntries.forEach((entry) => {
-        const mapped = mapByKey.get(`${input.edition}:${entry.legacyId}`);
-        if (!mapped) {
-          validation.invalidEntries.push({ legacyId: String(entry.legacyId), value: entry.selectedIndex, reason: "ID non presente nella mappa legacy" });
-          return;
-        }
-        const selectedOptionId = mapped.optionMap[String(entry.selectedIndex)];
-        const correct = selectedOptionId === mapped.correctOptionId;
-        const record = {
-          edition: input.edition,
-          legacyId: entry.legacyId,
-          selectedIndex: entry.selectedIndex,
-          selectedOptionId,
-          correct,
-          conceptId: mapped.conceptId,
-          questionId: mapped.questionId
-        };
-        if (!conceptOutcomes.has(mapped.conceptId)) {
-          conceptOutcomes.set(mapped.conceptId, { conceptId: mapped.conceptId, questionId: mapped.questionId, records: [], correct: 0, wrong: 0 });
-        }
-        const outcome = conceptOutcomes.get(mapped.conceptId);
-        outcome.records.push(record);
-        if (correct) outcome.correct += 1; else outcome.wrong += 1;
-        fileConcepts.set(mapped.conceptId, true);
-      });
-      totalValid += validation.validEntries.length;
+      const errors = [...validation.errors];
+      if (!edition) errors.push("Edizione non confermata (Base o Avanzata).");
+      if (!validation.ok || !edition) fatal = true;
+      extraFieldsIgnored += validation.extraFields || 0;
+      // Un file duplicato viene saltato: non blocca l'altro file nuovo e le
+      // sue risposte non vengono conteggiate una seconda volta.
+      if (!duplicate && edition) {
+        validation.validEntries.forEach((entry) => {
+          const mapped = mapByKey.get(`${edition}:${entry.legacyId}`);
+          if (!mapped || !isPlainObject(mapped.optionMap)) {
+            validation.invalidEntries.push({ legacyId: String(entry.legacyId), value: entry.selectedIndex, reason: "ID non presente nella mappa legacy" });
+            return;
+          }
+          const selectedOptionId = mapped.optionMap[String(entry.selectedIndex)];
+          const correct = selectedOptionId === mapped.correctOptionId;
+          const record = {
+            edition,
+            legacyId: entry.legacyId,
+            selectedIndex: entry.selectedIndex,
+            selectedOptionId,
+            correct,
+            conceptId: mapped.conceptId,
+            questionId: mapped.questionId
+          };
+          if (!conceptOutcomes.has(mapped.conceptId)) {
+            conceptOutcomes.set(mapped.conceptId, { conceptId: mapped.conceptId, questionId: mapped.questionId, records: [], correct: 0, wrong: 0 });
+          }
+          const outcome = conceptOutcomes.get(mapped.conceptId);
+          outcome.records.push(record);
+          if (correct) outcome.correct += 1; else outcome.wrong += 1;
+          fileConcepts.set(mapped.conceptId, true);
+        });
+        totalValid += validation.validEntries.length;
+      } else if (duplicate) {
+        duplicateValid += validation.validEntries.length;
+      }
       totalInvalid += validation.invalidEntries.length;
       files.push({
-        fileName: input.fileName,
-        edition: input.edition,
-        payload: clone(input.payload),
+        fileName: cleanString(safeInput.fileName, 255) || "file legacy",
+        edition,
+        payload: minimizeLegacyPayload(safeInput.payload),
         fingerprint,
         duplicate,
-        ok: validation.ok,
-        errors: validation.errors,
+        ok: validation.ok && Boolean(edition),
+        errors,
         validCount: validation.validEntries.length,
-        invalidEntries: validation.invalidEntries,
+        invalidEntries: validation.invalidEntries.slice(0, 250),
+        extraFields: validation.extraFields || 0,
         conceptCount: fileConcepts.size
       });
     });
@@ -167,6 +953,7 @@ const CagliariGPGCore = (() => {
       else if (outcome.wrong > 0) status = "wrong";
       return { ...outcome, status, subject: question ? question.subject : "sconosciuta" };
     }).sort((a, b) => a.conceptId.localeCompare(b.conceptId));
+    const duplicateFiles = files.filter((f) => f.duplicate).length;
 
     return {
       ok: !fatal && files.length > 0,
@@ -176,16 +963,60 @@ const CagliariGPGCore = (() => {
       totals: {
         files: files.length,
         validAnswers: totalValid,
+        duplicateAnswers: duplicateValid,
         invalidAnswers: totalInvalid,
         concepts: concepts.length,
         correctConcepts: concepts.filter((c) => c.status === "correct").length,
         wrongConcepts: concepts.filter((c) => c.status === "wrong").length,
         unstableConcepts: concepts.filter((c) => c.status === "unstable").length,
-        duplicateFiles: files.filter((f) => f.duplicate).length
+        duplicateFiles,
+        newFiles: files.length - duplicateFiles,
+        extraFieldsIgnored,
+        samePayloadDifferentEdition: Boolean(payloadByEdition.base && payloadByEdition.advanced
+          && payloadByEdition.base === payloadByEdition.advanced)
       }
     };
   }
-
+  function detectLegacyStorage(storage, state) {
+    // Chiavi della vecchia app sullo stesso dominio/origine: proposta guidata,
+    // mai importazione automatica. storage: oggetto chiave -> stringa grezza.
+    const definitions = [
+      { key: "cagliari_gpg_quiz_v1", edition: "base", label: "Base" },
+      { key: "cagliari_gpg_quiz_avanzato_v1", edition: "advanced", label: "Avanzata" }
+    ];
+    const knownFingerprints = new Set(((state && state.migrations) || [])
+      .filter(isPlainObject).map((migration) => migration.fingerprint).filter(Boolean));
+    const entries = [];
+    definitions.forEach((definition) => {
+      const raw = storage ? (typeof storage.getItem === "function" ? storage.getItem(definition.key) : storage[definition.key]) : null;
+      if (typeof raw !== "string" || !raw) return;
+      let payload = null;
+      let error = null;
+      try {
+        if (raw.length > LIMITS.legacyFileBytes) throw new Error("Dati legacy troppo grandi.");
+        payload = JSON.parse(raw);
+      } catch (parseError) {
+        error = parseError.message;
+      }
+      const validation = payload ? validateLegacyPayload(payload) : { ok: false, validEntries: [], invalidEntries: [], errors: [error] };
+      const fingerprint = payload ? legacyFingerprint(definition.edition, payload) : null;
+      const fingerprintV1 = payload ? legacyFingerprintV1(definition.edition, payload) : null;
+      entries.push({
+        ...definition,
+        payload: payload ? minimizeLegacyPayload(payload) : null,
+        ok: validation.ok,
+        error: validation.ok ? null : (validation.errors.join(" ") || error),
+        validAnswers: validation.validEntries.length,
+        invalidAnswers: validation.invalidEntries.length,
+        fingerprint,
+        alreadyImported: Boolean(fingerprint && (knownFingerprints.has(fingerprint) || knownFingerprints.has(fingerprintV1)))
+      });
+    });
+    return {
+      entries,
+      hubLinksPresent: Boolean(storage && typeof storage.cagliari_gpg_hub_links_v1 === "string" && storage.cagliari_gpg_hub_links_v1)
+    };
+  }
   function blankConcept(conceptId) {
     return {
       conceptId,
@@ -203,30 +1034,41 @@ const CagliariGPGCore = (() => {
       legacyStatus: null,
       seenAt: null,
       diagnosticOnly: false,
+      shortQueue: false,
+      nextReviewReason: null,
+      oralWeak: false,
+      oralDueDate: null,
+      lastOralAt: null,
+      lastOralPercent: null,
       srs: blankSrs()
     };
   }
 
+
   function applyLegacyImport(state, analysis, mode = "merge", nowIso = new Date().toISOString()) {
     if (!analysis || !analysis.ok) throw new Error("Anteprima legacy non valida.");
-    if (analysis.totals.duplicateFiles > 0) {
+    const newFiles = (analysis.files || []).filter((file) => !file.duplicate);
+    if (!newFiles.length) {
       return { state: clone(state), applied: false, duplicate: true };
     }
+    const current = migrateState(state, nowIso);
     let next;
     if (mode === "replace") {
-      next = createEmptyState(state.createdAt || nowIso);
-      next.profile = clone(state.profile || next.profile);
-      next.settings = clone(state.settings || next.settings);
-      next.migrations = clone(state.migrations || []);
-      next.customExamProfiles = clone(state.customExamProfiles || []);
-      next.selectedExamProfileId = state.selectedExamProfileId || null;
+      next = createEmptyState(current.createdAt || nowIso);
+      next.profile = clone(current.profile);
+      next.settings = clone(current.settings);
+      next.migrations = clone(current.migrations || []);
+      next.customExamProfiles = clone(current.customExamProfiles || []);
+      next.selectedExamProfileId = current.selectedExamProfileId || null;
       next.gamification.migratedXpAt = nowIso; // nessun XP dal solo import legacy
       next.gamification.migratedXp = 0;
     } else {
-      next = clone(state);
+      next = current;
     }
     next.concepts = next.concepts || {};
-    analysis.concepts.forEach((outcome) => {
+    const touched = new Set();
+    (analysis.concepts || []).forEach((outcome) => {
+      touched.add(outcome.conceptId);
       const existing = next.concepts[outcome.conceptId] || blankConcept(outcome.conceptId);
       existing.legacyCorrect = (existing.legacyCorrect || 0) + outcome.correct;
       existing.legacyWrong = (existing.legacyWrong || 0) + outcome.wrong;
@@ -253,7 +1095,11 @@ const CagliariGPGCore = (() => {
       next.concepts[outcome.conceptId] = existing;
     });
     const importToday = romeDateKey(nowIso);
-    Object.values(next.concepts).forEach((concept) => {
+    // Solo i concetti toccati da questo import vengono riprogrammati: un secondo
+    // file non deve azzerare la SRS gia' avanzata degli altri concetti.
+    touched.forEach((conceptId) => {
+      const concept = next.concepts[conceptId];
+      if (!concept) return;
       ensureSrs(concept);
       if (concept.legacyStatus === "wrong" || concept.legacyStatus === "unstable") {
         concept.srs.intervalDays = 1; concept.srs.dueDate = importToday;
@@ -264,49 +1110,140 @@ const CagliariGPGCore = (() => {
       }
       concept.mastery = computeMasteryScore(concept);
     });
-    analysis.files.forEach((file) => {
+    newFiles.forEach((file) => {
       next.migrations.push({
         id: `migration-${file.fingerprint}`,
         fingerprint: file.fingerprint,
         type: "legacy-json",
         edition: file.edition,
-        fileName: file.fileName,
+        fileName: cleanString(file.fileName, 255),
         importedAt: nowIso,
         mode,
         validAnswers: file.validCount,
         invalidAnswers: file.invalidEntries.length,
-        rawPayload: clone(file.payload)
+        rawPayload: minimizeLegacyPayload(file.payload)
       });
     });
     next.updatedAt = nowIso;
     next.appVersion = APP_VERSION;
     next.schemaVersion = SCHEMA_VERSION;
-    return { state: next, applied: true, duplicate: false };
+    return { state: next, applied: true, duplicate: false, skippedDuplicates: (analysis.files || []).length - newFiles.length };
   }
 
   function validateStateShape(value) {
     const errors = [];
-    if (!isPlainObject(value)) return { ok: false, errors: ["Stato non valido."] };
-    if (!SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion)) errors.push(`schemaVersion non supportata: ${value.schemaVersion}`);
-    ["concepts", "attempts", "simulations", "bookmarks", "migrations"].forEach((key) => {
-      if (key === "concepts" && !isPlainObject(value[key])) errors.push("concepts deve essere un oggetto.");
-      if (key !== "concepts" && !Array.isArray(value[key])) errors.push(`${key} deve essere un array.`);
+    const warnings = [];
+    if (!isPlainObject(value)) return { ok: false, errors: ["Stato non valido."], warnings };
+    if (!SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion)) {
+      errors.push(`schemaVersion non supportata: ${cleanString(String(value.schemaVersion), 20)}`);
+    }
+    if (!isPlainObject(value.concepts)) errors.push("concepts deve essere un oggetto.");
+    ["attempts", "simulations", "bookmarks", "migrations"].forEach((key) => {
+      if (!Array.isArray(value[key])) errors.push(`${key} deve essere un array.`);
     });
-    ["diagnostics", "missions", "errorNotes", "caseReviews", "customExamProfiles", "oralSessions", "oralSimulations", "branchingCaseRuns", "schemaMigrations"].forEach((key) => {
+    ["diagnostics", "missions", "errorNotes", "caseReviews", "customExamProfiles",
+     "oralSessions", "oralSimulations", "branchingCaseRuns", "schemaMigrations"].forEach((key) => {
       if (key in value && !Array.isArray(value[key])) errors.push(`${key} deve essere un array.`);
     });
     if ("gamification" in value && !isPlainObject(value.gamification)) errors.push("gamification deve essere un oggetto.");
-    if (isPlainObject(value.gamification) && "xpEvents" in value.gamification && !Array.isArray(value.gamification.xpEvents)) errors.push("gamification.xpEvents deve essere un array.");
-    return { ok: errors.length === 0, errors };
+    if (isPlainObject(value.gamification) && "xpEvents" in value.gamification
+        && !Array.isArray(value.gamification.xpEvents)) errors.push("gamification.xpEvents deve essere un array.");
+    if (!errors.length) {
+      // Validazione profonda: gli elementi malformati non bloccano l'intero
+      // backup, vengono scartati dalla normalizzazione e segnalati qui.
+      const { report } = sanitizeState(value);
+      warnings.push(...report.warnings);
+    }
+    return { ok: errors.length === 0, errors, warnings };
+  }
+  function summarizeState(state) {
+    const s = isPlainObject(state) ? state : {};
+    const count = (key) => (Array.isArray(s[key]) ? s[key].length : 0);
+    return {
+      concepts: isPlainObject(s.concepts) ? Object.keys(s.concepts).length : 0,
+      attempts: count("attempts"),
+      simulations: count("simulations"),
+      missions: count("missions"),
+      diagnostics: count("diagnostics"),
+      oralSessions: count("oralSessions"),
+      oralSimulations: count("oralSimulations"),
+      branchingCaseRuns: count("branchingCaseRuns"),
+      caseReviews: count("caseReviews"),
+      errorNotes: count("errorNotes"),
+      bookmarks: count("bookmarks"),
+      migrations: count("migrations"),
+      customExamProfiles: count("customExamProfiles"),
+      xp: isPlainObject(s.gamification) ? cleanInt(s.gamification.xp, 0, 1000000) : 0,
+      badges: isPlainObject(s.gamification) && isPlainObject(s.gamification.badges)
+        ? Object.keys(s.gamification.badges).length : 0,
+      challenges: isPlainObject(s.gamification)
+        ? (Array.isArray(s.gamification.challenges) ? s.gamification.challenges.length : 0)
+          + (Array.isArray(s.gamification.importedChallenges) ? s.gamification.importedChallenges.length : 0) : 0
+    };
+  }
+  function activeAdoption(current, incoming, nowIso) {
+    // Le attivita' attive sono stato di sessione: si adottano dal backup solo
+    // se qui non ce n'e' una e (per la simulazione) la scadenza e' plausibile.
+    const adopt = {};
+    const ignored = [];
+    const nowMs = Date.parse(nowIso);
+    ["activeSimulation", "activeMission", "activeDiagnosis", "activeOral", "activeOralSimulation", "activeBranchingCase"].forEach((key) => {
+      if (!incoming[key]) { adopt[key] = false; return; }
+      if (current[key]) { adopt[key] = false; ignored.push(key); return; }
+      if (key === "activeSimulation" && incoming.activeSimulation.status === "in-progress") {
+        const sim = incoming.activeSimulation;
+        const deadlineMs = Date.parse(sim.deadlineAt || "");
+        const startedMs = Date.parse(sim.startedAt || "");
+        const durationMs = ((sim.profile && sim.profile.durationMinutes) || 35) * 60000;
+        const plausible = Number.isFinite(deadlineMs) && deadlineMs > nowMs
+          && deadlineMs - nowMs <= durationMs + 10 * 60000
+          && (!Number.isFinite(startedMs) || startedMs <= nowMs + 5 * 60000);
+        adopt[key] = plausible;
+        if (!plausible) ignored.push(key);
+        return;
+      }
+      adopt[key] = true;
+    });
+    return { adopt, ignored };
+  }
+  function mergeConcept(existing, incoming) {
+    const later = String(incoming.lastAttemptAt || "") > String(existing.lastAttemptAt || "") ? incoming : existing;
+    const merged = clone(later);
+    merged.attempts = Math.max(existing.attempts || 0, incoming.attempts || 0);
+    merged.correct = Math.max(existing.correct || 0, incoming.correct || 0);
+    merged.wrong = Math.max(existing.wrong || 0, incoming.wrong || 0);
+    if (merged.correct + merged.wrong > merged.attempts) merged.attempts = merged.correct + merged.wrong;
+    merged.confidenceSum = Math.min(4 * merged.attempts,
+      Math.max(existing.confidenceSum || 0, incoming.confidenceSum || 0));
+    merged.legacyCorrect = Math.max(existing.legacyCorrect || 0, incoming.legacyCorrect || 0);
+    merged.legacyWrong = Math.max(existing.legacyWrong || 0, incoming.legacyWrong || 0);
+    merged.needsReview = Boolean(existing.needsReview || incoming.needsReview);
+    merged.oralWeak = Boolean(existing.oralWeak || incoming.oralWeak);
+    merged.oralDueDate = [existing.oralDueDate, incoming.oralDueDate].filter(Boolean).sort()[0] || null;
+    merged.diagnosticOnly = Boolean(existing.diagnosticOnly && incoming.diagnosticOnly);
+    merged.seenAt = [existing.seenAt, incoming.seenAt].filter(Boolean).sort()[0] || null;
+    const dueOf = (c) => (c.srs && c.srs.dueDate ? c.srs.dueDate : "9999-12-31");
+    merged.srs = clone(dueOf(incoming) < dueOf(existing) ? incoming.srs : existing.srs);
+    merged.srs.lapses = Math.max((existing.srs || {}).lapses || 0, (incoming.srs || {}).lapses || 0);
+    if (merged.oralWeak && merged.oralDueDate
+        && (!merged.srs.dueDate || merged.oralDueDate < merged.srs.dueDate)) {
+      merged.srs.dueDate = merged.oralDueDate;
+    }
+    merged.mastery = computeMasteryScore(merged);
+    return merged;
   }
 
   function mergeBackupState(current, incoming, nowIso = new Date().toISOString()) {
     const next = migrateState(current, nowIso);
-    incoming = migrateState(incoming, nowIso);
+    const other = migrateState(incoming, nowIso);
     const mergeById = (key, idOf) => {
       if (!Array.isArray(next[key])) next[key] = [];
       const ids = new Set(next[key].map(idOf));
-      (incoming[key] || []).forEach((item) => { if (!ids.has(idOf(item))) { next[key].push(clone(item)); ids.add(idOf(item)); } });
+      (other[key] || []).forEach((item) => {
+        const id = idOf(item);
+        if (id && !ids.has(id)) { next[key].push(clone(item)); ids.add(id); }
+      });
+      if (LIMITS[key] && next[key].length > LIMITS[key]) next[key] = next[key].slice(next[key].length - LIMITS[key]);
     };
     mergeById("diagnostics", (d) => d.id);
     mergeById("missions", (m) => m.id);
@@ -319,49 +1256,70 @@ const CagliariGPGCore = (() => {
     mergeById("branchingCaseRuns", (r) => r.id);
     mergeById("schemaMigrations", (m) => `${m.from}->${m.to}@${m.at}`);
     const migrationKeys = new Set((next.migrations || []).map((m) => m.fingerprint || m.id));
-    (incoming.migrations || []).forEach((migration) => {
+    (other.migrations || []).forEach((migration) => {
       const key = migration.fingerprint || migration.id;
-      if (!migrationKeys.has(key)) next.migrations.push(clone(migration));
+      if (key && !migrationKeys.has(key)) { next.migrations.push(clone(migration)); migrationKeys.add(key); }
     });
-    next.bookmarks = [...new Set([...(next.bookmarks || []), ...(incoming.bookmarks || [])])];
-    // Profili esame personalizzati: unione per ID, vince updatedAt più recente.
+    next.bookmarks = [...new Set([...(next.bookmarks || []), ...(other.bookmarks || [])])].slice(0, LIMITS.bookmarks);
     const profileById = new Map((next.customExamProfiles || []).map((pr) => [pr.profileId, pr]));
-    (incoming.customExamProfiles || []).forEach((pr) => {
+    (other.customExamProfiles || []).forEach((pr) => {
       const existing = profileById.get(pr.profileId);
       if (!existing || String(pr.updatedAt || "") > String(existing.updatedAt || "")) profileById.set(pr.profileId, clone(pr));
     });
-    next.customExamProfiles = [...profileById.values()];
-    if (!next.selectedExamProfileId && incoming.selectedExamProfileId) next.selectedExamProfileId = incoming.selectedExamProfileId;
-    Object.entries(incoming.concepts || {}).forEach(([conceptId, incomingConcept]) => {
+    next.customExamProfiles = [...profileById.values()].slice(0, LIMITS.customExamProfiles);
+    if (!next.selectedExamProfileId && other.selectedExamProfileId) next.selectedExamProfileId = other.selectedExamProfileId;
+    if (!next.profile.displayName && other.profile.displayName) next.profile = clone(other.profile);
+    Object.entries(other.concepts || {}).forEach(([conceptId, incomingConcept]) => {
       const existing = next.concepts[conceptId];
-      if (!existing) { next.concepts[conceptId] = clone(incomingConcept); return; }
-      const incomingScore = (incomingConcept.attempts || 0) + (incomingConcept.legacyCorrect || 0) + (incomingConcept.legacyWrong || 0);
-      const existingScore = (existing.attempts || 0) + (existing.legacyCorrect || 0) + (existing.legacyWrong || 0);
-      if (incomingScore > existingScore) {
-        const keepOral = { oralDueDate: existing.oralDueDate || null, oralWeak: Boolean(existing.oralWeak) };
-        next.concepts[conceptId] = { ...clone(incomingConcept), ...keepOral };
-        if (incomingConcept.oralDueDate && (!keepOral.oralDueDate || incomingConcept.oralDueDate < keepOral.oralDueDate)) next.concepts[conceptId].oralDueDate = incomingConcept.oralDueDate;
-        next.concepts[conceptId].oralWeak = Boolean(keepOral.oralWeak || incomingConcept.oralWeak);
-      } else {
-        existing.needsReview = Boolean(existing.needsReview || incomingConcept.needsReview || incomingConcept.oralWeak);
-        existing.legacyCorrect = Math.max(existing.legacyCorrect || 0, incomingConcept.legacyCorrect || 0);
-        existing.legacyWrong = Math.max(existing.legacyWrong || 0, incomingConcept.legacyWrong || 0);
-        if (incomingConcept.oralDueDate && (!existing.oralDueDate || incomingConcept.oralDueDate < existing.oralDueDate)) existing.oralDueDate = incomingConcept.oralDueDate;
-        existing.oralWeak = Boolean(existing.oralWeak || incomingConcept.oralWeak);
-      }
+      next.concepts[conceptId] = existing ? mergeConcept(existing, incomingConcept) : clone(incomingConcept);
     });
-    ["activeSimulation", "activeMission", "activeDiagnosis", "activeOral", "activeOralSimulation", "activeBranchingCase"].forEach((key) => {
-      if (!next[key] && incoming[key]) next[key] = clone(incoming[key]);
-    });
-    next.gamification = mergeGamification(next.gamification, incoming.gamification);
+    const { adopt } = activeAdoption(next, other, nowIso);
+    Object.keys(adopt).forEach((key) => { if (adopt[key]) next[key] = clone(other[key]); });
+    next.gamification = mergeGamification(next.gamification, other.gamification, nowIso);
+    if (other.createdAt && next.createdAt && other.createdAt < next.createdAt) next.createdAt = other.createdAt;
     next.updatedAt = nowIso;
     next.appVersion = APP_VERSION;
     next.schemaVersion = SCHEMA_VERSION;
     return next;
   }
-
+  function previewBackupMerge(current, incoming, nowIso = new Date().toISOString()) {
+    const cur = migrateState(current, nowIso);
+    const inc = migrateState(incoming, nowIso);
+    const newCount = (key, idOf) => {
+      const ids = new Set((cur[key] || []).map(idOf));
+      return (inc[key] || []).filter((item) => idOf(item) && !ids.has(idOf(item))).length;
+    };
+    const conceptIds = new Set(Object.keys(cur.concepts || {}));
+    const incomingConceptIds = Object.keys(inc.concepts || {});
+    const { ignored } = activeAdoption(cur, inc, nowIso);
+    return {
+      current: summarizeState(cur),
+      incoming: summarizeState(inc),
+      added: {
+        attempts: newCount("attempts", (a) => a.attemptId),
+        simulations: newCount("simulations", (s) => s.id),
+        missions: newCount("missions", (m) => m.id),
+        diagnostics: newCount("diagnostics", (d) => d.id),
+        oralSessions: newCount("oralSessions", (o) => o.id),
+        oralSimulations: newCount("oralSimulations", (o) => o.id),
+        branchingCaseRuns: newCount("branchingCaseRuns", (r) => r.id),
+        errorNotes: newCount("errorNotes", (n) => n.id),
+        migrations: newCount("migrations", (m) => m.fingerprint || m.id),
+        bookmarks: (inc.bookmarks || []).filter((b) => !(cur.bookmarks || []).includes(b)).length
+      },
+      conceptsNew: incomingConceptIds.filter((id) => !conceptIds.has(id)).length,
+      conceptsUpdated: incomingConceptIds.filter((id) => conceptIds.has(id)).length,
+      xpBefore: cur.gamification.xp,
+      xpAfter: mergeGamification(cur.gamification, inc.gamification, nowIso).xp,
+      activeIgnored: ignored
+    };
+  }
   function updateConceptAfterAttempt(existing, attempt) {
-    const concept = existing ? clone(existing) : blankConcept(attempt.conceptId);
+    const safeAttempt = isPlainObject(attempt) ? attempt : {};
+    const concept = isPlainObject(existing)
+      ? sanitizeConcept(cleanId(existing.conceptId) || cleanId(safeAttempt.conceptId), existing)
+      : blankConcept(safeAttempt.conceptId);
+    attempt = safeAttempt;
     ensureSrs(concept);
     const schedule = scheduleAfterAttempt(concept, attempt);
     if (!attempt.immediateRetry) {
@@ -395,7 +1353,8 @@ const CagliariGPGCore = (() => {
 
   function selectSimulationQuestions(questions, profile, rng = Math.random) {
     const normalized = normalizeExamProfile(profile);
-    const published = questions.filter((q) => q.reviewStatus === "verificato");
+    const published = (Array.isArray(questions) ? questions : [])
+      .filter((q) => isPlainObject(q) && q.reviewStatus === "verificato" && q.id && q.conceptId);
     const selected = [];
     const usedConcepts = new Set();
     Object.entries(normalized.distribution).forEach(([subject, count]) => {
@@ -416,14 +1375,15 @@ const CagliariGPGCore = (() => {
   }
 
   function scoreSimulation(simulation, questions, profile) {
-    const normalized = normalizeExamProfile(profile || simulation.profile || {});
-    const byId = new Map(questions.map((q) => [q.id, q]));
+    const safeSimulation = isPlainObject(simulation) ? simulation : {};
+    const normalized = normalizeExamProfile(profile || safeSimulation.profile || {});
+    const byId = new Map((Array.isArray(questions) ? questions : []).filter(isPlainObject).map((q) => [q.id, q]));
     let score = 0; let correct = 0; let wrong = 0; let blank = 0;
     const bySubject = {};
-    (simulation.questionIds || []).forEach((questionId) => {
+    (Array.isArray(safeSimulation.questionIds) ? safeSimulation.questionIds : []).slice(0, 200).forEach((questionId) => {
       const question = byId.get(questionId);
       if (!question) return;
-      const selected = (simulation.answers || {})[questionId] || null;
+      const selected = (isPlainObject(safeSimulation.answers) ? safeSimulation.answers : {})[questionId] || null;
       const isCorrect = selected === question.correctOptionId;
       const points = !selected ? normalized.pointsBlank : isCorrect ? normalized.pointsCorrect : normalized.pointsWrong;
       if (!selected) blank += 1; else if (isCorrect) correct += 1; else wrong += 1;
@@ -495,18 +1455,18 @@ const CagliariGPGCore = (() => {
   function blankSrs() {
     return { intervalDays: 0, dueDate: null, lapses: 0, streak: 0, lastIntervalDays: 0, reason: null, seededFrom: null };
   }
+
   function ensureSrs(concept) {
+    if (!isPlainObject(concept)) return blankSrs();
     if (!isPlainObject(concept.srs)) concept.srs = blankSrs();
     const s = concept.srs;
-    s.intervalDays = Number(s.intervalDays) || 0;
+    s.intervalDays = cleanInt(s.intervalDays, 0, 365);
     s.dueDate = isValidDateKey(s.dueDate) ? s.dueDate : null;
-    s.lapses = Number(s.lapses) || 0;
-    s.streak = Number(s.streak) || 0;
-    s.lastIntervalDays = Number(s.lastIntervalDays) || 0;
+    s.lapses = cleanInt(s.lapses, 0, 1000);
+    s.streak = cleanInt(s.streak, 0, 1000);
+    s.lastIntervalDays = cleanInt(s.lastIntervalDays, 0, 365);
     return s;
   }
-
-  // Programmazione trasparente: errore->coda breve+1g; incerto->1g; abbastanza sicuro->3g; sicuro->7 poi 14/30.
   function scheduleAfterAttempt(previousConcept, attempt) {
     const prev = previousConcept ? clone(previousConcept) : blankConcept(attempt.conceptId);
     const prevSrs = ensureSrs(prev);
@@ -554,22 +1514,22 @@ const CagliariGPGCore = (() => {
   }
 
   function computeMasteryScore(concept) {
-    if (!concept) return 0;
-    const attempts = concept.attempts || 0;
-    const legacy = (concept.legacyCorrect || 0) + (concept.legacyWrong || 0);
+    if (!isPlainObject(concept)) return 0;
+    const attempts = cleanInt(concept.attempts, 0, 100000);
+    const legacy = cleanInt(concept.legacyCorrect, 0, 500) + cleanInt(concept.legacyWrong, 0, 500);
     if (!attempts && !legacy) return 0;
     if (!attempts) { // solo legacy: stima prudente, mai definitiva
       if (concept.legacyStatus === "correct") return 0.45;
       if (concept.legacyStatus === "unstable") return 0.3;
       return 0.15;
     }
-    const accuracy = (concept.correct || 0) / attempts;
-    const srs = concept.srs || {};
-    const intervalPart = Math.min(1, (srs.intervalDays || 0) / 14);
-    const streakPart = Math.min(1, (srs.streak || 0) / 3);
-    const confidencePart = Math.min(1, ((concept.confidenceSum || 0) / attempts) / 4);
+    const accuracy = cleanInt(concept.correct, 0, attempts) / attempts;
+    const srs = isPlainObject(concept.srs) ? concept.srs : {};
+    const intervalPart = Math.min(1, cleanInt(srs.intervalDays, 0, 365) / 14);
+    const streakPart = Math.min(1, cleanInt(srs.streak, 0, 1000) / 3);
+    const confidencePart = Math.min(1, (cleanInt(concept.confidenceSum, 0, 4 * attempts) / attempts) / 4);
     let score = 0.45 * accuracy + 0.2 * intervalPart + 0.2 * streakPart + 0.15 * confidencePart;
-    score -= Math.min(0.15, (srs.lapses || 0) * 0.03);
+    score -= Math.min(0.15, cleanInt(srs.lapses, 0, 1000) * 0.03);
     if (attempts === 1) score = Math.min(score, 0.55);
     if (attempts === 2) score = Math.min(score, 0.72);
     if (concept.diagnosticOnly) score = Math.min(score, 0.45);
@@ -577,9 +1537,9 @@ const CagliariGPGCore = (() => {
   }
 
   function deriveConceptState(concept) {
-    if (!concept) return "nuovo";
-    const attempts = concept.attempts || 0;
-    const srs = concept.srs || {};
+    if (!isPlainObject(concept)) return "nuovo";
+    const attempts = cleanInt(concept.attempts, 0, 100000);
+    const srs = isPlainObject(concept.srs) ? concept.srs : {};
     if (!attempts && !concept.legacyStatus && !concept.seenAt) return "nuovo";
     if (concept.lastOutcome === "wrong" || concept.lastOutcome === "legacy-wrong" || concept.lastOutcome === "legacy-unstable") return "fragile";
     if (!attempts && concept.legacyStatus === "correct") return "da-verificare";
@@ -607,51 +1567,35 @@ const CagliariGPGCore = (() => {
     return concept;
   }
 
+
   function migrateState(value, nowIso = new Date().toISOString()) {
     if (!isPlainObject(value)) throw new Error("Stato non valido.");
-    if (!SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion)) throw new Error(`schemaVersion non supportata: ${value.schemaVersion}`);
+    if (!SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion)) {
+      throw new Error(`schemaVersion non supportata: ${cleanString(String(value.schemaVersion), 20)}`);
+    }
     const fromVersion = value.schemaVersion;
-    const next = clone(value); // lossless: campi sconosciuti conservati
-    const empty = createEmptyState(next.createdAt || nowIso);
-    next.profile = { ...empty.profile, ...(isPlainObject(next.profile) ? next.profile : {}) };
-    if (![5, 10, 15, 20].includes(Number(next.profile.dailyGoalMinutes))) {
-      next.profile.dailyGoalMinutes = Number(next.profile.dailyGoalMinutes) > 20 ? 20 : 15;
-    } else next.profile.dailyGoalMinutes = Number(next.profile.dailyGoalMinutes);
-    next.profile.weeklyGoalDays = Math.min(7, Math.max(1, Number(next.profile.weeklyGoalDays) || 6));
-    next.profile.targetDate = isValidDateKey(next.profile.targetDate) ? next.profile.targetDate : null;
-    next.settings = { ...empty.settings, ...(isPlainObject(next.settings) ? next.settings : {}) };
-    next.settings.soundEnabled = Boolean(next.settings.soundEnabled); // default off
-    next.settings.oralPrepMinutes = clampNumber(next.settings.oralPrepMinutes, 0, 5, 2);
-    next.settings.oralExposureMinutes = clampNumber(next.settings.oralExposureMinutes, 3, 5, 4);
-    ["attempts", "simulations", "bookmarks", "migrations", "diagnostics", "missions", "errorNotes", "caseReviews",
-     "customExamProfiles", "oralSessions", "oralSimulations", "branchingCaseRuns", "schemaMigrations"].forEach((key) => {
-      if (!Array.isArray(next[key])) next[key] = [];
-    });
-    if (!isPlainObject(next.concepts)) next.concepts = {};
-    ["activeSimulation", "activeMission", "activeDiagnosis", "activeOral", "activeOralSimulation", "activeBranchingCase"].forEach((key) => {
-      if (!(key in next)) next[key] = null;
-    });
-    if (!("selectedExamProfileId" in next)) next.selectedExamProfileId = null;
-    next.pwa = { ...empty.pwa, ...(isPlainObject(next.pwa) ? next.pwa : {}) };
-    next.customExamProfiles = next.customExamProfiles.map((pr) => normalizeExamProfile(pr));
+    // Normalizzazione profonda prima di tutto: nessuno stato malformato viene
+    // conservato o puo' far crashare statistiche/badge a ogni avvio.
+    const { state: next } = sanitizeState(value, nowIso);
     const todayKey = romeDateKey(nowIso);
     Object.values(next.concepts).forEach((concept) => {
-      if (!isPlainObject(concept)) return;
       ensureSrs(concept);
       if (fromVersion === 2) seedConceptSrs(concept, todayKey, "migrazione P0→P2");
       concept.mastery = computeMasteryScore(concept);
-      if (!MASTERY_STATES.includes(concept.state)) concept.state = deriveConceptState(concept);
     });
-    // Gamification: default + XP migrato prudente una tantum (mai serie inventate).
-    next.gamification = normalizeGamification(next.gamification);
+    // Gamification: XP migrato prudente una tantum (mai serie inventate).
     if (fromVersion < 4 && !next.gamification.migratedXpAt) {
       const migratedXp = computeMigratedXp(next);
       next.gamification.migratedXp = migratedXp;
       next.gamification.migratedXpAt = nowIso;
       if (migratedXp > 0 && !next.gamification.xpEvents.some((e) => e.id === "xp-migration-v4")) {
-        next.gamification.xpEvents.push({ id: "xp-migration-v4", type: "migration", amount: migratedXp, dateKey: todayKey, at: nowIso, reason: "XP di partenza prudente dai progressi P0/P1 (tetto applicato, nessuna serie inventata)." });
+        next.gamification.xpEvents.push({
+          id: "xp-migration-v4", type: "migration", sourceKey: "migration", amount: migratedXp,
+          baseXp: migratedXp, factor: 1, dateKey: todayKey, at: nowIso,
+          reason: "XP di partenza prudente dai progressi P0/P1 (tetto applicato, nessuna serie inventata)."
+        });
+        next.gamification.xp += migratedXp;
       }
-      next.gamification.xp = Math.max(next.gamification.xp || 0, next.gamification.xpEvents.reduce((sum, e) => sum + (e.amount || 0), 0));
     }
     if (fromVersion < SCHEMA_VERSION) {
       next.schemaMigrations.push({ from: fromVersion, to: SCHEMA_VERSION, at: nowIso, appVersion: APP_VERSION });
@@ -661,11 +1605,10 @@ const CagliariGPGCore = (() => {
     next.updatedAt = nowIso;
     return next;
   }
-
   function dueConcepts(state, questions, todayKey) {
     const byConcept = new Map(questions.map((q) => [q.conceptId, q]));
-    return Object.values(state.concepts || {})
-      .filter((c) => c && c.srs && isValidDateKey(c.srs.dueDate) && diffDateKeys(c.srs.dueDate, todayKey) >= 0 && byConcept.has(c.conceptId))
+    return Object.values((state && state.concepts) || {})
+      .filter((c) => isPlainObject(c) && typeof c.conceptId === "string" && isPlainObject(c.srs) && isValidDateKey(c.srs.dueDate) && diffDateKeys(c.srs.dueDate, todayKey) >= 0 && byConcept.has(c.conceptId))
       .map((c) => ({ concept: c, question: byConcept.get(c.conceptId), overdueDays: diffDateKeys(c.srs.dueDate, todayKey) }))
       .sort((a, b) => (b.overdueDays - a.overdueDays)
         || ((b.concept.srs.lapses || 0) - (a.concept.srs.lapses || 0))
@@ -733,9 +1676,9 @@ const CagliariGPGCore = (() => {
   }
 
   function summarizeDiagnosis(attempts, questions) {
-    const byId = new Map(questions.map((q) => [q.id, q]));
+    const byId = new Map((Array.isArray(questions) ? questions : []).filter(isPlainObject).map((q) => [q.id, q]));
     const bySubject = {};
-    attempts.forEach((a) => {
+    (Array.isArray(attempts) ? attempts : []).filter(isPlainObject).forEach((a) => {
       const q = byId.get(a.questionId);
       if (!q) return;
       if (!bySubject[q.subject]) bySubject[q.subject] = { subject: q.subject, total: 0, correct: 0 };
@@ -750,8 +1693,9 @@ const CagliariGPGCore = (() => {
         : "da rafforzare con ripassi ravvicinati";
       return { ...row, rate, label };
     });
-    const total = attempts.length;
-    const correct = attempts.filter((a) => a.correct).length;
+    const safeAttempts = (Array.isArray(attempts) ? attempts : []).filter(isPlainObject);
+    const total = safeAttempts.length;
+    const correct = safeAttempts.filter((a) => a.correct).length;
     return { total, correct, bySubject: rows, note: "Diagnosi orientativa: non è un esame e non assegna padronanza definitiva." };
   }
 
@@ -795,9 +1739,9 @@ const CagliariGPGCore = (() => {
       addQuestions(pickQuestions(published, targetQuestions - items.length, used, rng, (q) => score(q) + weakBonus(q)), "completamento");
     }
     // Mini-caso: meno recente / mai svolto, materia debole preferita
-    const caseReviews = state.caseReviews || [];
+    const caseReviews = (state.caseReviews || []).filter(isPlainObject);
     const lastCaseAt = {};
-    caseReviews.forEach((r) => { lastCaseAt[r.caseId] = r.reviewedAt; });
+    caseReviews.forEach((r) => { if (r.caseId) lastCaseAt[r.caseId] = r.reviewedAt; });
     const casePool = [...cases].sort((a, b) => String(lastCaseAt[a.id] || "").localeCompare(String(lastCaseAt[b.id] || "")) || (rng() - 0.5));
     const chosenCases = casePool.slice(0, preset.cases);
     // Interleave: ripassi e nuovi alternati, trabocchetti/inglese verso fine, caso ultimo
@@ -822,18 +1766,23 @@ const CagliariGPGCore = (() => {
     };
   }
 
+
   function studyDateKeys(state) {
     const keys = new Set();
-    (state.attempts || []).forEach((a) => { const k = romeDateKey(a.answeredAt); if (k) keys.add(k); });
-    (state.missions || []).forEach((m) => { if (m.dateKey) keys.add(m.dateKey); if (m.completedAt) { const k = romeDateKey(m.completedAt); if (k) keys.add(k); } });
-    (state.caseReviews || []).forEach((r) => { const k = romeDateKey(r.reviewedAt); if (k) keys.add(k); });
-    (state.oralSessions || []).forEach((o) => { const k = romeDateKey(o.completedAt || o.startedAt); if (k) keys.add(k); });
-    (state.oralSimulations || []).forEach((o) => { const k = romeDateKey(o.completedAt || o.startedAt); if (k) keys.add(k); });
-    (state.branchingCaseRuns || []).forEach((r) => { const k = romeDateKey(r.completedAt || r.startedAt); if (k) keys.add(k); });
-    (state.simulations || []).forEach((sim) => { const k = romeDateKey(sim.submittedAt); if (k) keys.add(k); });
+    const safe = isPlainObject(state) ? state : {};
+    const add = (iso) => { const k = romeDateKey(iso); if (k) keys.add(k); };
+    (safe.attempts || []).filter(isPlainObject).forEach((a) => add(a.answeredAt));
+    (safe.missions || []).filter(isPlainObject).forEach((m) => {
+      if (isValidDateKey(m.dateKey)) keys.add(m.dateKey);
+      add(m.completedAt);
+    });
+    (safe.caseReviews || []).filter(isPlainObject).forEach((r) => add(r.reviewedAt));
+    (safe.oralSessions || []).filter(isPlainObject).forEach((o) => add(o.completedAt || o.startedAt));
+    (safe.oralSimulations || []).filter(isPlainObject).forEach((o) => add(o.completedAt || o.startedAt));
+    (safe.branchingCaseRuns || []).filter(isPlainObject).forEach((r) => add(r.completedAt || r.startedAt));
+    (safe.simulations || []).filter(isPlainObject).forEach((sim) => add(sim.submittedAt));
     return [...keys].sort();
   }
-
   function computeStudyStreak(state, todayKey, weeklyGoalDays = 6) {
     const days = new Set(studyDateKeys(state));
     const recovered = new Set((((state.gamification || {}).streakRecovery || {}).recoveredDates) || []);
@@ -853,12 +1802,13 @@ const CagliariGPGCore = (() => {
     return { streak, weekCount, weeklyGoalDays: Number(weeklyGoalDays) || 6, restDayEarned: weekCount >= (Number(weeklyGoalDays) || 6), studiedToday: days.has(todayKey), recoveredUsed };
   }
 
-  function computeStats(state, questions, cases, todayKey) {
+  function computeStats(state, questions, cases, todayKey, options = {}) {
     const published = questions.filter((q) => q.reviewStatus === "verificato");
     const stateCounts = Object.fromEntries(MASTERY_STATES.map((s) => [s, 0]));
     const bySubject = {}; const byTopic = {};
     published.forEach((q) => {
-      const c = (state.concepts || {})[q.conceptId];
+      const rawConcept = (state.concepts || {})[q.conceptId];
+      const c = isPlainObject(rawConcept) ? rawConcept : null;
       const st = c ? (MASTERY_STATES.includes(c.state) ? c.state : deriveConceptState(c)) : "nuovo";
       stateCounts[st] += 1;
       const mastery = computeMasteryScore(c);
@@ -879,7 +1829,7 @@ const CagliariGPGCore = (() => {
       .filter((r) => r.fragile > 0 || r.mastery < 0.35)
       .sort((a, b) => (b.fragile - a.fragile) || (a.mastery - b.mastery)).slice(0, 8)
       .map(({ masterySum, ...rest }) => rest);
-    const scoredAttempts = (state.attempts || []).filter((a) => !a.diagnostic && !a.immediateRetry);
+    const scoredAttempts = (state.attempts || []).filter((a) => isPlainObject(a) && !a.diagnostic && !a.immediateRetry);
     const accuracyOf = (arr) => arr.length ? Math.round((arr.filter((a) => a.correct).length / arr.length) * 100) / 100 : null;
     const recent = scoredAttempts.slice(-30);
     const calibration = [1, 2, 3, 4].map((confidence) => {
@@ -892,29 +1842,46 @@ const CagliariGPGCore = (() => {
       : confident.length >= 8 && accuracyOf(confident) >= 0.85
         ? "Buona calibrazione: quando ti senti sicuro, di solito hai ragione."
         : "Dati di calibrazione ancora insufficienti.";
-    const sims = state.simulations || [];
-    const simScores = sims.map((s) => s.result && typeof s.result.score === "number" ? s.result.score : null).filter((v) => v !== null);
+    const sims = (state.simulations || []).filter(isPlainObject);
+    const simScores = sims.map((s) => (isPlainObject(s.result) && Number.isFinite(Number(s.result.score)) ? Number(s.result.score) : null)).filter((v) => v !== null);
+    const simPercents = sims.map((s) => {
+      if (!isPlainObject(s.result)) return null;
+      const max = Number(s.result.maxScore);
+      const score = Number(s.result.score);
+      if (Number.isFinite(max) && max > 0 && Number.isFinite(score)) return score / max;
+      const percent = Number(s.result.percentOfMax);
+      return Number.isFinite(percent) ? percent : null;
+    }).filter((v) => v !== null);
+    // Readiness ancorata al profilo scelto (soglia/massimo), non a 21/17 fissi:
+    // con un profilo ufficiale diverso le fasce si spostano di conseguenza.
+    const profile = isPlainObject(options) ? (options.profile || options) : null;
+    const passingRatio = profile && Number(profile.questionCount) > 0 && Number(profile.pointsCorrect) > 0
+      ? Math.min(1, Math.max(0.1, Number(profile.passingScore) / (Number(profile.questionCount) * Number(profile.pointsCorrect))))
+      : 21 / 30;
+    const nearRatio = Math.max(0, passingRatio - 4 / 30);
+    const recentSimPercent = simPercents.length
+      ? simPercents.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, simPercents.length) : null;
     const coverage = published.length ? (published.length - stateCounts.nuovo) / published.length : 0;
     const consolidatedRate = published.length ? (stateCounts.consolidato + stateCounts.padroneggiato) / published.length : 0;
     let readiness;
     if (scoredAttempts.length < 20 && coverage < 0.3) readiness = { level: "dati-insufficienti", label: "Dati insufficienti", detail: "Completa diagnosi e prime missioni: è troppo presto per una stima." };
-    else if (simScores.length >= 2 && simScores.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, simScores.length) >= 21 && consolidatedRate >= 0.4) readiness = { level: "consolidato", label: "Consolidato nelle simulazioni", detail: "Simulazioni recenti sopra soglia di riferimento e buona copertura: continua con ripassi e casi." };
-    else if (simScores.length >= 2 && simScores.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, simScores.length) >= 21) readiness = { level: "sopra-soglia", label: "Sopra soglia nelle simulazioni", detail: "Bene nelle simulazioni (preset ipotetico): consolida i concetti fragili prima di fidarti del punteggio." };
-    else if (simScores.length >= 1 && simScores[simScores.length - 1] >= 17) readiness = { level: "vicino", label: "Vicino alla soglia", detail: "Ultima simulazione vicina alla soglia di riferimento: lavora su argomenti deboli e trabocchetti." };
+    else if (simPercents.length >= 2 && recentSimPercent >= passingRatio && consolidatedRate >= 0.4) readiness = { level: "consolidato", label: "Consolidato nelle simulazioni", detail: "Simulazioni recenti sopra la soglia del profilo scelto e buona copertura: continua con ripassi e casi." };
+    else if (simPercents.length >= 2 && recentSimPercent >= passingRatio) readiness = { level: "sopra-soglia", label: "Sopra soglia nelle simulazioni", detail: "Bene nelle simulazioni con il profilo scelto: consolida i concetti fragili prima di fidarti del punteggio." };
+    else if (simPercents.length >= 1 && simPercents[simPercents.length - 1] >= nearRatio) readiness = { level: "vicino", label: "Vicino alla soglia", detail: "Ultima simulazione vicina alla soglia del profilo scelto: lavora su argomenti deboli e trabocchetti." };
     else readiness = { level: "in-costruzione", label: "Base in costruzione", detail: "Copertura e consolidamento stanno crescendo: la missione quotidiana è la prossima leva." };
     const weekStart = startOfWeekKey(todayKey);
-    const weekAttempts = (state.attempts || []).filter((a) => { const k = romeDateKey(a.answeredAt); return k && diffDateKeys(weekStart, k) >= 0 && diffDateKeys(k, addDaysToDateKey(weekStart, 6)) >= 0; });
-    const weekMinutes = Math.round(weekAttempts.reduce((sum, a) => sum + (a.durationMs || 0), 0) / 60000);
+    const weekAttempts = (state.attempts || []).filter((a) => { if (!isPlainObject(a)) return false; const k = romeDateKey(a.answeredAt); return k && diffDateKeys(weekStart, k) >= 0 && diffDateKeys(k, addDaysToDateKey(weekStart, 6)) >= 0; });
+    const weekMinutes = Math.round(weekAttempts.reduce((sum, a) => sum + cleanInt(a.durationMs, 0, 3600000), 0) / 60000);
     const streak = computeStudyStreak(state, todayKey, state.profile ? state.profile.weeklyGoalDays : 6);
     return {
       total: published.length, stateCounts, bySubject: Object.values(bySubject), weakTopics,
       accuracyHistorical: accuracyOf(scoredAttempts), accuracyRecent: accuracyOf(recent),
       attemptsScored: scoredAttempts.length, calibration, calibrationNote,
-      simulations: { count: sims.length, scores: simScores, lastScore: simScores.length ? simScores[simScores.length - 1] : null },
+      simulations: { count: sims.length, scores: simScores, percents: simPercents, passingRatio, lastScore: simScores.length ? simScores[simScores.length - 1] : null, lastPercent: simPercents.length ? simPercents[simPercents.length - 1] : null },
       coverage: Math.round(coverage * 100) / 100, consolidatedRate: Math.round(consolidatedRate * 100) / 100,
       readiness, week: { start: weekStart, attempts: weekAttempts.length, minutes: weekMinutes, ...streak },
       due: planReviewQueue(state, published, todayKey, (MISSION_PRESETS[state.profile ? state.profile.dailyGoalMinutes : 15] || MISSION_PRESETS[15]).reviews),
-      casesReviewed: new Set((state.caseReviews || []).map((r) => r.caseId)).size, casesTotal: (cases || []).length
+      casesReviewed: new Set((state.caseReviews || []).filter(isPlainObject).map((r) => r.caseId).filter(Boolean)).size, casesTotal: (cases || []).length
     };
   }
 
@@ -955,41 +1922,51 @@ const CagliariGPGCore = (() => {
        dispense:[{id,title,file,subject?,description?,sections?:[{id|anchor,title,page?,summary?,conceptIds?,questionIds?,caseIds?}]}],
        lessons?:[{id,title,subject?,file?,sections:[...]}] }
      Tutti i campi con ? sono opzionali: senza, si usa il fallback per materia. Supporta 5-7+ dispense. */
+
   function normalizeLessons(lessons) {
     const doc = isPlainObject(lessons) ? lessons : {};
-    const manualSections = ((doc.manual && doc.manual.sections) || []).map((s, i) => ({
-      id: s.id || s.anchor || `prontuario-${i + 1}`,
-      anchor: s.anchor || s.id || `prontuario-${i + 1}`,
-      title: s.title || `Sezione ${i + 1}`,
-      items: Array.isArray(s.items) ? s.items : (s.body ? [s.body] : []),
-      subject: s.subject || null,
-      conceptIds: Array.isArray(s.conceptIds) ? s.conceptIds : [],
-      questionIds: Array.isArray(s.questionIds) ? s.questionIds : [],
-      caseIds: Array.isArray(s.caseIds) ? s.caseIds : []
+    const idArray = (value) => (Array.isArray(value) ? value.slice(0, 1000).map((v) => cleanId(v)).filter(Boolean) : []);
+    const manualSections = ((doc.manual && Array.isArray(doc.manual.sections) ? doc.manual.sections : [])
+      .filter(isPlainObject)).map((s, i) => ({
+      id: cleanId(s.id || s.anchor) || `prontuario-${i + 1}`,
+      anchor: cleanId(s.anchor || s.id) || `prontuario-${i + 1}`,
+      title: cleanString(s.title, 300) || `Sezione ${i + 1}`,
+      items: Array.isArray(s.items) ? cleanStringArray(s.items, 200, 1000) : (s.body ? [cleanString(s.body, 2000)] : []),
+      subject: cleanString(s.subject, 40) || null,
+      conceptIds: idArray(s.conceptIds),
+      questionIds: idArray(s.questionIds),
+      caseIds: idArray(s.caseIds)
     }));
-    const normalizeSections = (sections) => (Array.isArray(sections) ? sections : []).map((s, i) => ({
-      id: s.id || s.anchor || `sezione-${i + 1}`,
-      anchor: s.anchor || s.id || `sezione-${i + 1}`,
-      title: s.title || `Sezione ${i + 1}`,
-      page: Number.isInteger(s.page) && s.page > 0 ? s.page : null,
-      summary: s.summary || "",
-      items: Array.isArray(s.items) ? s.items : (s.body ? [s.body] : []),
-      subject: s.subject || null,
-      conceptIds: Array.isArray(s.conceptIds) ? s.conceptIds : [],
-      questionIds: Array.isArray(s.questionIds) ? s.questionIds : [],
-      caseIds: Array.isArray(s.caseIds) ? s.caseIds : []
+    const normalizeSections = (sections) => (Array.isArray(sections) ? sections.filter(isPlainObject) : []).map((s, i) => ({
+      id: cleanId(s.id || s.anchor) || `sezione-${i + 1}`,
+      anchor: cleanId(s.anchor || s.id) || `sezione-${i + 1}`,
+      title: cleanString(s.title, 300) || `Sezione ${i + 1}`,
+      page: Number.isInteger(s.page) && s.page > 0 && s.page <= 10000 ? s.page : null,
+      summary: cleanString(s.summary, 1000),
+      items: Array.isArray(s.items) ? cleanStringArray(s.items, 200, 1000) : (s.body ? [cleanString(s.body, 2000)] : []),
+      subject: cleanString(s.subject, 40) || null,
+      conceptIds: idArray(s.conceptIds),
+      questionIds: idArray(s.questionIds),
+      caseIds: idArray(s.caseIds)
     }));
-    const dispense = (Array.isArray(doc.dispense) ? doc.dispense : []).map((d, i) => ({
-      id: d.id || `dispensa-${i + 1}`, title: d.title || `Dispensa ${i + 1}`, file: d.file || "",
-      subject: d.subject || null, description: d.description || "", sections: normalizeSections(d.sections)
-    }));
-    const extraLessons = (Array.isArray(doc.lessons) ? doc.lessons : []).map((d, i) => ({
-      id: d.id || `lezione-${i + 1}`, title: d.title || `Lezione ${i + 1}`, file: d.file || "",
-      subject: d.subject || null, description: d.description || "", sections: normalizeSections(d.sections)
-    }));
-    return { version: doc.version || 1, manualTitle: (doc.manual && doc.manual.title) || "Prontuario rapido unico", manualSections, dispense, lessons: extraLessons };
+    const normalizeDispensa = (d, i, prefix) => ({
+      id: cleanId(d.id) || `${prefix}-${i + 1}`,
+      title: cleanString(d.title, 300) || `Dispensa ${i + 1}`,
+      file: safeUrl(d.file),
+      subject: cleanString(d.subject, 40) || null,
+      description: cleanString(d.description, 1000),
+      sections: normalizeSections(d.sections)
+    });
+    const dispense = (Array.isArray(doc.dispense) ? doc.dispense.filter(isPlainObject) : [])
+      .map((d, i) => normalizeDispensa(d, i, "dispensa"));
+    const extraLessons = (Array.isArray(doc.lessons) ? doc.lessons.filter(isPlainObject) : [])
+      .map((d, i) => normalizeDispensa(d, i, "lezione"));
+    return {
+      version: cleanInt(doc.version, 0, 99, 1),
+      manualTitle: cleanString(doc.manual && doc.manual.title, 300) || "Prontuario rapido unico",
+      manualSections, dispense, lessons: extraLessons
+    };
   }
-
   const SUBJECT_DISPENSA_HINT = { tulps: ["tulps", "269"], penale: ["penale"], tuel: ["tuel", "enti locali"], amministrativo: ["amministrativo"], privacy: ["privacy", "videosorveglianza"], inglese: ["inglese"], informatica: ["informatica"] };
   function findLessonForQuestion(question, lessons) {
     const norm = normalizeLessons(lessons);
@@ -1095,33 +2072,41 @@ const CagliariGPGCore = (() => {
   function numOr(value, fallback) { const n = Number(value); return Number.isFinite(n) ? n : fallback; }
 
   /* ---- Profili esame ---- */
+
   function normalizeExamProfile(input) {
-    const raw = isPlainObject(input) ? clone(input) : {};
+    const raw = isPlainObject(input) ? input : {};
+    const rawDistribution = isPlainObject(raw.distribution) ? raw.distribution : {};
     const distribution = {};
-    SUBJECTS.forEach((subject) => { distribution[subject] = Math.max(0, Math.floor(numOr((raw.distribution || {})[subject], 0))); });
-    const combined = Math.max(0, Math.floor(numOr((raw.distribution || {})["inglese-informatica"], 0)));
-    // Compatibilità profilo P1 (inglese-informatica combinata): se inglese/informatica sono a 0,
-    // la combinata viene conservata come chiave separata e gestita da selezione/validazione.
-    if (combined > 0 && distribution.inglese === 0 && distribution.informatica === 0) distribution["inglese-informatica"] = combined;
+    SUBJECTS.forEach((subject) => { distribution[subject] = cleanInt(rawDistribution[subject], 0, 200); });
+    const combined = cleanInt(rawDistribution["inglese-informatica"], 0, 200);
+    // Compatibilita' profilo P1 (inglese-informatica combinata).
+    if (combined > 0 && distribution.inglese === 0 && distribution.informatica === 0) {
+      distribution["inglese-informatica"] = combined;
+    }
     const distTotal = Object.values(distribution).reduce((a, b) => a + b, 0);
-    const questionCount = Math.max(1, Math.floor(numOr(raw.questionCount, distTotal || 30)));
+    const questionCount = cleanInt(raw.questionCount, 1, 200, distTotal || 30);
+    const status = raw.status === "ufficiale" ? "ufficiale" : "ipotesi";
     return {
-      profileId: String(raw.profileId || `profilo-${fnv1a(canonicalStringify(raw))}`),
-      presetId: raw.presetId || "personalizzato",
-      label: String(raw.label || "Profilo personalizzato").slice(0, 90),
-      status: raw.status === "ufficiale" ? "ufficiale" : "ipotesi",
-      source: String(raw.source || "").slice(0, 400),
+      profileId: cleanId(raw.profileId) || `profilo-${fnv1a(canonicalStringify(deepSanitizeUnknown(raw)))}`,
+      presetId: cleanString(raw.presetId, 40) || "personalizzato",
+      label: cleanString(raw.label, 90) || "Profilo personalizzato",
+      status,
+      // "Ufficiale" creato/importato dall'utente e' solo dichiarato: l'app non
+      // puo' verificarlo e l'interfaccia deve dirlo. I preset inclusi nell'app
+      // vengono marcati non dichiarati da resolveExamProfile.
+      officialDeclared: status === "ufficiale" && raw.officialDeclared === true,
+      source: cleanString(raw.source, 400),
       sourceDate: isValidDateKey(raw.sourceDate) ? raw.sourceDate : null,
-      instructions: String(raw.instructions || "").slice(0, 1200),
+      instructions: cleanString(raw.instructions, 1200),
       questionCount,
       durationMinutes: clampNumber(raw.durationMinutes, 1, 600, 35),
-      passingScore: round2(numOr(raw.passingScore, Math.ceil(questionCount * 0.7))),
-      pointsCorrect: round2(numOr(raw.pointsCorrect, 1)),
-      pointsWrong: round2(numOr(raw.pointsWrong, 0)),
-      pointsBlank: round2(numOr(raw.pointsBlank, 0)),
+      passingScore: round2(cleanNum(raw.passingScore, -100, 2000, Math.ceil(questionCount * 0.7))),
+      pointsCorrect: round2(cleanNum(raw.pointsCorrect, 0, 10, 1)),
+      pointsWrong: round2(cleanNum(raw.pointsWrong, -10, 10, 0)),
+      pointsBlank: round2(cleanNum(raw.pointsBlank, -10, 10, 0)),
       distribution,
-      createdAt: raw.createdAt || null,
-      updatedAt: raw.updatedAt || null
+      createdAt: cleanIso(raw.createdAt),
+      updatedAt: cleanIso(raw.updatedAt)
     };
   }
   function availableBySubject(questions) {
@@ -1153,6 +2138,7 @@ const CagliariGPGCore = (() => {
       if (!profile.source.trim()) errors.push("Profilo ufficiale: indica la fonte (es. avviso/bando ufficiale).");
       if (!profile.sourceDate) errors.push("Profilo ufficiale: indica la data della fonte.");
       if (!profile.instructions.trim()) warnings.push("Profilo ufficiale senza istruzioni operative: aggiungile quando saranno spiegate.");
+      if (profile.officialDeclared) warnings.push("Stato «ufficiale» dichiarato dall'utente o da file importato: l'app non può verificarlo, controlla fonte e data prima di fidarti.");
     } else {
       warnings.push("Stato ipotesi: non è il formato ufficiale finché le modalità non saranno spiegate.");
     }
@@ -1187,25 +2173,33 @@ const CagliariGPGCore = (() => {
     const raw = payload.format === "cagliari-gpg-exam-profile" ? payload.profile : payload;
     if (!isPlainObject(raw) || !isPlainObject(raw.distribution)) throw new Error("Profilo senza distribuzione materie: importazione annullata.");
     const profile = normalizeExamProfile(raw);
+    profile.officialDeclared = profile.status === "ufficiale";
     const validation = validateExamProfile(profile, null);
     if (!validation.ok) throw new Error(`Profilo non valido: ${validation.errors.join(" ")}`);
     return profile;
   }
+
   function resolveExamProfile(state, bundledPresets, legacyProfile) {
-    const presets = (Array.isArray(bundledPresets) && bundledPresets.length ? bundledPresets : EXAM_PROFILE_PRESETS).map(normalizeExamProfile);
-    const custom = ((state && state.customExamProfiles) || []).map(normalizeExamProfile);
+    const presets = (Array.isArray(bundledPresets) && bundledPresets.length ? bundledPresets : EXAM_PROFILE_PRESETS)
+      .map((preset) => ({ ...normalizeExamProfile(preset), officialDeclared: false }));
+    const custom = ((state && state.customExamProfiles) || [])
+      .map((profile) => {
+        const normalized = normalizeExamProfile(profile);
+        normalized.officialDeclared = normalized.status === "ufficiale";
+        return normalized;
+      });
     const all = [...presets, ...custom];
     const selectedId = state && state.selectedExamProfileId;
     const selected = all.find((pr) => pr.profileId === selectedId);
     if (selected) return { profile: selected, presets, custom, all };
     if (legacyProfile && !selectedId) {
-      // Primo avvio P2: standard separato equivalente al preset P1; il legacy resta consultabile.
       const standard = presets.find((pr) => pr.presetId === "standard") || presets[0];
-      return { profile: standard, presets, custom, all, legacyProfile: normalizeExamProfile(legacyProfile) };
+      const legacy = normalizeExamProfile(legacyProfile);
+      legacy.officialDeclared = false;
+      return { profile: standard, presets, custom, all, legacyProfile: legacy };
     }
     return { profile: presets.find((pr) => pr.presetId === "standard") || presets[0], presets, custom, all };
   }
-
   /* ---- Gamification: stato, XP anti-abuso, gradi, badge, mappa, missioni, sfide ---- */
   function blankGamification() {
     return {
@@ -1215,57 +2209,165 @@ const CagliariGPGCore = (() => {
       mapUnlocks: [], migratedXp: 0, migratedXpAt: null
     };
   }
-  function normalizeGamification(value) {
-    const base = blankGamification();
-    const raw = isPlainObject(value) ? clone(value) : {};
-    const merged = { ...base, ...raw };
-    merged.xp = Math.max(0, Math.floor(numOr(merged.xp, 0)));
-    if (!Array.isArray(merged.xpEvents)) merged.xpEvents = [];
-    if (!isPlainObject(merged.badges)) merged.badges = {};
-    if (!isPlainObject(merged.weeklyMissionClaims)) merged.weeklyMissionClaims = {};
-    if (!isPlainObject(merged.streakRecovery)) merged.streakRecovery = base.streakRecovery;
-    if (!Array.isArray(merged.streakRecovery.recoveredDates)) merged.streakRecovery.recoveredDates = [];
-    if (!isPlainObject(merged.streakRecovery.usedWeeks)) merged.streakRecovery.usedWeeks = {};
-    if (!isPlainObject(merged.personalRecords)) merged.personalRecords = {};
-    if (!Array.isArray(merged.challenges)) merged.challenges = [];
-    if (!Array.isArray(merged.importedChallenges)) merged.importedChallenges = [];
-    if (!Array.isArray(merged.mapUnlocks)) merged.mapUnlocks = [];
-    return merged;
-  }
-  function mergeGamification(current, incoming) {
-    const next = normalizeGamification(current);
-    const other = normalizeGamification(incoming);
-    const eventIds = new Set(next.xpEvents.map((e) => e.id));
-    other.xpEvents.forEach((event) => { if (!eventIds.has(event.id)) { next.xpEvents.push(clone(event)); eventIds.add(event.id); } });
-    next.xp = Math.max(next.xp, other.xp, next.xpEvents.reduce((sum, e) => sum + (e.amount || 0), 0));
-    Object.entries(other.badges).forEach(([id, badge]) => {
-      if (!next.badges[id] || (badge.unlockedAt && (!next.badges[id].unlockedAt || badge.unlockedAt < next.badges[id].unlockedAt))) next.badges[id] = clone(badge);
+
+  const XP_EVENT_MAX = {
+    question: 15, "question-wrong": 2, mission: 20, diagnosis: 15, case: 8,
+    branching: 25, oral: 20, "oral-simulation": 40, simulation: 30,
+    "weekly-mission": 30, challenge: 25, migration: 400
+  };
+  function normalizeGamification(value, nowIso = new Date().toISOString(), report = null) {
+    const raw = isPlainObject(value) ? value : {};
+    const todayKey = romeDateKey(nowIso);
+    const maxDateKey = todayKey ? addDaysToDateKey(todayKey, 1) : null;
+    let events = [];
+    if (Array.isArray(raw.xpEvents)) {
+      const seen = new Set();
+      let migrationSeen = false;
+      const sorted = raw.xpEvents.filter(isPlainObject)
+        .sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+      sorted.slice(-LIMITS.xpEvents).forEach((event) => {
+        const type = cleanString(event.type, 40);
+        if (!(type in XP_EVENT_MAX)) { if (report) report.dropped += 1; return; }
+        const id = cleanId(event.id) || generatedId("xp", event);
+        if (seen.has(id)) { if (report) report.dropped += 1; return; }
+        const dateKey = isValidDateKey(event.dateKey) ? event.dateKey : romeDateKey(event.at);
+        if (!dateKey || (maxDateKey && dateKey > maxDateKey)) { if (report) report.dropped += 1; return; }
+        if (type === "migration") {
+          if (migrationSeen) { if (report) report.dropped += 1; return; }
+          migrationSeen = true;
+        }
+        seen.add(id);
+        events.push({
+          id, type,
+          sourceKey: cleanString(event.sourceKey, 160) || type,
+          amount: cleanInt(event.amount, 0, XP_EVENT_MAX[type]),
+          baseXp: cleanInt(event.baseXp, 0, 400),
+          factor: cleanNum(event.factor, 0, 1, 1),
+          dateKey,
+          at: cleanIso(event.at) || `${dateKey}T12:00:00.000Z`,
+          reason: cleanString(event.reason, 300)
+        });
+      });
+    }
+    // XP ricalcolati dagli eventi validati, con tetto giornaliero applicato
+    // anche agli eventi importati: un backup artigianale non puo' gonfiare gli XP.
+    const daily = new Map();
+    const capped = [];
+    events.forEach((event) => {
+      if (event.type === "migration") { capped.push(event); return; }
+      const used = daily.get(event.dateKey) || 0;
+      const allowed = Math.max(0, XP_DAILY_CAP - used);
+      const amount = Math.min(event.amount, allowed);
+      if (amount <= 0) { if (report) report.dropped += 1; return; }
+      daily.set(event.dateKey, used + amount);
+      capped.push({ ...event, amount });
     });
-    Object.assign(next.weeklyMissionClaims, clone(other.weeklyMissionClaims));
-    next.streakRecovery.recoveredDates = [...new Set([...next.streakRecovery.recoveredDates, ...other.streakRecovery.recoveredDates])].sort();
-    Object.assign(next.streakRecovery.usedWeeks, clone(other.streakRecovery.usedWeeks));
-    Object.entries(other.personalRecords).forEach(([key, value]) => {
-      if (typeof value === "number") next.personalRecords[key] = Math.max(numOr(next.personalRecords[key], 0), value);
-      else if (!(key in next.personalRecords)) next.personalRecords[key] = clone(value);
+    events = capped;
+    const badges = {};
+    if (isPlainObject(raw.badges)) {
+      BADGE_DEFS.forEach((def) => {
+        const badge = raw.badges[def.id];
+        if (isPlainObject(badge)) badges[def.id] = { id: def.id, label: def.label, unlockedAt: cleanIso(badge.unlockedAt) };
+      });
+    }
+    const weeklyMissionClaims = {};
+    if (isPlainObject(raw.weeklyMissionClaims)) {
+      Object.keys(raw.weeklyMissionClaims).slice(0, 200).forEach((key) => {
+        if (!/^\d{4}-\d{2}-\d{2}:[a-z-]+$/.test(key)) return;
+        const claim = raw.weeklyMissionClaims[key];
+        if (isPlainObject(claim)) {
+          weeklyMissionClaims[key] = { claimedAt: cleanIso(claim.claimedAt), xp: cleanInt(claim.xp, 0, 30) };
+        }
+      });
+    }
+    const streakRaw = isPlainObject(raw.streakRecovery) ? raw.streakRecovery : {};
+    const recoveredDates = Array.isArray(streakRaw.recoveredDates)
+      ? [...new Set(streakRaw.recoveredDates.filter(isValidDateKey))].sort().slice(-366) : [];
+    const usedWeeks = {};
+    if (isPlainObject(streakRaw.usedWeeks)) {
+      Object.keys(streakRaw.usedWeeks).slice(0, 200).forEach((key) => {
+        if (!isValidDateKey(key)) return;
+        const entry = streakRaw.usedWeeks[key];
+        if (isPlainObject(entry) && isValidDateKey(entry.recoveredDateKey)) {
+          usedWeeks[key] = { recoveredDateKey: entry.recoveredDateKey, usedAt: cleanIso(entry.usedAt) };
+        }
+      });
+    }
+    const personalRecords = {};
+    ["bestSimulationPercent", "bestOralPercent", "bestBranchingPercent", "totalCorrect",
+     "studyDays", "simulationsCompleted", "oralCompleted"].forEach((key) => {
+      personalRecords[key] = cleanInt(isPlainObject(raw.personalRecords) ? raw.personalRecords[key] : 0, 0, 1000000);
     });
-    const mergeList = (key) => {
-      const ids = new Set(next[key].map((c) => c.id));
-      other[key].forEach((c) => { if (!ids.has(c.id)) next[key].push(clone(c)); });
+    const eventXp = events.reduce((sum, event) => sum + event.amount, 0);
+    const declaredXp = cleanInt(raw.xp, 0, 1000000);
+    return {
+      // Compatibilita' P2: un totale dichiarato senza eventi a supporto non viene
+      // azzerato (progressi reali), ma e' limitato a +400 XP non verificabili:
+      // un backup artigianale non puo' ottenere gradi alti solo dichiarando XP.
+      xp: Math.max(eventXp, Math.min(declaredXp, eventXp + 400)),
+      xpEvents: events,
+      badges,
+      weeklyMissionClaims,
+      streakRecovery: { recoveredDates, usedWeeks },
+      personalRecords,
+      challenges: sanitizeList(raw.challenges, (r) => normalizeChallenge(r), LIMITS.challenges, report, (c) => c.id),
+      importedChallenges: sanitizeList(raw.importedChallenges, (r) => normalizeChallenge(r), LIMITS.challenges, report, (c) => c.id),
+      mapUnlocks: Array.isArray(raw.mapUnlocks)
+        ? [...new Set(raw.mapUnlocks.filter((id) => MAP_PLACES.some((place) => place.id === id)))] : [],
+      migratedXp: cleanInt(raw.migratedXp, 0, 400),
+      migratedXpAt: cleanIso(raw.migratedXpAt)
     };
-    mergeList("challenges"); mergeList("importedChallenges");
-    next.mapUnlocks = [...new Set([...next.mapUnlocks, ...other.mapUnlocks])];
-    next.migratedXp = Math.max(next.migratedXp || 0, other.migratedXp || 0);
-    next.migratedXpAt = next.migratedXpAt || other.migratedXpAt;
-    return next;
+  }
+
+  function mergeGamification(current, incoming, nowIso = new Date().toISOString()) {
+    const next = normalizeGamification(current, nowIso);
+    const other = normalizeGamification(incoming, nowIso);
+    const badges = {};
+    [other.badges, next.badges].forEach((source) => {
+      Object.entries(source).forEach(([id, badge]) => {
+        if (!badges[id] || (badge.unlockedAt && (!badges[id].unlockedAt || badge.unlockedAt < badges[id].unlockedAt))) {
+          badges[id] = clone(badge);
+        }
+      });
+    });
+    const weeklyMissionClaims = {};
+    [other.weeklyMissionClaims, next.weeklyMissionClaims].forEach((source) => {
+      Object.entries(source).forEach(([id, claim]) => {
+        if (!weeklyMissionClaims[id] || claim.xp > weeklyMissionClaims[id].xp) weeklyMissionClaims[id] = clone(claim);
+      });
+    });
+    const usedWeeks = { ...other.streakRecovery.usedWeeks, ...next.streakRecovery.usedWeeks };
+    const personalRecords = {};
+    Object.keys(next.personalRecords).forEach((key) => {
+      personalRecords[key] = Math.max(next.personalRecords[key] || 0, other.personalRecords[key] || 0);
+    });
+    const migratedDates = [next.migratedXpAt, other.migratedXpAt].filter(Boolean).sort();
+    return normalizeGamification({
+      xp: Math.max(next.xp || 0, other.xp || 0),
+      xpEvents: [...next.xpEvents, ...other.xpEvents],
+      badges,
+      weeklyMissionClaims,
+      streakRecovery: {
+        recoveredDates: [...next.streakRecovery.recoveredDates, ...other.streakRecovery.recoveredDates],
+        usedWeeks
+      },
+      personalRecords,
+      challenges: [...next.challenges, ...other.challenges],
+      importedChallenges: [...next.importedChallenges, ...other.importedChallenges],
+      mapUnlocks: [...next.mapUnlocks, ...other.mapUnlocks],
+      migratedXp: Math.max(next.migratedXp || 0, other.migratedXp || 0),
+      migratedXpAt: migratedDates[0] || null
+    }, nowIso);
   }
   function computeMigratedXp(state) {
-    const attempts = (state.attempts || []).filter((a) => !a.immediateRetry && !a.diagnostic);
+    const attempts = (state.attempts || []).filter((a) => isPlainObject(a) && !a.immediateRetry && !a.diagnostic);
     const correctConcepts = new Set(attempts.filter((a) => a.correct).map((a) => a.conceptId));
     const consolidated = Object.values(state.concepts || {}).filter((c) => c && ["consolidato", "padroneggiato"].includes(c.state)).length;
-    const completedMissions = (state.missions || []).filter((m) => m.status === "completed").length;
+    const completedMissions = (state.missions || []).filter((m) => isPlainObject(m) && m.status === "completed").length;
     const raw = correctConcepts.size * 2 + consolidated * 5 + completedMissions * 15
-      + (state.simulations || []).length * 20 + (state.caseReviews || []).length * 5
-      + (state.diagnostics || []).filter((d) => !d.skipped).length * 10;
+      + (state.simulations || []).filter(isPlainObject).length * 20
+      + (state.caseReviews || []).filter(isPlainObject).length * 5
+      + (state.diagnostics || []).filter((d) => isPlainObject(d) && !d.skipped).length * 10;
     return Math.min(400, raw); // tetto prudente: la P2 non parte già "finita"
   }
   function rankForXp(xp) {
@@ -1278,46 +2380,101 @@ const CagliariGPGCore = (() => {
     return { current, next: nextRank, xp: total, xpToNext: nextRank ? nextRank.xp - total : 0, progress: nextRank ? Math.round(((total - current.xp) / span) * 100) / 100 : 1 };
   }
   const XP_BASE = { question: 10, "question-wrong": 2, mission: 20, diagnosis: 15, case: 8, branching: 25, oral: 20, "oral-simulation": 40, simulation: 30, "weekly-mission": 0, challenge: 25 };
+
+  const XP_TYPE_DAILY_CAP = { oral: 40, "oral-simulation": 40, branching: 50, simulation: 40, case: 24, mission: 20, diagnosis: 15 };
   function awardXp(stateInput, eventInput, nowIso = new Date().toISOString()) {
     const state = clone(stateInput);
-    state.gamification = normalizeGamification(state.gamification);
+    state.gamification = normalizeGamification(state.gamification, nowIso);
     const input = isPlainObject(eventInput) ? eventInput : {};
-    const type = input.type || "question";
-    const dateKey = isValidDateKey(input.dateKey) ? input.dateKey : romeDateKey(nowIso);
-    const sourceKey = input.sourceKey || input.conceptId || input.caseId || input.promptId || input.sessionId || type;
+    const type = cleanString(input.type, 40) || "question";
+    const dateKey = romeDateKey(nowIso); // mai fidarsi di dateKey del chiamante/import
+    const sourceKey = cleanString(input.sourceKey || input.conceptId || input.caseId || input.promptId || input.sessionId || type, 160);
     const deny = (reason) => ({ state, awarded: 0, reason, event: null, rank: rankForXp(state.gamification.xp) });
+    if (!(type in XP_BASE) && type !== "weekly-mission") return deny("Tipo di attività non riconosciuto: nessun XP.");
     if (input.immediateRetry) return deny("Ripasso immediato dopo la soluzione: nessun XP (anti-abuso).");
     if (input.revealedBeforeAnswer) return deny("Soluzione vista prima della risposta: nessun XP.");
-    if (type === "question" && input.durationMs != null && input.durationMs < 1200) return deny("Risposta troppo rapida per assegnare XP in modo affidabile.");
-    let base = numOr(input.baseXp, XP_BASE[type] ?? 5);
-    if (type === "question") {
-      base = input.correct ? 10 + (input.trap ? 2 : 0) + (input.wasDue ? 3 : 0) : 2;
+    if (type === "question" && input.durationMs != null && Number(input.durationMs) < 1200) {
+      return deny("Risposta troppo rapida per assegnare XP in modo affidabile.");
     }
+    if (type === "oral" && input.exposureUsedSeconds != null && Number(input.exposureUsedSeconds) < 30) {
+      return deny("Esposizione orale troppo breve per assegnare XP: prova a rispondere per almeno 30 secondi.");
+    }
+    if (type === "branching" && input.durationMs != null && Number(input.durationMs) < 15000) {
+      return deny("Caso a bivi completato troppo in fretta per assegnare XP: rileggi scenario e scelte.");
+    }
+    if (type === "case" && input.durationMs != null && Number(input.durationMs) < 5000) {
+      return deny("Mini-caso troppo rapido per assegnare XP in modo affidabile.");
+    }
+    if (type === "simulation" && input.durationMs != null && Number(input.questionCount) > 0
+        && Number(input.durationMs) < Number(input.questionCount) * 3000) {
+      return deny("Simulazione consegnata troppo in fretta per assegnare XP in modo affidabile.");
+    }
+    const events = state.gamification.xpEvents;
+    // Diagnosi: XP pieno solo la prima volta, poi solo dopo 14 giorni e ridotto.
+    let diagnosisBase = null;
+    if (type === "diagnosis") {
+      const prior = events.filter((e) => e.type === "diagnosis");
+      const recent = prior.some((e) => {
+        const diff = diffDateKeys(e.dateKey, dateKey);
+        return diff !== null && diff >= 0 && diff < 14;
+      });
+      if (recent) return deny("Diagnosi già premiata di recente: ripeterla serve a orientarsi, non ad accumulare XP.");
+      diagnosisBase = prior.length ? 5 : XP_BASE.diagnosis;
+    }
+    // Missione: una sola ricompensa al giorno, anche per missioni extra.
+    if (type === "mission" && events.some((e) => e.type === "mission" && e.dateKey === dateKey)) {
+      return deny("Missione di oggi già premiata: le missioni extra restano allenamento senza XP aggiuntivi.");
+    }
+    let base = XP_BASE[type] ?? 0;
+    if (type === "question") base = input.correct ? 10 + (input.trap ? 2 : 0) + (input.wasDue ? 3 : 0) : 2;
+    if (type === "diagnosis") base = diagnosisBase;
     if (["branching", "oral", "simulation", "oral-simulation"].includes(type) && input.scorePercent != null) {
       base = Math.round(base * clampNumber(input.scorePercent, 0, 1, 0));
       if (type === "simulation" && input.passed) base += 10;
     }
-    if (type === "weekly-mission") base = Math.max(0, Math.floor(numOr(input.baseXp, 0)));
+    if (type === "weekly-mission") base = cleanInt(input.baseXp, 0, 30);
     if (base <= 0) return deny("Attività registrata, ma XP pari a zero per punteggio o regole anti-abuso.");
-    const sameDay = state.gamification.xpEvents.filter((e) => e.dateKey === dateKey && e.type !== "migration");
-    // Nessuna ripetizione immediata: stessa fonte entro 10 minuti = 0 XP.
+    const sameDay = events.filter((e) => e.dateKey === dateKey && e.type !== "migration");
     const nowMs = Date.parse(nowIso);
-    const recentSame = sameDay.filter((e) => e.sourceKey === sourceKey && e.type === type && Number.isFinite(nowMs) && Math.abs(nowMs - Date.parse(e.at)) < 10 * 60000);
-    if (recentSame.length && ["question", "case", "oral", "branching"].includes(type)) return deny("Ripetizione immediata della stessa attività: XP già assegnato di recente.");
-    // Diminishing returns sulla stessa fonte nello stesso giorno: 100% / 50% / 25% / 0.
-    const sameSourceCount = sameDay.filter((e) => e.sourceKey === sourceKey && e.type === type).length;
+    const diminishingExempt = ["weekly-mission", "mission", "diagnosis"].includes(type);
+    if (!diminishingExempt) {
+      const recentSame = sameDay.filter((e) => e.sourceKey === sourceKey && e.type === type
+        && Number.isFinite(nowMs) && Math.abs(nowMs - Date.parse(e.at)) < 10 * 60000);
+      if (recentSame.length && ["question", "case", "oral", "branching"].includes(type)) {
+        return deny("Ripetizione immediata della stessa attività: XP già assegnato di recente.");
+      }
+    }
+    const sameSourceCount = diminishingExempt ? 0
+      : sameDay.filter((e) => e.sourceKey === sourceKey && e.type === type).length;
     const factor = sameSourceCount === 0 ? 1 : sameSourceCount === 1 ? 0.5 : sameSourceCount === 2 ? 0.25 : 0;
     if (factor === 0) return deny("Stessa attività già premiata 3 volte oggi: diminishing returns esaurito.");
     let amount = Math.max(1, Math.floor(base * factor));
-    const dailyEarned = sameDay.reduce((sum, e) => sum + (e.amount || 0), 0);
-    if (dailyEarned >= XP_DAILY_CAP) return deny(`Tetto giornaliero XP raggiunto (${XP_DAILY_CAP}): lo studio resta valido, gli XP riprendono domani.`);
+    const dailyEarned = sameDay.reduce((sum, e) => sum + e.amount, 0);
+    if (dailyEarned >= XP_DAILY_CAP) {
+      return deny(`Tetto giornaliero XP raggiunto (${XP_DAILY_CAP}): lo studio resta valido, gli XP riprendono domani.`);
+    }
     amount = Math.min(amount, XP_DAILY_CAP - dailyEarned);
+    // Sottotetti per attività autovalutate/ripetibili: l'orale non puo' da solo
+    // saturare il tetto giornaliero, idem simulazioni e casi a bivi ripetuti.
+    if (XP_TYPE_DAILY_CAP[type]) {
+      const typeEarned = sameDay.filter((e) => e.type === type).reduce((sum, e) => sum + e.amount, 0);
+      const remaining = XP_TYPE_DAILY_CAP[type] - typeEarned;
+      if (remaining <= 0) return deny(`Tetto giornaliero XP per questa attività raggiunto (${XP_TYPE_DAILY_CAP[type]}): continua pure a studiare, gli XP riprendono domani.`);
+      amount = Math.min(amount, remaining);
+    }
+    if (type === "oral" || type === "oral-simulation") {
+      const oralEarned = sameDay.filter((e) => e.type === "oral" || e.type === "oral-simulation")
+        .reduce((sum, e) => sum + e.amount, 0);
+      const remaining = 40 - oralEarned;
+      if (remaining <= 0) return deny("Tetto giornaliero XP orale raggiunto (40): l'autovalutazione resta registrata, gli XP riprendono domani.");
+      amount = Math.min(amount, remaining);
+    }
     const event = {
-      id: input.id || `xp-${type}-${fnv1a(`${sourceKey}|${nowIso}|${state.gamification.xpEvents.length}`)}`,
+      id: cleanId(input.id) || `xp-${type}-${fnv1a(`${sourceKey}|${nowIso}|${events.length}`)}`,
       type, sourceKey, amount, baseXp: base, factor, dateKey, at: nowIso,
-      reason: input.reason || `XP per ${type}`
+      reason: cleanString(input.reason, 300) || `XP per ${type}`
     };
-    if (state.gamification.xpEvents.some((e) => e.id === event.id)) return deny("Evento XP già registrato (idempotenza).");
+    if (events.some((e) => e.id === event.id)) return deny("Evento XP già registrato (idempotenza).");
     const rankBefore = rankForXp(state.gamification.xp).current.id;
     state.gamification.xpEvents.push(event);
     state.gamification.xp += amount;
@@ -1329,22 +2486,22 @@ const CagliariGPGCore = (() => {
     state.gamification = normalizeGamification(state.gamification);
     const questions = context.questions || [];
     const questionById = new Map(questions.map((q) => [q.id, q]));
-    const attempts = (state.attempts || []).filter((a) => !a.immediateRetry);
+    const attempts = (state.attempts || []).filter((a) => isPlainObject(a) && !a.immediateRetry);
     const correct = attempts.filter((a) => a.correct);
     const firstDate = (items, pick) => {
       const dates = items.map(pick).filter(Boolean).sort();
       return dates[0] || null;
     };
     const checks = {
-      "prima-missione": (state.missions || []).some((m) => m.status === "completed"),
+      "prima-missione": (state.missions || []).some((m) => isPlainObject(m) && m.status === "completed"),
       "sette-giorni": studyDateKeys(state).length >= 7,
       "cinquanta-corrette": correct.length >= 50,
       "cacciatore-trabocchetti": correct.filter((a) => { const q = questionById.get(a.questionId); return q && q.trap; }).length >= 10,
-      "simulazione-sopra-soglia": (state.simulations || []).some((s) => s.result && s.result.passed),
-      "prima-orale": (state.oralSessions || []).length >= 1,
-      "orale-completa": (state.oralSimulations || []).length >= 1,
-      "caso-senza-critici": (state.branchingCaseRuns || []).some((r) => r.status === "completed" && !(r.criticalErrors || []).length),
-      "esploratore-casi": new Set([...(state.caseReviews || []).map((r) => r.caseId), ...(state.branchingCaseRuns || []).map((r) => r.caseId)]).size >= 10,
+      "simulazione-sopra-soglia": (state.simulations || []).some((s) => isPlainObject(s) && isPlainObject(s.result) && s.result.passed),
+      "prima-orale": (state.oralSessions || []).filter(isPlainObject).length >= 1,
+      "orale-completa": (state.oralSimulations || []).filter(isPlainObject).length >= 1,
+      "caso-senza-critici": (state.branchingCaseRuns || []).some((r) => isPlainObject(r) && r.status === "completed" && !(r.criticalErrors || []).length),
+      "esploratore-casi": new Set([...(state.caseReviews || []).filter(isPlainObject).map((r) => r.caseId), ...(state.branchingCaseRuns || []).filter(isPlainObject).map((r) => r.caseId)].filter(Boolean)).size >= 10,
       "inglese-operativo": correct.filter((a) => { const q = questionById.get(a.questionId); return q && q.subject === "inglese"; }).length >= 10,
       "informatica-sicura": correct.filter((a) => { const q = questionById.get(a.questionId); return q && q.subject === "informatica"; }).length >= 10,
       "recupero-serie": (state.gamification.streakRecovery.recoveredDates || []).length >= 1,
@@ -1357,6 +2514,11 @@ const CagliariGPGCore = (() => {
       "orale-completa": firstDate(state.oralSimulations || [], (o) => o.completedAt),
       "simulazione-sopra-soglia": firstDate((state.simulations || []).filter((s) => s.result && s.result.passed), (s) => s.submittedAt)
     };
+    // Badge importati senza evidenza nello stato vengono rimossi: un backup
+    // artigianale non puo' dichiarare traguardi mai raggiunti.
+    Object.keys(state.gamification.badges).forEach((id) => {
+      if (!checks[id]) delete state.gamification.badges[id];
+    });
     const newlyUnlocked = [];
     BADGE_DEFS.forEach((def) => {
       if (checks[def.id] && !state.gamification.badges[def.id]) {
@@ -1365,7 +2527,7 @@ const CagliariGPGCore = (() => {
       }
     });
     const mapUnlocks = evaluateMap(state, questions).filter((place) => place.unlocked).map((place) => place.id);
-    state.gamification.mapUnlocks = [...new Set([...(state.gamification.mapUnlocks || []), ...mapUnlocks])];
+    state.gamification.mapUnlocks = mapUnlocks;
     state.gamification.personalRecords = { ...state.gamification.personalRecords, ...computePersonalRecords(state) };
     const badges = BADGE_DEFS.map((def) => ({ ...def, unlocked: Boolean(state.gamification.badges[def.id]), unlockedAt: state.gamification.badges[def.id] ? state.gamification.badges[def.id].unlockedAt : null }));
     return { state, badges, newlyUnlocked };
@@ -1375,8 +2537,8 @@ const CagliariGPGCore = (() => {
     return MAP_PLACES.map((place) => {
       let progress = 0; let detail = "";
       if (place.subject === "operativo") {
-        const casesDone = new Set([...((state && state.caseReviews) || []).map((r) => r.caseId), ...((state && state.branchingCaseRuns) || []).map((r) => r.caseId)]).size;
-        const oralDone = ((state && state.oralSessions) || []).length + ((state && state.oralSimulations) || []).length;
+        const casesDone = new Set([...((state && state.caseReviews) || []).filter(isPlainObject).map((r) => r.caseId), ...((state && state.branchingCaseRuns) || []).filter(isPlainObject).map((r) => r.caseId)].filter(Boolean)).size;
+        const oralDone = ((state && state.oralSessions) || []).filter(isPlainObject).length + ((state && state.oralSimulations) || []).filter(isPlainObject).length;
         progress = Math.min(1, (casesDone + oralDone) / 10);
         detail = `${casesDone} casi · ${oralDone} orali`;
       } else {
@@ -1386,18 +2548,21 @@ const CagliariGPGCore = (() => {
         detail = subjectQuestions.length ? `padronanza stimata ${Math.round(progress * 100)}% su ${subjectQuestions.length} concetti` : "nessun concetto in banca dati";
       }
       const previously = ((state && state.gamification && state.gamification.mapUnlocks) || []).includes(place.id);
-      return { ...place, progress: Math.round(progress * 100) / 100, detail, unlocked: previously || progress >= place.unlockMastery };
+      // Sblocco "appiccicoso" solo con progresso reale vicino alla soglia:
+      // mapUnlocks importati senza studio non sbloccano nulla.
+      const unlocked = progress >= place.unlockMastery || (previously && progress >= place.unlockMastery * 0.6);
+      return { ...place, progress: Math.round(progress * 100) / 100, detail, unlocked };
     });
   }
   function weeklyMissions(state, dateKey) {
     const weekStart = startOfWeekKey(dateKey);
     const weekEnd = addDaysToDateKey(weekStart, 6);
     const inWeek = (iso) => { const k = romeDateKey(iso); return k && diffDateKeys(weekStart, k) >= 0 && diffDateKeys(k, weekEnd) >= 0; };
-    const attempts = (state.attempts || []).filter((a) => !a.immediateRetry && inWeek(a.answeredAt));
-    const missionsDone = (state.missions || []).filter((m) => m.status === "completed" && inWeek(m.completedAt || m.dateKey));
-    const oralDone = [...(state.oralSessions || []), ...(state.oralSimulations || [])].filter((o) => inWeek(o.completedAt));
-    const branchingDone = (state.branchingCaseRuns || []).filter((r) => r.status === "completed" && inWeek(r.completedAt));
-    const simDone = (state.simulations || []).filter((s) => inWeek(s.submittedAt));
+    const attempts = (state.attempts || []).filter((a) => isPlainObject(a) && !a.immediateRetry && inWeek(a.answeredAt));
+    const missionsDone = (state.missions || []).filter((m) => isPlainObject(m) && m.status === "completed" && inWeek(m.completedAt || m.dateKey));
+    const oralDone = [...(state.oralSessions || []), ...(state.oralSimulations || [])].filter((o) => isPlainObject(o) && inWeek(o.completedAt));
+    const branchingDone = (state.branchingCaseRuns || []).filter((r) => isPlainObject(r) && r.status === "completed" && inWeek(r.completedAt));
+    const simDone = (state.simulations || []).filter((s) => isPlainObject(s) && inWeek(s.submittedAt));
     const studyDays = studyDateKeys(state).filter((k) => diffDateKeys(weekStart, k) >= 0 && diffDateKeys(k, weekEnd) >= 0).length;
     const defs = [
       { id: "giorni", label: "Costanza settimanale", detail: "Studia in 4 giorni distinti questa settimana", target: 4, progress: studyDays, rewardXp: 30 },
@@ -1409,20 +2574,47 @@ const CagliariGPGCore = (() => {
     const claims = ((state.gamification || {}).weeklyMissionClaims) || {};
     return defs.map((def) => {
       const id = `${weekStart}:${def.id}`;
-      return { ...def, id, weekStart, weekEnd, progress: Math.min(def.progress, def.target), complete: def.progress >= def.target, claimed: Boolean(claims[id]) };
+      const claimedXp = isPlainObject(claims[id]) ? cleanInt(claims[id].xp, 0, def.rewardXp) : 0;
+      return {
+        ...def, id, weekStart, weekEnd,
+        progress: Math.min(def.progress, def.target),
+        complete: def.progress >= def.target,
+        claimed: claimedXp >= def.rewardXp,
+        claimedXp,
+        remainingXp: Math.max(0, def.rewardXp - claimedXp)
+      };
     });
   }
+
   function claimWeeklyMission(stateInput, missionId, nowIso = new Date().toISOString()) {
     const dateKey = romeDateKey(nowIso);
     const mission = weeklyMissions(stateInput, dateKey).find((m) => m.id === missionId);
     if (!mission) return { state: clone(stateInput), awarded: 0, reason: "Missione settimanale non trovata per questa settimana." };
     if (!mission.complete) return { state: clone(stateInput), awarded: 0, reason: "Missione non ancora completata." };
-    if (mission.claimed) return { state: clone(stateInput), awarded: 0, reason: "Ricompensa già riscossa." };
-    const result = awardXp(stateInput, { type: "weekly-mission", sourceKey: mission.id, baseXp: mission.rewardXp, id: `xp-weekly-${mission.id}`, reason: `Missione settimanale: ${mission.label}` }, nowIso);
-    if (result.awarded > 0) {
-      result.state.gamification.weeklyMissionClaims[mission.id] = { claimedAt: nowIso, xp: result.awarded };
+    if (mission.claimed || mission.remainingXp <= 0) {
+      return { state: clone(stateInput), awarded: 0, reason: "Ricompensa già riscossa per intero." };
     }
-    return { ...result, mission };
+    // Riscossione anche parziale (tetto giornaliero): la parte mancante resta
+    // riscuotibile nei giorni successivi della stessa settimana, senza perdite
+    // e senza doppi accrediti.
+    const result = awardXp(stateInput, {
+      type: "weekly-mission",
+      sourceKey: mission.id,
+      baseXp: mission.remainingXp,
+      id: `xp-weekly-${mission.id}-${mission.claimedXp}`,
+      reason: `Missione settimanale: ${mission.label}`
+    }, nowIso);
+    if (result.awarded > 0) {
+      result.state.gamification.weeklyMissionClaims[mission.id] = {
+        claimedAt: nowIso,
+        xp: mission.claimedXp + result.awarded
+      };
+    }
+    return {
+      ...result,
+      mission,
+      partial: result.awarded > 0 && mission.claimedXp + result.awarded < mission.rewardXp
+    };
   }
   function useStreakRecovery(stateInput, recoveredDateKey, nowIso = new Date().toISOString()) {
     const state = clone(stateInput);
@@ -1443,19 +2635,33 @@ const CagliariGPGCore = (() => {
     state.gamification.streakRecovery.usedWeeks[weekStart] = { recoveredDateKey, usedAt: nowIso };
     return { state, applied: true, reason: `Serie protetta per il ${recoveredDateKey}: il giorno resta segnato come recupero, non come studio.` };
   }
+
   function computePersonalRecords(state) {
-    const simPercents = (state.simulations || []).map((s) => s.result && s.result.maxScore ? s.result.score / s.result.maxScore : null).filter((v) => v !== null);
-    const oralPercents = [...(state.oralSessions || []), ...(state.oralSimulations || [])].map((o) => o.result ? o.result.percent : null).filter((v) => v !== null && v !== undefined);
-    const branchingPercents = (state.branchingCaseRuns || []).filter((r) => r.result).map((r) => r.result.percent);
-    const correct = (state.attempts || []).filter((a) => !a.immediateRetry && a.correct).length;
+    const safe = isPlainObject(state) ? state : {};
+    const percentOf = (value) => {
+      const n = Number(value);
+      return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : null;
+    };
+    const simPercents = (safe.simulations || []).filter(isPlainObject)
+      .map((s) => (isPlainObject(s.result) && Number(s.result.maxScore) > 0
+        ? percentOf(Number(s.result.score) / Number(s.result.maxScore)) : null))
+      .filter((v) => v !== null);
+    const oralPercents = [...(safe.oralSessions || []), ...(safe.oralSimulations || [])]
+      .filter(isPlainObject).map((o) => (isPlainObject(o.result) ? percentOf(o.result.percent) : null))
+      .filter((v) => v !== null);
+    const branchingPercents = (safe.branchingCaseRuns || []).filter(isPlainObject)
+      .map((r) => (isPlainObject(r.result) ? percentOf(r.result.percent) : null))
+      .filter((v) => v !== null);
+    const correct = (safe.attempts || []).filter((a) => isPlainObject(a) && !a.immediateRetry && a.correct).length;
     return {
       bestSimulationPercent: simPercents.length ? Math.round(Math.max(...simPercents) * 100) : 0,
       bestOralPercent: oralPercents.length ? Math.round(Math.max(...oralPercents) * 100) : 0,
       bestBranchingPercent: branchingPercents.length ? Math.round(Math.max(...branchingPercents) * 100) : 0,
       totalCorrect: correct,
-      studyDays: studyDateKeys(state).length,
-      simulationsCompleted: (state.simulations || []).length,
-      oralCompleted: (state.oralSessions || []).length + (state.oralSimulations || []).length
+      studyDays: studyDateKeys(safe).length,
+      simulationsCompleted: (safe.simulations || []).filter(isPlainObject).length,
+      oralCompleted: (safe.oralSessions || []).filter(isPlainObject).length
+        + (safe.oralSimulations || []).filter(isPlainObject).length
     };
   }
   function base64UrlEncode(text) {
@@ -1474,70 +2680,113 @@ const CagliariGPGCore = (() => {
     }
     return Buffer.from(padded, "base64").toString("utf8");
   }
-  function createChallenge(input = {}, nowIso = new Date().toISOString()) {
+
+  function normalizeChallenge(raw) {
+    if (!isPlainObject(raw)) return null;
+    const type = ["simulation", "quiz", "oral", "branching"].includes(raw.type) ? raw.type : null;
+    if (!type) return null;
+    const targetMax = { simulation: 200, quiz: 1000, oral: 100, branching: 100 }[type];
     const challenge = {
-      id: input.id || `sfida-${fnv1a(`${nowIso}|${input.title || ""}|${Math.random()}`)}`,
-      format: "cagliari-gpg-challenge", version: 1,
-      title: String(input.title || "Sfida personale").slice(0, 90),
-      type: ["simulation", "quiz", "oral", "branching"].includes(input.type) ? input.type : "simulation",
-      subject: SUBJECTS.includes(input.subject) ? input.subject : null,
-      target: Math.max(1, numOr(input.target, 21)),
-      targetLabel: String(input.targetLabel || "").slice(0, 120),
-      creator: String(input.creator || "").slice(0, 60),
-      createdAt: nowIso,
-      expiresAt: input.expiresAt || null,
+      id: cleanId(raw.id) || generatedId("sfida", raw),
+      format: "cagliari-gpg-challenge",
+      version: 1,
+      title: cleanString(raw.title, 90) || "Sfida personale",
+      type,
+      subject: SUBJECTS.includes(raw.subject) ? raw.subject : null,
+      target: cleanInt(raw.target, 1, targetMax, 1),
+      targetLabel: cleanString(raw.targetLabel, 120),
+      creator: cleanString(raw.creator, 60),
+      createdAt: cleanIso(raw.createdAt),
+      expiresAt: cleanIso(raw.expiresAt),
       note: "Sfida asincrona locale: nessun backend, nessun invio automatico. Condividi il codice solo con chi vuoi."
     };
+    if (raw.importedAt) challenge.importedAt = cleanIso(raw.importedAt);
+    return challenge;
+  }
+  function createChallenge(input = {}, nowIso = new Date().toISOString()) {
+    const safeInput = isPlainObject(input) ? input : {};
+    const challenge = normalizeChallenge({
+      ...safeInput,
+      id: cleanId(safeInput.id) || `sfida-${fnv1a(`${nowIso}|${cleanString(safeInput.title, 90)}|${Math.random()}`)}`,
+      createdAt: nowIso
+    });
     const payload = canonicalStringify(challenge);
     const code = `GPG2.${base64UrlEncode(payload)}.${fnv1a(payload)}`;
     return { challenge, code };
   }
+
   function decodeChallenge(code) {
     const text = String(code || "").trim();
+    if (text.length > LIMITS.challengeCodeChars) throw new Error("Codice sfida troppo lungo: importazione annullata.");
     const match = text.match(/^GPG2\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/);
     if (!match) throw new Error("Codice sfida non riconosciuto (formato GPG2.…).");
     let payload;
     try { payload = base64UrlDecode(match[1]); } catch (_) { throw new Error("Codice sfida danneggiato: decodifica fallita."); }
+    if (payload.length > 3000) throw new Error("Codice sfida troppo grande: importazione annullata.");
     if (fnv1a(payload) !== match[2]) throw new Error("Codice sfida modificato o danneggiato: checksum non corrispondente.");
-    const challenge = JSON.parse(payload);
-    if (challenge.format !== "cagliari-gpg-challenge") throw new Error("Codice sfida di formato diverso.");
+    let parsed;
+    try { parsed = JSON.parse(payload); } catch (_) { throw new Error("Codice sfida danneggiato: contenuto non leggibile."); }
+    if (!isPlainObject(parsed) || parsed.format !== "cagliari-gpg-challenge" || parsed.version !== 1) {
+      throw new Error("Codice sfida di formato diverso.");
+    }
+    const challenge = normalizeChallenge(parsed);
+    if (!challenge) throw new Error("Codice sfida non valido: tipo o obiettivo non riconosciuti.");
     return challenge;
   }
-  function evaluateChallenge(state, challenge, questions = []) {
+
+  function evaluateChallenge(state, challengeInput, questions = []) {
+    const challenge = normalizeChallenge(challengeInput) || {
+      type: "quiz", target: 1, subject: null, createdAt: null, expiresAt: null
+    };
     const since = challenge.importedAt || challenge.createdAt || "";
     const after = (iso) => !since || String(iso || "") >= since;
-    let progress = 0; let detail = "";
+    const safe = isPlainObject(state) ? state : {};
+    let progress = 0;
+    let detail = "";
     if (challenge.type === "simulation") {
-      const scores = (state.simulations || []).filter((s) => after(s.submittedAt) && s.result).map((s) => s.result.score);
+      const scores = (safe.simulations || []).filter((s) => isPlainObject(s) && after(s.submittedAt) && isPlainObject(s.result))
+        .map((s) => cleanNum(s.result.score, -1000, 2000, 0));
       progress = scores.length ? Math.max(...scores) : 0;
       detail = `Miglior punteggio simulazione dal ${since ? since.slice(0, 10) : "inizio"}: ${progress}`;
     } else if (challenge.type === "quiz") {
-      const byId = new Map((questions || []).map((q) => [q.id, q]));
-      progress = (state.attempts || []).filter((a) => a.correct && !a.immediateRetry && after(a.answeredAt)
+      const byId = new Map((Array.isArray(questions) ? questions : []).filter(isPlainObject).map((q) => [q.id, q]));
+      progress = (safe.attempts || []).filter((a) => isPlainObject(a) && a.correct && !a.immediateRetry && after(a.answeredAt)
         && (!challenge.subject || (byId.get(a.questionId) && byId.get(a.questionId).subject === challenge.subject))).length;
       detail = `${progress} risposte corrette${challenge.subject ? ` in ${challenge.subject}` : ""}`;
     } else if (challenge.type === "oral") {
-      progress = [...(state.oralSessions || []), ...(state.oralSimulations || [])].filter((o) => after(o.completedAt)).length;
+      progress = [...(safe.oralSessions || []), ...(safe.oralSimulations || [])]
+        .filter((o) => isPlainObject(o) && after(o.completedAt)).length;
       detail = `${progress} attività orali completate`;
     } else {
-      const percents = (state.branchingCaseRuns || []).filter((r) => r.status === "completed" && after(r.completedAt) && r.result).map((r) => Math.round(r.result.percent * 100));
+      const percents = (safe.branchingCaseRuns || [])
+        .filter((r) => isPlainObject(r) && r.status === "completed" && after(r.completedAt) && isPlainObject(r.result))
+        .map((r) => Math.round(cleanNum(r.result.percent, 0, 1, 0) * 100));
       progress = percents.length ? Math.max(...percents) : 0;
       detail = `Miglior caso a bivi: ${progress}%`;
     }
-    return { progress, target: challenge.target, complete: progress >= challenge.target, detail, expired: Boolean(challenge.expiresAt && new Date().toISOString() > challenge.expiresAt) };
+    return {
+      progress,
+      target: challenge.target,
+      complete: progress >= challenge.target,
+      detail,
+      expired: Boolean(challenge.expiresAt && Date.now() > Date.parse(challenge.expiresAt))
+    };
   }
+
   function importChallenge(stateInput, code, nowIso = new Date().toISOString()) {
     const challenge = decodeChallenge(code);
     const state = clone(stateInput);
-    state.gamification = normalizeGamification(state.gamification);
+    state.gamification = normalizeGamification(state.gamification, nowIso);
     if (state.gamification.importedChallenges.some((c) => c.id === challenge.id)) {
       return { state, applied: false, challenge, reason: "Sfida già importata." };
+    }
+    if (state.gamification.importedChallenges.length >= LIMITS.challenges) {
+      return { state, applied: false, challenge, reason: "Troppe sfide importate: rimuovi prima quelle vecchie da un backup pulito." };
     }
     const imported = { ...challenge, importedAt: nowIso };
     state.gamification.importedChallenges.push(imported);
     return { state, applied: true, challenge: imported, reason: "Sfida importata localmente." };
   }
-
   /* ---- Urna orale e simulazione orale ---- */
   function oralPromptFromQuestion(question, kind) {
     const correct = (question.options || []).find((o) => o.id === question.correctOptionId);
@@ -1570,9 +2819,11 @@ const CagliariGPGCore = (() => {
   }
   function drawOralPrompt(input = {}) {
     const { questions = [], cases = [], state = {}, kind = "materia", subject = null, rng = Math.random } = input;
-    const published = questions.filter((q) => q.reviewStatus === "verificato");
-    const weakConceptIds = new Set(Object.values(state.concepts || {})
-      .filter((c) => c && (c.oralWeak || c.state === "fragile" || c.needsReview)).map((c) => c.conceptId));
+    const published = (Array.isArray(questions) ? questions : [])
+      .filter((q) => isPlainObject(q) && q.reviewStatus === "verificato");
+    const weakConceptIds = new Set(Object.values((state && state.concepts) || {})
+      .filter((c) => isPlainObject(c) && typeof c.conceptId === "string" && (c.oralWeak || c.state === "fragile" || c.needsReview))
+      .map((c) => c.conceptId));
     const pick = (pool) => {
       if (!pool.length) return null;
       const weak = pool.filter((q) => weakConceptIds.has(q.conceptId));
@@ -1580,8 +2831,9 @@ const CagliariGPGCore = (() => {
       return candidates[Math.floor(rng() * candidates.length)];
     };
     if (kind === "caso") {
-      if (!cases.length) throw new Error("Nessun caso disponibile per l'urna orale.");
-      return oralPromptFromCase(cases[Math.floor(rng() * cases.length)], "caso");
+      const safeCases = (Array.isArray(cases) ? cases : []).filter(isPlainObject);
+      if (!safeCases.length) throw new Error("Nessun caso disponibile per l'urna orale.");
+      return oralPromptFromCase(safeCases[Math.floor(rng() * safeCases.length)], "caso");
     }
     let pool = published;
     let resolvedKind = kind;
@@ -1620,21 +2872,24 @@ const CagliariGPGCore = (() => {
     const result = scoreOralRubric(sessionInput.rubric || {}, sessionInput.criticalErrorsChecked || []);
     const todayKey = romeDateKey(nowIso);
     const session = {
-      id: sessionInput.id || `oral-${Date.parse(nowIso)}-${fnv1a(JSON.stringify(sessionInput.prompt || {}))}`,
-      kind: sessionInput.kind || (sessionInput.prompt && sessionInput.prompt.kind) || "materia",
-      prompt: clone(sessionInput.prompt || {}),
+      id: cleanId(sessionInput.id) || `oral-${Date.parse(nowIso)}-${fnv1a(JSON.stringify(sessionInput.prompt || {}))}`,
+      kind: cleanString(sessionInput.kind, 60) || (sessionInput.prompt && sessionInput.prompt.kind) || "materia",
+      prompt: sanitizePrompt(sessionInput.prompt) || sanitizePrompt({}),
       prepMinutes: normalizeOralTimers(sessionInput).prepMinutes,
       exposureMinutes: normalizeOralTimers(sessionInput).exposureMinutes,
-      prepUsedSeconds: numOr(sessionInput.prepUsedSeconds, null),
-      exposureUsedSeconds: numOr(sessionInput.exposureUsedSeconds, null),
-      attemptedAt: sessionInput.attemptedAt || null,
-      revealedAt: sessionInput.revealedAt || null,
-      rubric: clone(sessionInput.rubric || {}),
-      criticalErrorsChecked: clone(sessionInput.criticalErrorsChecked || []),
+      prepUsedSeconds: sessionInput.prepUsedSeconds == null ? null : cleanInt(sessionInput.prepUsedSeconds, 0, 3600),
+      exposureUsedSeconds: sessionInput.exposureUsedSeconds == null ? null : cleanInt(sessionInput.exposureUsedSeconds, 0, 3600),
+      attemptedAt: cleanIso(sessionInput.attemptedAt),
+      revealedAt: cleanIso(sessionInput.revealedAt),
+      rubric: sanitizeRubric(sessionInput.rubric).rubric,
+      criticalErrorsChecked: Array.isArray(sessionInput.criticalErrorsChecked)
+        ? sessionInput.criticalErrorsChecked.slice(0, 20).map((v) => v === true) : [],
       selfNotes: String(sessionInput.selfNotes || "").slice(0, 1000),
-      audio: sessionInput.audio ? { recorded: true, durationSeconds: numOr(sessionInput.audio.durationSeconds, null), stored: "solo-sessione-locale-non-nel-backup" } : { recorded: false },
+      audio: isPlainObject(sessionInput.audio) && sessionInput.audio.recorded
+        ? { recorded: true, durationSeconds: sessionInput.audio.durationSeconds == null ? null : cleanInt(sessionInput.audio.durationSeconds, 0, 3600), stored: "solo-sessione-locale-non-nel-backup" }
+        : { recorded: false },
       result, nextReviewDate: addDaysToDateKey(todayKey, result.nextReviewDays),
-      startedAt: sessionInput.startedAt || nowIso, completedAt: nowIso
+      startedAt: cleanIso(sessionInput.startedAt) || nowIso, completedAt: nowIso
     };
     if (!state.oralSessions.some((o) => o.id === session.id)) state.oralSessions.push(session);
     const conceptId = session.prompt.conceptId;
@@ -1668,9 +2923,9 @@ const CagliariGPGCore = (() => {
     return { sections, timers: normalizeOralTimers(input.settings || {}) };
   }
   function scoreOralSimulation(sectionResults = []) {
-    const rows = sectionResults.map((section) => {
+    const rows = (Array.isArray(sectionResults) ? sectionResults : []).filter(isPlainObject).map((section) => {
       const result = scoreOralRubric(section.rubric || {}, section.criticalErrorsChecked || []);
-      return { sectionId: section.sectionId, label: section.label || section.sectionId, ...result };
+      return { sectionId: cleanString(section.sectionId, 60), label: cleanString(section.label, 120) || cleanString(section.sectionId, 60), ...result };
     });
     const mainRows = rows.filter((r) => !["inglese", "informatica"].includes(r.sectionId));
     const english = rows.find((r) => r.sectionId === "inglese");
@@ -1700,73 +2955,129 @@ const CagliariGPGCore = (() => {
     if (Array.isArray(caseItem.branchingNodes) && caseItem.branchingNodes.length) return { native: true, startNodeId: caseItem.startNodeId || caseItem.branchingNodes[0].id, nodes: caseItem.branchingNodes };
     return null;
   }
-  function normalizeBranchingCase(caseItem) {
-    if (!caseItem || !caseItem.id) return null;
+
+  function seededShuffle(items, seedText) {
+    let seed = parseInt(fnv1a(String(seedText)), 16) >>> 0;
+    const rng = () => {
+      seed = (1664525 * seed + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    return shuffle(items, rng);
+  }
+  function normalizeBranchingCase(caseItem, shuffleSeed = null) {
+    if (!isPlainObject(caseItem) || !caseItem.id) return null;
     const native = branchingNodesOf(caseItem);
     let nodes; let startNodeId; let synthesized = false;
     if (native) {
-      startNodeId = native.startNodeId;
-      nodes = native.nodes.map((node, index) => ({
-        id: node.id || `nodo-${index + 1}`,
-        title: node.title || `Bivio ${index + 1}`,
-        prompt: node.prompt || node.text || node.scenario || "",
-        choices: (node.choices || node.options || []).map((choice, choiceIndex) => ({
-          id: choice.id || `scelta-${choiceIndex + 1}`,
-          label: choice.label || choice.text || `Scelta ${choiceIndex + 1}`,
-          nextNodeId: choice.nextNodeId || choice.next || null,
-          feedback: choice.feedback || choice.explanation || "",
-          criticalError: Boolean(choice.criticalError || (Array.isArray(choice.criticalErrors) && choice.criticalErrors.length)),
-          criticalErrorLabel: typeof choice.criticalError === "string" ? choice.criticalError : (choice.criticalErrors || [])[0] || null,
-          scores: Object.fromEntries(BRANCH_DIMENSIONS.map((dim) => [dim.id, clampNumber((choice.scores || choice.points || {})[dim.id], 0, 2, choice.criticalError ? 0 : 1)]))
-        }))
+      startNodeId = cleanId(native.startNodeId) || null;
+      nodes = native.nodes.slice(0, 50).filter(isPlainObject).map((node, index) => ({
+        id: cleanId(node.id) || `nodo-${index + 1}`,
+        title: cleanString(node.title, 200) || `Bivio ${index + 1}`,
+        prompt: cleanString(node.prompt || node.text || node.scenario, 2000),
+        choices: (Array.isArray(node.choices) ? node.choices : (Array.isArray(node.options) ? node.options : []))
+          .slice(0, 8).filter(isPlainObject).map((choice, choiceIndex) => ({
+            id: cleanId(choice.id) || `scelta-${choiceIndex + 1}`,
+            label: cleanString(choice.label || choice.text, 600) || `Scelta ${choiceIndex + 1}`,
+            nextNodeId: cleanId(choice.nextNodeId || choice.next) || null,
+            feedback: cleanString(choice.feedback || choice.explanation, 3000),
+            criticalError: Boolean(choice.criticalError || (Array.isArray(choice.criticalErrors) && choice.criticalErrors.length)),
+            criticalErrorLabel: typeof choice.criticalError === "string"
+              ? cleanString(choice.criticalError, 600)
+              : cleanString((choice.criticalErrors || [])[0], 600) || null,
+            scores: Object.fromEntries(BRANCH_DIMENSIONS.map((dim) => [
+              dim.id,
+              clampNumber((isPlainObject(choice.scores) ? choice.scores : (isPlainObject(choice.points) ? choice.points : {}))[dim.id],
+                0, 2, choice.criticalError ? 0 : 1)
+            ]))
+          }))
       }));
+      if (!startNodeId && nodes.length) startNodeId = nodes[0].id;
     } else {
-      const keyPoints = (caseItem.keyPoints || []).filter(Boolean);
-      const critical = (caseItem.criticalErrors || []).filter(Boolean);
-      if (keyPoints.length < 2 || critical.length < 1) return null; // resta consultabile/rubrica
+      const keyPoints = cleanStringArray(caseItem.keyPoints, 12, 600);
+      const critical = cleanStringArray(caseItem.criticalErrors, 12, 600);
+      if (keyPoints.length < 2 || critical.length < 1) return null;
       synthesized = true;
       const steps = keyPoints.slice(0, 3);
       startNodeId = "bivio-1";
       nodes = steps.map((keyPoint, index) => {
-        const focus = BRANCH_DIMENSIONS[index % BRANCH_DIMENSIONS.length].id;
         const secondary = BRANCH_DIMENSIONS[(index + 1) % BRANCH_DIMENSIONS.length].id;
         const correctScores = Object.fromEntries(BRANCH_DIMENSIONS.map((dim) => [dim.id, dim.id === secondary ? 1 : 2]));
         const wrongA = critical[index % critical.length];
         const wrongB = critical[(index + 1) % critical.length];
         const choices = [
-          { id: "corretta", label: keyPoint, nextNodeId: index + 1 < steps.length ? `bivio-${index + 2}` : null, feedback: `Corretto: è un punto indispensabile del caso. ${caseItem.solution || ""}`, criticalError: false, criticalErrorLabel: null, scores: correctScores },
+          { id: "corretta", label: index % 3 === 0 ? `${keyPoint} e documenta subito quanto accaduto` : keyPoint, nextNodeId: index + 1 < steps.length ? `bivio-${index + 2}` : null, feedback: cleanString(`Corretto: è un punto indispensabile del caso. ${caseItem.solution || ""}`, 3000), criticalError: false, criticalErrorLabel: null, scores: correctScores },
           { id: "critica-a", label: wrongA, nextNodeId: index + 1 < steps.length ? `bivio-${index + 2}` : null, feedback: "Errore critico: questa condotta va evitata. Rileggi la soluzione ragionata nel debrief.", criticalError: true, criticalErrorLabel: wrongA, scores: { sicurezza: 0, legalita: 0, comunicazione: 0, documentazione: 0 } },
-          { id: "rimanda", label: "Rimanda la decisione senza annotare nulla e senza avvisare il responsabile", nextNodeId: index + 1 < steps.length ? `bivio-${index + 2}` : null, feedback: "Scelta debole: mancano comunicazione, allerta e documentazione.", criticalError: false, criticalErrorLabel: null, scores: { sicurezza: 1, legalita: 1, comunicazione: 0, documentazione: 0 } }
+          { id: "rimanda", label: "Rimanda senza annotare né avvisare", nextNodeId: index + 1 < steps.length ? `bivio-${index + 2}` : null, feedback: "Scelta debole: mancano comunicazione, allerta e documentazione.", criticalError: false, criticalErrorLabel: null, scores: { sicurezza: 1, legalita: 1, comunicazione: 0, documentazione: 0 } }
         ];
-        if (wrongB && wrongB !== wrongA) choices.push({ id: "critica-b", label: wrongB, nextNodeId: index + 1 < steps.length ? `bivio-${index + 2}` : null, feedback: "Errore critico: condotta da evitare per limiti e sicurezza della GPG.", criticalError: true, criticalErrorLabel: wrongB, scores: { sicurezza: 0, legalita: 0, comunicazione: 1, documentazione: 0 } });
-        // Ordine deterministico ma non banale (la corretta non è sempre prima).
-        const rotation = parseInt(fnv1a(`${caseItem.id}:${index}`), 16) % choices.length;
-        const rotated = [...choices.slice(rotation), ...choices.slice(0, rotation)];
+        if (wrongB && wrongB !== wrongA) {
+          choices.push({ id: "critica-b", label: wrongB, nextNodeId: index + 1 < steps.length ? `bivio-${index + 2}` : null, feedback: "Errore critico: condotta da evitare per limiti e sicurezza della GPG.", criticalError: true, criticalErrorLabel: wrongB, scores: { sicurezza: 0, legalita: 0, comunicazione: 1, documentazione: 0 } });
+        }
+        const rotate = (parseInt(fnv1a(`${caseItem.id}:${index}`), 16) + index) % choices.length;
         return {
           id: `bivio-${index + 1}`,
           title: `Bivio ${index + 1} di ${steps.length}`,
-          prompt: index === 0 ? caseItem.scenario : "La situazione evolve: qual è la prossima condotta corretta?",
-          choices: rotated
+          prompt: cleanString(index === 0 ? caseItem.scenario : "La situazione evolve: qual è la prossima condotta corretta?", 2000),
+          choices: [...choices.slice(rotate), ...choices.slice(0, rotate)]
         };
       });
     }
-    const nodeIds = new Set(nodes.map((n) => n.id));
+    // Mescolamento a ogni tentativo (seed salvato nel run): la scelta migliore
+    // non deve essere prevedibile per posizione, nativa o fallback che sia.
+    // Senza seed l'ordine resta quello dei dati (solo controlli di validita').
+    if (shuffleSeed) {
+      nodes.forEach((node) => {
+        node.choices = seededShuffle(node.choices, `${shuffleSeed}:${caseItem.id}:${node.id}`);
+      });
+    }
     const errors = [];
-    if (!nodeIds.has(startNodeId)) errors.push(`Nodo iniziale ${startNodeId} inesistente.`);
+    const nodeIds = new Set();
     nodes.forEach((node) => {
+      if (nodeIds.has(node.id)) errors.push(`Nodo duplicato: ${node.id}.`);
+      nodeIds.add(node.id);
       if (!node.choices.length) errors.push(`Nodo ${node.id} senza scelte.`);
+      const choiceIds = new Set();
       node.choices.forEach((choice) => {
-        if (choice.nextNodeId && !nodeIds.has(choice.nextNodeId)) errors.push(`Scelta ${choice.id} punta a nodo inesistente ${choice.nextNodeId}.`);
+        if (choiceIds.has(choice.id)) errors.push(`Scelta duplicata ${choice.id} nel nodo ${node.id}.`);
+        choiceIds.add(choice.id);
+        if (choice.nextNodeId && !nodes.some((n) => n.id === choice.nextNodeId)) {
+          errors.push(`Scelta ${choice.id} punta a nodo inesistente ${choice.nextNodeId}.`);
+        }
       });
     });
-    return { caseId: caseItem.id, title: caseItem.title, synthesized, startNodeId, nodes, errors, valid: errors.length === 0 };
+    if (!nodeIds.has(startNodeId)) errors.push(`Nodo iniziale ${startNodeId} inesistente.`);
+    // Cicli raggiungibili: un grafo con ciclo potrebbe intrappolare l'utente.
+    if (!errors.length) {
+      const byId = new Map(nodes.map((node) => [node.id, node]));
+      const visiting = new Set();
+      const visited = new Set();
+      const visit = (nodeId) => {
+        if (visited.has(nodeId)) return false;
+        if (visiting.has(nodeId)) return true;
+        visiting.add(nodeId);
+        const node = byId.get(nodeId);
+        const cyclic = node.choices.some((choice) => choice.nextNodeId && visit(choice.nextNodeId));
+        visiting.delete(nodeId);
+        visited.add(nodeId);
+        return cyclic;
+      };
+      if (visit(startNodeId)) errors.push("Il caso a bivi contiene un ciclo: struttura non valida.");
+    }
+    return {
+      caseId: caseItem.id,
+      title: cleanString(caseItem.title, 300),
+      synthesized,
+      startNodeId,
+      nodes,
+      errors,
+      valid: errors.length === 0
+    };
   }
   function branchingScore(run) {
     const dimensions = {};
     BRANCH_DIMENSIONS.forEach((dim) => { dimensions[dim.id] = { id: dim.id, label: dim.label, score: 0, max: 0, percent: 0 }; });
-    (run.steps || []).forEach((step) => {
+    (Array.isArray(run.steps) ? run.steps : []).filter(isPlainObject).forEach((step) => {
       BRANCH_DIMENSIONS.forEach((dim) => {
-        dimensions[dim.id].score += numOr((step.scores || {})[dim.id], 0);
+        dimensions[dim.id].score += cleanNum(isPlainObject(step.scores) ? step.scores[dim.id] : 0, 0, 2, 0);
         dimensions[dim.id].max += 2;
       });
     });
@@ -1779,17 +3090,32 @@ const CagliariGPGCore = (() => {
       level: (run.criticalErrors || []).length ? "da ripassare: errore critico presente" : percent >= 0.85 ? "condotta solida" : percent >= 0.65 ? "buona, con punti da rifinire" : "fragile: ripeti il caso dopo la rubrica"
     };
   }
+
   function startBranchingRun(caseItem, nowIso = new Date().toISOString()) {
-    const normalized = normalizeBranchingCase(caseItem);
-    if (!normalized || !normalized.valid) throw new Error(normalized ? `Caso a bivi non valido: ${normalized.errors.join(" ")}` : "Questo caso non ha una struttura a bivi: resta consultabile con rubrica.");
+    const shuffleSeed = `${caseItem && caseItem.id}-${Date.parse(nowIso) || Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const normalized = normalizeBranchingCase(caseItem, shuffleSeed);
+    if (!normalized || !normalized.valid) {
+      throw new Error(normalized
+        ? `Caso a bivi non valido: ${normalized.errors.join(" ")}`
+        : "Questo caso non ha una struttura a bivi: resta consultabile con rubrica.");
+    }
     return {
-      id: `branching-${caseItem.id}-${Date.parse(nowIso)}`, caseId: caseItem.id, title: caseItem.title,
-      synthesized: normalized.synthesized, status: "in-progress", currentNodeId: normalized.startNodeId,
-      steps: [], criticalErrors: [], startedAt: nowIso, completedAt: null, result: null
+      id: `branching-${caseItem.id}-${Date.parse(nowIso)}`,
+      caseId: caseItem.id,
+      title: cleanString(caseItem.title, 300),
+      synthesized: normalized.synthesized,
+      status: "in-progress",
+      currentNodeId: normalized.startNodeId,
+      steps: [],
+      criticalErrors: [],
+      startedAt: nowIso,
+      completedAt: null,
+      result: null,
+      shuffleSeed
     };
   }
   function chooseBranch(runInput, caseItem, choiceId, nowIso = new Date().toISOString()) {
-    const normalized = normalizeBranchingCase(caseItem);
+    const normalized = normalizeBranchingCase(caseItem, isPlainObject(runInput) ? runInput.shuffleSeed : null);
     if (!normalized || !normalized.valid) throw new Error("Caso a bivi non valido o assente.");
     const run = clone(runInput);
     if (run.status !== "in-progress") throw new Error("Caso a bivi già completato.");
@@ -1808,10 +3134,10 @@ const CagliariGPGCore = (() => {
       run.completedAt = nowIso;
       run.result = branchingScore(run);
       run.debrief = {
-        solution: caseItem.solution || "",
-        keyPoints: caseItem.keyPoints || [],
-        criticalErrors: caseItem.criticalErrors || [],
-        sources: caseItem.sources || [],
+        solution: cleanString(caseItem.solution, 4000),
+        keyPoints: cleanStringArray(caseItem.keyPoints, 12, 500),
+        criticalErrors: cleanStringArray(caseItem.criticalErrors, 12, 500),
+        sources: sanitizeSources(caseItem.sources),
         note: run.criticalErrors.length
           ? "Debrief: hai commesso almeno un errore critico. Rileggi punti indispensabili e limiti GPG, poi ripeti il caso domani."
           : "Debrief: nessuna condotta critica. Confronta comunque le tue scelte con la soluzione ragionata."
@@ -1820,6 +3146,32 @@ const CagliariGPGCore = (() => {
     return { run, step, node, choice, normalized };
   }
 
+
+  /* ---- Informatica interattiva: ordinamento azioni ---- */
+  function createOrderingActivity(steps, rng = Math.random) {
+    const clean = (Array.isArray(steps) ? steps : []).slice(0, 12).filter(isPlainObject)
+      .map((step, index) => ({
+        id: cleanId(step.id) || `passo-${index + 1}`,
+        label: cleanString(step.label || step.text, 300)
+      }))
+      .filter((step) => step.label);
+    return {
+      type: "ordering",
+      steps: shuffle(clean, rng),
+      correctOrder: clean.map((step) => step.id)
+    };
+  }
+  function scoreOrderingActivity(activity, submittedIds) {
+    const correct = activity && Array.isArray(activity.correctOrder) ? activity.correctOrder : [];
+    const submitted = Array.isArray(submittedIds) ? submittedIds.map((id) => cleanId(id)) : [];
+    const exact = correct.filter((id, index) => submitted[index] === id).length;
+    return {
+      total: correct.length,
+      exact,
+      percent: correct.length ? Math.round((exact / correct.length) * 1000) / 1000 : 0,
+      complete: correct.length > 0 && exact === correct.length && submitted.length === correct.length
+    };
+  }
 
   return {
     APP_VERSION,
@@ -1833,6 +3185,16 @@ const CagliariGPGCore = (() => {
     canonicalStringify,
     fnv1a,
     shuffle,
+    LIMITS,
+    safeUrl,
+    sanitizeState,
+    summarizeState,
+    previewBackupMerge,
+    minimizeLegacyPayload,
+    detectLegacyStorage,
+    normalizeChallenge,
+    createOrderingActivity,
+    scoreOrderingActivity,
     createEmptyState,
     validateLegacyPayload,
     legacyFingerprint,
@@ -1904,6 +3266,11 @@ if (typeof document !== "undefined") {
   };
 
   let data = { questions: [], cases: [], lessons: null, legacyMap: [], examProfile: null, examPresets: [] };
+  let pendingStorageNotice = null;
+  let lastSavedHash = null;
+  let multiTabConflictState = null;
+  let saveFailureNotified = false;
+  let detectedLegacyEntries = [];
   let state = loadState();
   let currentView = "home";
   let quizSession = null;
@@ -1928,46 +3295,172 @@ if (typeof document !== "undefined") {
       .replaceAll("'", "&#039;");
   }
 
-  function loadState() {
-    // Chiave nuova v4; le chiavi P1 (v3) e P0 (v2) vengono lette/migrate ma MAI cancellate.
+
+  function tryLoadStoredState(key) {
+    let raw = null;
+    try { raw = localStorage.getItem(key); } catch (_) { return { status: "unavailable" }; }
+    if (!raw) return { status: "empty" };
     try {
-      let raw = localStorage.getItem(STORAGE_KEY);
-      let fromOlderKey = false;
-      if (!raw) { raw = localStorage.getItem(P1_STORAGE_KEY); fromOlderKey = Boolean(raw); }
-      if (!raw) { raw = localStorage.getItem(P0_STORAGE_KEY); fromOlderKey = Boolean(raw); }
-      if (!raw) return Core.createEmptyState();
       const parsed = JSON.parse(raw);
       const validation = Core.validateStateShape(parsed);
       if (!validation.ok) throw new Error(validation.errors.join(" "));
-      const migrated = Core.migrateState(parsed);
-      if (fromOlderKey || parsed.schemaVersion !== Core.SCHEMA_VERSION) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated)); } catch (_) { /* resta in memoria, vecchie chiavi intatte */ }
-      }
-      return migrated;
+      const { report } = Core.sanitizeState(parsed);
+      return {
+        status: "ok",
+        state: Core.migrateState(parsed),
+        fromVersion: parsed.schemaVersion,
+        dropped: report.dropped
+      };
     } catch (error) {
-      console.warn("Stato locale non leggibile, avvio con stato vuoto e conservo una copia diagnostica.", error);
+      // Copia diagnostica della chiave danneggiata: mai cancellata in automatico.
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(P1_STORAGE_KEY) || localStorage.getItem(P0_STORAGE_KEY);
-        if (raw && !localStorage.getItem(`${STORAGE_KEY}_corrupt_backup`)) {
-          localStorage.setItem(`${STORAGE_KEY}_corrupt_backup`, raw);
-        }
-      } catch (_) { /* storage unavailable */ }
-      return Core.createEmptyState();
+        const corruptKey = `${key}_corrupt_backup`;
+        if (!localStorage.getItem(corruptKey)) localStorage.setItem(corruptKey, raw);
+      } catch (_) { /* storage non disponibile */ }
+      return { status: "corrupt", error };
     }
+  }
+  function progressBarHtml(percent) {
+    const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    return `<div class="progress-track" aria-hidden="true"><div class="progress-fill progress-fill--${value}" data-progress="${value}"></div></div>`;
+  }
+  function applyProgressBars(root = document) {
+    // CSP-safe: niente attributi style nel markup; classi progress-fill--N dal
+    // CSS, piu' custom property e larghezza via CSSOM come rinforzo.
+    $$("[data-progress]", root).forEach((element) => {
+      const value = Math.max(0, Math.min(100, Math.round(Number(element.dataset.progress) || 0)));
+      element.style.setProperty("--progress", `${value}%`);
+      element.style.width = `${value}%`;
+    });
+  }
+  function refreshBadges() {
+    if (!data.questions.length) return;
+    const snapshot = () => JSON.stringify({
+      badges: state.gamification.badges,
+      mapUnlocks: state.gamification.mapUnlocks,
+      records: state.gamification.personalRecords
+    });
+    const before = snapshot();
+    state = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases }).state;
+    if (snapshot() !== before) saveState(false);
+  }
+  function loadState() {
+    // Recupero a cascata v4 -> P1 v3 -> P0 v2: una v4 corrotta non deve far
+    // ripartire da zero se esiste una copia precedente valida.
+    const attempts = [
+      { key: STORAGE_KEY, label: "P2" },
+      { key: P1_STORAGE_KEY, label: "P1" },
+      { key: P0_STORAGE_KEY, label: "P0" }
+    ];
+    const corrupt = [];
+    for (const attempt of attempts) {
+      const result = tryLoadStoredState(attempt.key);
+      if (result.status === "ok") {
+        if (corrupt.length) {
+          pendingStorageNotice = `Dati locali ${corrupt.join(", ")} non leggibili: recuperati i progressi dalla copia ${attempt.label} precedente. La copia danneggiata è conservata per diagnosi e non è stata cancellata. Esporta un backup appena puoi.`;
+        } else if (result.dropped) {
+          pendingStorageNotice = `Stato locale ripulito in sicurezza: ${result.dropped} elementi non validi scartati, progressi validi conservati.`;
+        }
+        if (attempt.key !== STORAGE_KEY || result.fromVersion !== Core.SCHEMA_VERSION || result.dropped) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(result.state));
+          } catch (_) {
+            pendingStorageNotice = `${pendingStorageNotice ? `${pendingStorageNotice} ` : ""}Salvataggio della copia recuperata non riuscito (spazio insufficiente?): esporta un backup.`;
+          }
+        }
+        lastSavedHash = stateHash(result.state);
+        return result.state;
+      }
+      if (result.status === "corrupt") corrupt.push(attempt.label);
+    }
+    if (corrupt.length) {
+      pendingStorageNotice = "Dati locali non leggibili e nessuna copia precedente valida: avvio da zero. Le copie danneggiate sono conservate per diagnosi; se hai un backup esportato, importalo da Progressi.";
+    }
+    const empty = Core.createEmptyState();
+    lastSavedHash = stateHash(empty);
+    return empty;
   }
 
   function saveState(showError = true) {
     try {
+      if (multiTabConflictState) {
+        const external = multiTabConflictState;
+        multiTabConflictState = null;
+        state = Core.mergeBackupState(state, external);
+        showToast("Progressi di un'altra scheda uniti ai tuoi per non perdere dati.");
+      }
       state.updatedAt = new Date().toISOString();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      lastSavedHash = stateHash(state);
+      saveFailureNotified = false;
       return true;
     } catch (error) {
-      if (showError) showToast("Salvataggio non riuscito: esporta un backup e libera spazio nel browser.");
       console.error(error);
+      if (showError || !saveFailureNotified) {
+        showToast("Salvataggio non riuscito: esporta un backup e libera spazio nel browser. Le ultime modifiche potrebbero non essere salvate.");
+      }
+      saveFailureNotified = true;
       return false;
     }
   }
-
+  function commitState(nextState) {
+    // Scrittura transazionale per import/reset/annullamento: lo stato in
+    // memoria cambia solo se la scrittura su localStorage riesce davvero.
+    try {
+      nextState.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch (error) {
+      console.error(error);
+      showToast("Salvataggio non riuscito: nessun dato modificato. Esporta un backup e libera spazio nel browser.");
+      return false;
+    }
+    state = nextState;
+    lastSavedHash = stateHash(state);
+    saveFailureNotified = false;
+    multiTabConflictState = null;
+    return true;
+  }
+  function clearTransientSessions() {
+    stopAudioRecording(true);
+    stopSpeech();
+    clearInterval(simulationTimer);
+    clearInterval(oralTimer);
+    quizSession = null;
+    oralSession = null;
+    oralSimSession = null;
+    branchingFeedback = null;
+    ["#quiz-area", "#simulation-area", "#oral-area", "#branching-area"].forEach((selector) => {
+      const area = $(selector);
+      if (area) area.innerHTML = "";
+    });
+  }
+  function validateActiveSessionsAgainstData() {
+    const questionById = new Map(data.questions.map((q) => [q.id, q]));
+    const sim = state.activeSimulation;
+    if (sim) {
+      const valid = sim.questionIds.every((id) => {
+        const question = questionById.get(id);
+        const order = sim.optionOrders[id];
+        return Boolean(question && Array.isArray(order) && order.length === question.options.length
+          && order.every((optionId) => question.options.some((option) => option.id === optionId)));
+      });
+      if (!valid) {
+        state.activeSimulation = null;
+        pendingStorageNotice = `${pendingStorageNotice ? `${pendingStorageNotice} ` : ""}Simulazione attiva non coerente con la banca dati attuale: scartata senza toccare i progressi.`;
+        saveState(false);
+      }
+    }
+    if (state.activeBranchingCase) {
+      const caseItem = data.cases.find((item) => item.id === state.activeBranchingCase.caseId);
+      const normalized = caseItem
+        ? Core.normalizeBranchingCase(caseItem, state.activeBranchingCase.shuffleSeed) : null;
+      if (!normalized || !normalized.valid
+          || !normalized.nodes.some((node) => node.id === state.activeBranchingCase.currentNodeId)) {
+        state.activeBranchingCase = null;
+        saveState(false);
+      }
+    }
+  }
   function showToast(message) {
     const toast = $("#toast");
     toast.textContent = message;
@@ -1984,6 +3477,7 @@ if (typeof document !== "undefined") {
 
   async function init() {
     bindStaticEvents();
+    initLabs();
     applyAccessibility();
     registerPwa();
     try {
@@ -2005,7 +3499,9 @@ if (typeof document !== "undefined") {
       };
       $("#loading").hidden = true;
       populateSubjects();
+      validateActiveSessionsAgainstData();
       renderAll();
+      if (pendingStorageNotice) showToast(pendingStorageNotice);
       if (state.activeSimulation && state.activeSimulation.status === "in-progress") {
         checkSimulationDeadline();
       }
@@ -2028,9 +3524,10 @@ if (typeof document !== "undefined") {
     $("#legacy-preview-button").addEventListener("click", previewLegacyImport);
     $("#legacy-clear-button").addEventListener("click", clearLegacySelection);
     $("#export-backup").addEventListener("click", async () => {
-      await downloadBackup();
-      showToast("Backup esportato.");
+      const envelope = await downloadBackup({ warn: true });
+      if (envelope) showToast("Backup generato: verifica il download e custodiscilo, contiene dati personali in chiaro (audio escluso).");
     });
+    $$("[data-action]").forEach((button) => button.addEventListener("click", () => handleDataAction(button.dataset.action, button)));
     $("#backup-file").addEventListener("change", handleBackupFile);
     $$("[data-material-tab]").forEach((button) => button.addEventListener("click", () => {
       materialTab = button.dataset.materialTab;
@@ -2049,7 +3546,9 @@ if (typeof document !== "undefined") {
         state.activeDiagnosis = null;
       }
       state.settings.diagnosisSkippedAt = new Date().toISOString();
-      saveState(); renderAll(); showToast("Diagnosi saltata: puoi farla quando vuoi.");
+      const saved = saveState();
+      renderAll();
+      if (saved) showToast("Diagnosi saltata: puoi farla quando vuoi.");
     });
     $("#error-notes-copy").addEventListener("click", async () => {
       const text = state.errorNotes.map((n) => `[${n.createdAt}] ${n.subject} · ${n.topic} (${n.questionId})
@@ -2058,16 +3557,60 @@ Nota: ${n.note}`).join("\n\n");
       try { await navigator.clipboard.writeText(text || "Nessuna nota."); showToast("Note copiate negli appunti."); }
       catch (_) { showToast("Copia non riuscita su questo browser."); }
     });
-    $("#error-notes-export").addEventListener("click", () => downloadJson(`cagliari-gpg-note-errori-${todayKey()}.json`, { format: "cagliari-gpg-error-notes", exportedAt: new Date().toISOString(), notes: state.errorNotes }));
+    $("#error-notes-export").addEventListener("click", () => {
+      downloadJson(`cagliari-gpg-note-errori-${todayKey()}.json`, { format: "cagliari-gpg-error-notes", exportedAt: new Date().toISOString(), notes: state.errorNotes });
+      showToast("Note generate: contengono le tue annotazioni in chiaro, custodiscile.");
+    });
     $("#reset-progress").addEventListener("click", resetProgress);
     $("#oral-form").addEventListener("submit", startOralDraw);
     $("#oral-simulation-start").addEventListener("click", startOralSimulation);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") saveState(false);
+      if (document.visibilityState === "hidden") {
+        stopAudioRecording(false);
+        stopSpeech();
+        saveState(false);
+      } else {
+        // Ritorno in foreground: scadenza simulazione e fasi orale controllate
+        // subito, senza aspettare il prossimo tick del timer.
+        checkSimulationDeadline();
+        if (state.activeSimulation && state.activeSimulation.status === "in-progress" && currentView === "simulation") {
+          renderSimulation();
+        }
+        oralForegroundCheck();
+        if (pwaRegistration) pwaRegistration.update().catch(() => {});
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      stopAudioRecording(true);
+      stopSpeech();
+      saveState(false);
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      let external = null;
+      try {
+        const parsed = JSON.parse(event.newValue);
+        if (!Core.validateStateShape(parsed).ok) return;
+        external = Core.migrateState(parsed);
+      } catch (_) { return; }
+      if (stateHash(external) === lastSavedHash) return;
+      const busy = (state.activeSimulation && state.activeSimulation.status === "in-progress")
+        || quizSession || oralSession;
+      if (busy) {
+        multiTabConflictState = external;
+        showToast("Progressi aggiornati in un'altra scheda: verranno uniti al prossimo salvataggio per non perdere l'attività in corso.");
+        return;
+      }
+      state = external;
+      lastSavedHash = stateHash(state);
+      renderAll();
+      showToast("Progressi aggiornati da un'altra scheda.");
     });
   }
 
   function showView(view) {
+    if (view !== "oral") stopAudioRecording(false);
+    if (view !== "study" && view !== "oral") stopSpeech();
     currentView = view;
     ["home", "study", "simulation", "oral", "materials", "progress", "settings"].forEach((name) => {
       $(`#view-${name}`).hidden = name !== view;
@@ -2091,7 +3634,7 @@ Nota: ${n.note}`).join("\n\n");
   }
 
   function stats() {
-    const st = Core.computeStats(state, data.questions, data.cases, todayKey());
+    const st = Core.computeStats(state, data.questions, data.cases, todayKey(), { profile: currentExamProfile() });
     return {
       total: st.total,
       seen: st.total - st.stateCounts.nuovo,
@@ -2115,6 +3658,7 @@ Nota: ${n.note}`).join("\n\n");
 
   function renderAll() {
     if (!data.questions.length) return;
+    refreshBadges();
     renderHome();
     renderDashboard();
     renderProgress();
@@ -2126,6 +3670,7 @@ Nota: ${n.note}`).join("\n\n");
     renderSettings();
     renderPwaStatus();
     updateStudyAvailability();
+    applyProgressBars();
   }
 
   function renderHome() {
@@ -2139,10 +3684,11 @@ Nota: ${n.note}`).join("\n\n");
       return `<div class="subject-row">
         <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br><span class="muted">${item.seen}/${item.total} incontrati · ${item.fragile} fragili/da verificare · padronanza stimata</span></span>
         <span aria-label="${percent} per cento">${percent}%</span>
-        <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:${percent}%"></div></div>
+        ${progressBarHtml(percent)}
       </div>`;
     }).join("");
     renderMissionHome();
+    renderOnboarding();
     const steps = [...(data.examProfile.nextSteps || [])];
     if (state.settings.customNextStep) steps.unshift({ title: "Promemoria personale", detail: state.settings.customNextStep, date: null });
     $("#next-steps").innerHTML = steps.map((step) => `
@@ -2152,6 +3698,34 @@ Nota: ${n.note}`).join("\n\n");
         <p>${escapeHtml(step.detail)}</p>
       </article>`).join("");
     $("#import-callout").hidden = state.migrations.length > 0;
+    renderLegacyDetection();
+    applyProgressBars();
+  }
+  function renderOnboarding() {
+    const box = $("#onboarding");
+    if (box) box.hidden = Boolean(state.settings.onboardingSeenAt);
+  }
+  function renderLegacyDetection() {
+    const box = $("#legacy-detect");
+    if (!box) return;
+    const storage = {};
+    try {
+      ["cagliari_gpg_quiz_v1", "cagliari_gpg_quiz_avanzato_v1", "cagliari_gpg_hub_links_v1"]
+        .forEach((key) => { storage[key] = localStorage.getItem(key); });
+    } catch (_) { /* storage non disponibile */ }
+    const detection = Core.detectLegacyStorage(storage, state);
+    detectedLegacyEntries = detection.entries.filter((entry) => entry.ok && entry.validAnswers > 0 && !entry.alreadyImported);
+    if (!detectedLegacyEntries.length || state.settings.legacyDetectDismissedAt) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const callout = $("#import-callout");
+    if (callout) callout.hidden = false;
+    const text = $("#legacy-detect-text");
+    if (text) {
+      text.innerHTML = `<strong>Progressi vecchi trovati su questo dispositivo:</strong> ${detectedLegacyEntries.map((entry) => `${escapeHtml(entry.label)} (${entry.validAnswers} risposte valide${entry.invalidAnswers ? `, ${entry.invalidAnswers} scartate` : ""})`).join(" · ")}. Puoi importarli con anteprima e conferma edizione: le vecchie chiavi non vengono cancellate.`;
+    }
   }
 
   function populateSubjects() {
@@ -2216,14 +3790,17 @@ Nota: ${n.note}`).join("\n\n");
     $("#quiz-area").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+
   function sourceList(question) {
     if (!question.sources || !question.sources.length) return "";
     return `<div class="source-list"><strong>Fonte:</strong> ${question.sources.map((source) => {
-      const label = escapeHtml(source.label);
-      return source.url ? `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
+      const label = escapeHtml(source.label || source.title || source.type || "Fonte");
+      const url = Core.safeUrl(source.url);
+      return url
+        ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+        : label;
     }).join(" · ")}${question.verifiedAt ? ` <span class="muted">(verificata ${escapeHtml(question.verifiedAt)})</span>` : ""}</div>`;
   }
-
   function sessionTitle() {
     if (quizSession.type === "mission") return "Missione quotidiana";
     if (quizSession.type === "diagnosis") return "Diagnosi breve";
@@ -2276,18 +3853,19 @@ Nota: ${n.note}`).join("\n\n");
         ${question.trap ? '<span class="pill warning">Trabocchetto</span>' : ""}
         <button class="text-button" type="button" id="bookmark-toggle" aria-pressed="${bookmarked}">${bookmarked ? "★ Segnalibro attivo" : "☆ Segnalibro"}</button>
       </div>
-      <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:${Math.round((quizSession.index / quizSession.items.length) * 100)}%"></div></div>
-      <h3 id="quiz-question-title" class="question-text" tabindex="-1">${escapeHtml(question.stem)}</h3>
+      ${progressBarHtml((quizSession.index / quizSession.items.length) * 100)}
+      <h3 id="quiz-question-title" class="question-text" tabindex="-1" ${question.subject === "inglese" ? 'lang="en"' : ""}>${escapeHtml(question.stem)}</h3>
+      ${question.subject === "inglese" && state.settings.ttsEnabled !== false ? '<div class="action-row"><button class="button" type="button" id="quiz-tts">▶ Ascolta la domanda in inglese</button></div>' : ""}
       <form id="quiz-answer-form">
         <fieldset class="options">
           <legend>Scegli una risposta</legend>
           ${quizSession.optionOrder.map((optionId) => {
-            const option = question.options.find((o) => o.id === optionId);
+            const option = question.options.find((o) => o.id === optionId) || { id: optionId, text: "" };
             let cls = "";
             if (feedback && optionId === question.correctOptionId) cls = "correct";
             if (feedback && optionId === feedback.selectedOptionId && !feedback.correct) cls = "wrong";
             return `<label class="option ${cls}">
-              <input type="radio" name="answer" value="${optionId}" ${feedback ? "disabled" : ""} ${feedback && feedback.selectedOptionId === optionId ? "checked" : ""}>
+              <input type="radio" name="answer" value="${escapeHtml(optionId)}" ${feedback ? "disabled" : ""} ${feedback && feedback.selectedOptionId === optionId ? "checked" : ""}>
               <span>${escapeHtml(option.text)}${feedback && optionId === question.correctOptionId ? " <strong>(corretta)</strong>" : ""}${feedback && optionId === feedback.selectedOptionId && !feedback.correct ? " <strong>(tua risposta)</strong>" : ""}</span>
             </label>`;
           }).join("")}
@@ -2296,7 +3874,7 @@ Nota: ${n.note}`).join("\n\n");
           <legend>Quanto eri sicuro?</legend>
           <div class="confidence-grid">
             ${[[1,"Ho indovinato"],[2,"Incerto"],[3,"Abbastanza sicuro"],[4,"Sicuro, so spiegarlo"]].map(([value,label]) => `
-              <label><input type="radio" name="confidence" value="${value}" ${feedback ? "disabled" : ""} ${feedback && feedback.confidence === value ? "checked" : value === 2 && !feedback ? "checked" : ""}>${label}</label>`).join("")}
+              <label><input type="radio" name="confidence" value="${value}" ${feedback ? "disabled" : ""} ${feedback && feedback.confidence === value ? "checked" : ""}>${label}</label>`).join("")}
           </div>
         </fieldset>
         ${feedback ? "" : '<button class="button primary" type="submit">Conferma risposta</button>'}
@@ -2321,6 +3899,9 @@ Nota: ${n.note}`).join("\n\n");
       renderQuizQuestion();
       updateStudyAvailability();
     });
+    applyProgressBars(area);
+    const quizTts = $("#quiz-tts", area);
+    if (quizTts) quizTts.addEventListener("click", () => speakText(question.stem, "en-GB"));
     const form = $("#quiz-answer-form");
     if (!feedback) form.addEventListener("submit", answerQuizQuestion);
     bindLessonLinks(area);
@@ -2345,6 +3926,10 @@ Nota: ${n.note}`).join("\n\n");
 
   function renderCaseItem(area, item) {
     const caseItem = item.caseItem;
+    if (quizSession.caseStartedIndex !== quizSession.index) {
+      quizSession.caseStartedIndex = quizSession.index;
+      quizSession.caseStartedAt = Date.now();
+    }
     const revealed = Boolean(quizSession.caseRevealed || quizSession.caseRated);
     area.innerHTML = `<section class="card quiz-card" aria-labelledby="case-title">
       <div class="meta-row">
@@ -2353,7 +3938,7 @@ Nota: ${n.note}`).join("\n\n");
         <span>${quizSession.index + 1} di ${quizSession.items.length}</span>
         <span class="pill">Mini-caso</span>
       </div>
-      <div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:${Math.round((quizSession.index / quizSession.items.length) * 100)}%"></div></div>
+      ${progressBarHtml((quizSession.index / quizSession.items.length) * 100)}
       <h3 id="case-title" class="question-text" tabindex="-1">${escapeHtml(caseItem.title)}</h3>
       <p>${escapeHtml(caseItem.scenario)}</p>
       <p class="muted">Prova a rispondere a voce o mentalmente, poi confronta con la soluzione ragionata.</p>
@@ -2385,7 +3970,12 @@ Nota: ${n.note}`).join("\n\n");
         state.concepts[conceptId] = concept;
       });
       quizSession.caseRated = rating;
-      awardAndCelebrate({ type: "case", sourceKey: caseItem.id, revealedBeforeAnswer: !quizSession.caseAttempted, reason: `Mini-caso: ${caseItem.title}` });
+      awardAndCelebrate({
+        type: "case", sourceKey: caseItem.id,
+        revealedBeforeAnswer: !quizSession.caseAttempted,
+        durationMs: quizSession.caseStartedAt ? Date.now() - quizSession.caseStartedAt : null,
+        reason: `Mini-caso: ${caseItem.title}`
+      });
       quizSession.answered += 1;
       if (rating === "Sicuro, so spiegarlo") quizSession.correct += 1;
       const stored = quizSession.type === "mission" ? state.activeMission : state.activeDiagnosis;
@@ -2395,6 +3985,7 @@ Nota: ${n.note}`).join("\n\n");
     }));
     const next = $("#quiz-next", area);
     if (next) next.addEventListener("click", advanceSession);
+    applyProgressBars(area);
   }
 
   function answerQuizQuestion(event) {
@@ -2403,9 +3994,13 @@ Nota: ${n.note}`).join("\n\n");
     const question = item.question;
     const formData = new FormData(event.currentTarget);
     const selected = formData.get("answer");
-    const confidence = Number(formData.get("confidence") || 2);
+    const confidence = Number(formData.get("confidence"));
     if (!selected) {
       showToast("Scegli una risposta prima di confermare.");
+      return;
+    }
+    if (![1, 2, 3, 4].includes(confidence)) {
+      showToast("Indica quanto eri sicuro: serve a programmare il ripasso senza dati inventati.");
       return;
     }
     const now = new Date();
@@ -2469,7 +4064,7 @@ Nota: ${n.note}`).join("\n\n");
     const profile = currentExamProfile();
     const validation = Core.validateExamProfile(profile, data.questions);
     $("#simulation-profile").innerHTML = `
-      <p><span class="pill ${profile.status === "ufficiale" ? "" : "warning"}">${escapeHtml(profile.label)} · ${profile.status === "ufficiale" ? "UFFICIALE" : "IPOTESI"}</span></p>
+      <p><span class="pill ${profile.status === "ufficiale" && !profile.officialDeclared ? "" : "warning"}">${escapeHtml(profile.label)} · ${profile.status === "ufficiale" ? (profile.officialDeclared ? "UFFICIALE DICHIARATO DALL'UTENTE — verifica fonte e data" : "UFFICIALE") : "IPOTESI"}</span></p>
       <p><strong>${profile.questionCount} domande · ${profile.durationMinutes} minuti · soglia ${profile.passingScore}/${validation.maxScore}</strong></p>
       <p>Punti: corretta <strong>${profile.pointsCorrect}</strong> · errata <strong>${profile.pointsWrong}</strong>${profile.pointsWrong < 0 ? " (penalità attiva)" : ""} · vuota <strong>${profile.pointsBlank}</strong>.</p>
       <p class="muted">${escapeHtml(profile.source || "Nessuna fonte indicata")}${profile.sourceDate ? ` · fonte del ${fmtDateKey(profile.sourceDate)}` : ""}. Distribuzione: ${escapeHtml(distributionLabel(profile))}. Nessun concetto viene ripetuto.</p>
@@ -2521,6 +4116,8 @@ Nota: ${n.note}`).join("\n\n");
         startedAt: new Date(now).toISOString(),
         deadlineAt: new Date(now + profile.durationMinutes * 60000).toISOString(),
         enteredAt: now,
+        warned5Min: false,
+        warned1Min: false,
         submittedAt: null,
         result: null
       };
@@ -2575,9 +4172,9 @@ Nota: ${n.note}`).join("\n\n");
       <h3 id="sim-question-title" class="question-text" tabindex="-1">${escapeHtml(question.stem)}</h3>
       <fieldset class="options">
         <legend>Scegli una risposta</legend>
-        ${sim.optionOrders[question.id].map((optionId) => {
-          const option = question.options.find((o) => o.id === optionId);
-          return `<label class="option"><input type="radio" name="sim-answer" value="${optionId}" ${sim.answers[question.id] === optionId ? "checked" : ""}><span>${escapeHtml(option.text)}</span></label>`;
+        ${(sim.optionOrders[question.id] || question.options.map((o) => o.id)).map((optionId) => {
+          const option = question.options.find((o) => o.id === optionId) || { id: optionId, text: "" };
+          return `<label class="option"><input type="radio" name="sim-answer" value="${escapeHtml(optionId)}" ${sim.answers[question.id] === optionId ? "checked" : ""}><span>${escapeHtml(option.text)}</span></label>`;
         }).join("")}
       </fieldset>
       <div class="action-row">
@@ -2624,10 +4221,22 @@ Nota: ${n.note}`).join("\n\n");
         clearInterval(simulationTimer);
         return;
       }
-      const left = Date.parse(state.activeSimulation.deadlineAt) - Date.now();
+      const simNow = state.activeSimulation;
+      const left = Date.parse(simNow.deadlineAt) - Date.now();
       timer.textContent = formatTime(left);
-      if (left <= 0) submitSimulation(true);
-      else if (Math.floor(left / 1000) % 15 === 0) saveState(false);
+      if (left <= 0) { submitSimulation(true); return; }
+      if (left <= 60000 && !simNow.warned1Min) {
+        simNow.warned1Min = true;
+        timer.dataset.warning = "1min";
+        showToast("Simulazione: manca 1 minuto alla consegna automatica.");
+        saveState(false);
+      } else if (left <= 5 * 60000 && !simNow.warned5Min) {
+        simNow.warned5Min = true;
+        timer.dataset.warning = "5min";
+        showToast("Simulazione: mancano 5 minuti. Controlla le domande contrassegnate.");
+        saveState(false);
+      }
+      if (Math.floor(left / 1000) % 15 === 0) saveState(false);
     }, 1000);
   }
 
@@ -2690,7 +4299,13 @@ Nota: ${n.note}`).join("\n\n");
       state.concepts[question.conceptId] = Core.updateConceptAfterAttempt(state.concepts[question.conceptId], attempt);
     });
     saveState();
-    const xp = awardAndCelebrate({ type: "simulation", sourceKey: sim.id, scorePercent: sim.result.percentOfMax, passed: sim.result.passed, reason: `Simulazione ${sim.profile.label}: ${sim.result.score}/${sim.result.maxScore}` });
+    const xp = awardAndCelebrate({
+      type: "simulation", sourceKey: sim.id,
+      scorePercent: sim.result.percentOfMax, passed: sim.result.passed,
+      durationMs: Object.values(sim.durationsMs || {}).reduce((sum, value) => sum + (Number(value) || 0), 0),
+      questionCount: sim.questionIds.length,
+      reason: `Simulazione ${sim.profile.label}: ${sim.result.score}/${sim.result.maxScore}`
+    });
     renderSimulationIntro();
     renderSimulationReport(sim);
     renderHome();
@@ -2710,7 +4325,7 @@ Nota: ${n.note}`).join("\n\n");
       <h3 id="sim-report-title" tabindex="-1">${result.score}/${result.maxScore} · ${result.passed ? "sopra la soglia" : "sotto la soglia"} (${result.passingScore})</h3>
       <p>${result.correct} corrette · ${result.wrong} errate · ${result.blank} senza risposta · tempo sulle domande ${formatTime(totalDuration)}.</p>
       <p>Punti applicati: corretta ${result.pointsCorrect}, errata ${result.pointsWrong}, vuota ${result.pointsBlank}${result.penaltyTotal ? ` · totale penalità/vuote ${result.penaltyTotal}` : ""}.</p>
-      <p class="muted">Profilo usato (snapshot): ${escapeHtml(sim.profile.label)} (${escapeHtml(sim.profile.status)})${sim.profile.source ? ` · fonte: ${escapeHtml(sim.profile.source)}` : ""}${sim.profile.sourceDate ? ` del ${fmtDateKey(sim.profile.sourceDate)}` : ""}. Il risultato è un allenamento, non una previsione ufficiale.</p>
+      <p class="muted">Profilo usato (snapshot): ${escapeHtml(sim.profile.label)} (${escapeHtml(sim.profile.status)}${sim.profile.officialDeclared ? " dichiarato dall'utente, non verificato dall'app" : ""})${sim.profile.source ? ` · fonte: ${escapeHtml(sim.profile.source)}` : ""}${sim.profile.sourceDate ? ` del ${fmtDateKey(sim.profile.sourceDate)}` : ""}. Il risultato è un allenamento, non una previsione ufficiale.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Materia</th><th>Corrette</th><th>Errate</th><th>Vuote</th><th>Totale</th><th>Punti</th></tr></thead>
         <tbody>${result.bySubject.map((row) => `<tr><td>${escapeHtml(SUBJECT_LABELS[row.subject] || row.subject)}</td><td>${row.correct}</td><td>${row.wrong}</td><td>${row.blank}</td><td>${row.total}</td><td>${row.score}/${row.maxScore}</td></tr>`).join("")}</tbody>
@@ -2718,7 +4333,7 @@ Nota: ${n.note}`).join("\n\n");
       <h4>Concetti da ripassare (${errors.length})</h4>
       ${errors.length ? errors.map((question) => `<details class="history-item">
         <summary><strong>${escapeHtml(SUBJECT_LABELS[question.subject] || question.subjectLabel)}:</strong> ${escapeHtml(question.stem)}</summary>
-        <p><strong>Risposta corretta:</strong> ${escapeHtml(question.options.find((o) => o.id === question.correctOptionId).text)}</p>
+        <p><strong>Risposta corretta:</strong> ${escapeHtml((question.options.find((o) => o.id === question.correctOptionId) || {}).text || "")}</p>
         <p>${escapeHtml(question.explanation)}</p>
         ${sourceList(question)}
         ${lessonLinkHtml(question)}
@@ -2793,8 +4408,8 @@ Nota: ${n.note}`).join("\n\n");
       <h3>${escapeHtml(item.title)}</h3>
       ${item.subject ? `<p><span class="pill">${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</span></p>` : ""}
       ${item.description ? `<p>${escapeHtml(item.description)}</p>` : '<p class="muted">PDF di ripasso rapido, incluso nella cache offline PWA dopo la prima apertura online.</p>'}
-      ${item.file ? `<a class="button" href="${escapeHtml(item.file)}" target="_blank" rel="noopener">Apri dispensa PDF</a>` : ""}
-      ${item.sections.length ? `<h4>Sezioni</h4><ul>${item.sections.map((section) => `<li>${item.file ? `<a href="${escapeHtml(item.file + (section.page ? "#page=" + section.page : ""))}" target="_blank" rel="noopener">${escapeHtml(section.title)}</a>` : escapeHtml(section.title)}${section.page ? ` <span class="muted">pag. ${section.page}</span>` : ""}${section.summary ? `<br><span class="muted">${escapeHtml(section.summary)}</span>` : ""}${section.conceptIds.length || section.questionIds.length || section.caseIds.length ? `<br><span class="muted">Collegata a ${section.conceptIds.length} concetti, ${section.questionIds.length} domande, ${section.caseIds.length} casi</span>` : ""}</li>`).join("")}</ul>` : ""}
+      ${Core.safeUrl(item.file) ? `<a class="button" href="${escapeHtml(Core.safeUrl(item.file))}" target="_blank" rel="noopener noreferrer">Apri dispensa PDF</a>` : ""}
+      ${item.sections.length ? `<h4>Sezioni</h4><ul>${item.sections.map((section) => `<li>${Core.safeUrl(item.file) ? `<a href="${escapeHtml(Core.safeUrl(item.file) + (section.page ? "#page=" + section.page : ""))}" target="_blank" rel="noopener noreferrer">${escapeHtml(section.title)}</a>` : escapeHtml(section.title)}${section.page ? ` <span class="muted">pag. ${section.page}</span>` : ""}${section.summary ? `<br><span class="muted">${escapeHtml(section.summary)}</span>` : ""}${section.conceptIds.length || section.questionIds.length || section.caseIds.length ? `<br><span class="muted">Collegata a ${section.conceptIds.length} concetti, ${section.questionIds.length} domande, ${section.caseIds.length} casi</span>` : ""}</li>`).join("")}</ul>` : ""}
     </article>`).join("") : '<div class="card">Nessuna dispensa corrisponde alla ricerca.</div>';
   }
 
@@ -2804,10 +4419,10 @@ Nota: ${n.note}`).join("\n\n");
     renderMasteryDetail();
     const undo = readUndoSnapshot();
     const canUndo = undo && undo.afterHash && undo.afterHash === stateHash(state);
-    $("#migration-status").innerHTML = state.migrations.length
-      ? `<p><strong>Migrazioni registrate:</strong> ${state.migrations.length}. I payload legacy originali sono conservati nel backup nuovo formato.</p>
+    $("#migration-status").innerHTML = `${pendingStorageNotice ? `<div class="preview-box warning" role="alert"><strong>Recupero dati:</strong> ${escapeHtml(pendingStorageNotice)}</div>` : ""}${state.migrations.length
+      ? `<p><strong>Migrazioni registrate:</strong> ${state.migrations.length}. I payload legacy validi sono conservati in forma minimizzata nel backup nuovo formato.</p>
          ${canUndo ? '<button class="button" type="button" id="undo-import">Annulla ultima importazione</button>' : ""}`
-      : '<p class="muted">Nessuna migrazione legacy registrata.</p>';
+      : '<p class="muted">Nessuna migrazione legacy registrata.</p>'}`;
     const undoButton = $("#undo-import");
     if (undoButton) undoButton.addEventListener("click", undoLastImport);
 
@@ -2816,15 +4431,15 @@ Nota: ${n.note}`).join("\n\n");
     const recentMissions = [...(state.missions || [])].slice(-5).reverse();
     const recentDiagnostics = [...(state.diagnostics || [])].slice(-3).reverse();
     $("#history-list").innerHTML = `
-      ${recentMissions.length ? `<h4>Missioni</h4>${recentMissions.map((m) => `<div class="history-item"><strong>${fmtDateKey(m.dateKey)}</strong> · ${escapeHtml(m.status === "completed" ? "completata" : "interrotta")} · ${m.minutes || ""} min${m.correct !== undefined ? ` · ${m.correct}/${m.answered} corrette` : ""}</div>`).join("")}` : ""}
-      ${recentDiagnostics.length ? `<h4>Diagnosi</h4>${recentDiagnostics.map((d) => `<div class="history-item">${escapeHtml(new Date(d.completedAt).toLocaleString("it-IT"))} · ${d.skipped ? "saltata/interrotta" : `${d.summary.correct}/${d.summary.total} corrette`} <span class="muted">(orientativa)</span></div>`).join("")}` : ""}
-      ${recentSimulations.length ? `<h4>Simulazioni</h4>${recentSimulations.map((sim) => `<div class="history-item"><strong>${sim.result.score}/${sim.result.maxScore ?? sim.questionIds.length}</strong> · ${escapeHtml(new Date(sim.submittedAt).toLocaleString("it-IT"))} · profilo ${escapeHtml(sim.profile ? `${sim.profile.label} (${sim.profile.status})` : sim.profileStatus)}</div>`).join("")}` : ""}
-      ${(state.oralSimulations || []).length ? `<h4>Simulazioni orali complete</h4>${[...state.oralSimulations].slice(-3).reverse().map((sim) => `<div class="history-item"><strong>${sim.result.mainReferenceScore30}/30</strong> materie+caso · inglese +${sim.result.increments.inglese}/1,5 · informatica +${sim.result.increments.informatica}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}</div>`).join("")}` : ""}
-      ${(state.oralSessions || []).length ? `<h4>Urna orale</h4>${[...state.oralSessions].slice(-5).reverse().map((o) => `<div class="history-item"><strong>${Math.round(o.result.percent * 100)}%</strong> · ${escapeHtml(o.prompt.title || o.kind)} · ripasso ${fmtDateKey(o.nextReviewDate)}</div>`).join("")}` : ""}
-      ${(state.branchingCaseRuns || []).length ? `<h4>Casi a bivi</h4>${[...state.branchingCaseRuns].slice(-5).reverse().map((r) => `<div class="history-item"><strong>${Math.round(r.result.percent * 100)}%</strong> · ${escapeHtml(r.title)} · critici ${r.result.criticalCount}</div>`).join("")}` : ""}
+      ${recentMissions.length ? `<h4>Missioni</h4>${recentMissions.map((m) => `<div class="history-item"><strong>${fmtDateKey(m.dateKey)}</strong> · ${escapeHtml(m.status === "completed" ? "completata" : "interrotta")} · ${escapeHtml(m.minutes || "")} min${m.correct !== undefined ? ` · ${escapeHtml(m.correct)}/${escapeHtml(m.answered)} corrette` : ""}</div>`).join("")}` : ""}
+      ${recentDiagnostics.length ? `<h4>Diagnosi</h4>${recentDiagnostics.map((d) => `<div class="history-item">${escapeHtml(new Date(d.completedAt).toLocaleString("it-IT"))} · ${d.skipped ? "saltata/interrotta" : `${escapeHtml(d.summary.correct)}/${escapeHtml(d.summary.total)} corrette`} <span class="muted">(orientativa)</span></div>`).join("")}` : ""}
+      ${recentSimulations.length ? `<h4>Simulazioni</h4>${recentSimulations.map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result ? sim.result.score : "—")}/${escapeHtml(sim.result && sim.result.maxScore != null ? sim.result.maxScore : sim.questionIds.length)}</strong> · ${escapeHtml(new Date(sim.submittedAt).toLocaleString("it-IT"))} · profilo ${escapeHtml(sim.profile ? `${sim.profile.label} (${sim.profile.status}${sim.profile.officialDeclared ? " dichiarato" : ""})` : sim.profileStatus)}</div>`).join("")}` : ""}
+      ${(state.oralSimulations || []).length ? `<h4>Simulazioni orali complete</h4>${[...state.oralSimulations].slice(-3).reverse().map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result.mainReferenceScore30)}/30</strong> materie+caso · inglese +${escapeHtml(sim.result.increments.inglese)}/1,5 · informatica +${escapeHtml(sim.result.increments.informatica)}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}</div>`).join("")}` : ""}
+      ${(state.oralSessions || []).length ? `<h4>Urna orale</h4>${[...state.oralSessions].slice(-5).reverse().map((o) => `<div class="history-item"><strong>${Math.round((o.result.percent || 0) * 100)}%</strong> · ${escapeHtml(o.prompt.title || o.kind)} · ripasso ${fmtDateKey(o.nextReviewDate)}</div>`).join("")}` : ""}
+      ${(state.branchingCaseRuns || []).length ? `<h4>Casi a bivi</h4>${[...state.branchingCaseRuns].slice(-5).reverse().map((r) => `<div class="history-item"><strong>${Math.round(((r.result && r.result.percent) || 0) * 100)}%</strong> · ${escapeHtml(r.title)} · critici ${escapeHtml(r.result ? r.result.criticalCount : 0)}</div>`).join("")}` : ""}
       ${recentAttempts.length ? `<h4>Ultimi tentativi</h4>${recentAttempts.map((attempt) => {
         const q = data.questions.find((item) => item.id === attempt.questionId);
-        return `<div class="history-item">${attempt.correct ? "✓" : "✕"} <strong>${escapeHtml(q ? SUBJECT_LABELS[q.subject] : "Domanda")}</strong> · ${escapeHtml(q ? q.stem : attempt.questionId)}<br><span class="muted">${escapeHtml(new Date(attempt.answeredAt).toLocaleString("it-IT"))} · sicurezza ${attempt.confidence}/4 · ${Math.round((attempt.durationMs || 0) / 1000)} s · ${escapeHtml(attempt.mode || "studio")}</span></div>`;
+        return `<div class="history-item">${attempt.correct ? "✓" : "✕"} <strong>${escapeHtml(q ? SUBJECT_LABELS[q.subject] : "Domanda")}</strong> · ${escapeHtml(q ? q.stem : attempt.questionId)}<br><span class="muted">${escapeHtml(new Date(attempt.answeredAt).toLocaleString("it-IT"))} · sicurezza ${escapeHtml(attempt.confidence)}/4 · ${Math.round((attempt.durationMs || 0) / 1000)} s · ${escapeHtml(attempt.mode || "studio")}</span></div>`;
       }).join("")}` : '<p class="muted">Nessun tentativo registrato.</p>'}`;
   }
 
@@ -2835,6 +4450,10 @@ Nota: ${n.note}`).join("\n\n");
     return "";
   }
 
+  function stateLossesHtml() {
+    const s = Core.summarizeState(state);
+    return `<p><strong>Con la sostituzione perderesti:</strong> ${s.concepts} concetti con progressi, ${s.attempts} tentativi, ${s.simulations} simulazioni, ${s.missions} missioni, ${s.diagnostics} diagnosi, ${s.oralSessions + s.oralSimulations} attività orali, ${s.branchingCaseRuns} casi a bivi, ${s.caseReviews} revisioni casi, ${s.bookmarks} segnalibri, ${s.errorNotes} note, ${s.xp} XP, ${s.badges} badge e ${s.challenges} sfide. Profilo, impostazioni e profili esame personalizzati restano.</p>`;
+  }
   async function handleLegacyFiles(event) {
     const files = [...event.target.files].slice(0, 2);
     pendingLegacy = [];
@@ -2846,7 +4465,7 @@ Nota: ${n.note}`).join("\n\n");
       let payload = null;
       let parseError = null;
       try {
-        if (file.size > 2 * 1024 * 1024) throw new Error("File superiore a 2 MB.");
+        if (file.size > Core.LIMITS.legacyFileBytes) throw new Error("File superiore a 2 MB.");
         payload = JSON.parse(await file.text());
       } catch (error) {
         parseError = error.message;
@@ -2933,27 +4552,30 @@ Nota: ${n.note}`).join("\n\n");
         <li>${t.correctConcepts} concetti con sole risposte corrette.</li>
         <li>${t.wrongConcepts} concetti con sole risposte errate.</li>
         <li>${t.unstableConcepts} concetti instabili, con risposte corrette ed errate sulle copie: saranno marcati da ripassare.</li>
-        ${t.duplicateFiles ? `<li><strong>${t.duplicateFiles} file già importato:</strong> l’operazione sarà bloccata per evitare duplicazioni.</li>` : ""}
+        ${t.duplicateFiles ? `<li><strong>${t.duplicateFiles} file già importato:</strong> verrà saltato senza duplicazioni${t.newFiles ? ", l'altro file nuovo verrà importato normalmente" : " e non resta nulla da importare"}.</li>` : ""}
+        ${t.samePayloadDifferentEdition ? "<li><strong>Attenzione:</strong> i due file hanno contenuto identico ma edizioni diverse: verifica di non aver selezionato lo stesso file due volte.</li>" : ""}
+        ${t.extraFieldsIgnored ? `<li>${t.extraFieldsIgnored} campi extra nei file verranno ignorati: vengono conservate solo le risposte valide.</li>` : ""}
       </ul>
       ${analysis.files.map((file) => `<p><strong>${escapeHtml(file.fileName)}</strong> · ${file.edition === "base" ? "Base" : "Avanzata"} · ${file.validCount} valide · ${file.conceptCount} concetti${file.invalidEntries.length ? ` · scartate: ${file.invalidEntries.map((e) => `${escapeHtml(e.legacyId)} (${escapeHtml(e.reason)})`).join(", ")}` : ""}</p>`).join("")}
       <label class="radio-card"><input type="radio" name="legacy-mode" value="merge" checked><span><strong>Unisci ai progressi attuali</strong><br><span class="muted">Scelta consigliata. Tentativi e simulazioni esistenti restano.</span></span></label>
       <label class="radio-card"><input type="radio" name="legacy-mode" value="replace"><span><strong>Sostituisci i progressi attuali</strong><br><span class="muted">Richiede backup preventivo e conferma esplicita.</span></span></label>
       <div id="legacy-replace-safeguards" hidden>
+        ${stateLossesHtml()}
         <p class="muted">Scarica prima il backup completo attuale. Potrai comunque annullare subito dopo l’importazione se non avrai svolto nuove attività.</p>
         <button class="button" type="button" id="legacy-download-before-replace">Scarica backup preventivo</button>
         <label class="check-line"><input type="checkbox" id="legacy-replace-confirm"><span>Confermo la sostituzione dei progressi attuali.</span></label>
       </div>
       <div class="action-row">
-        <button class="button primary" type="button" id="legacy-apply" ${t.duplicateFiles ? "disabled" : ""}>Applica importazione</button>
+        <button class="button primary" type="button" id="legacy-apply" ${t.newFiles ? "" : "disabled"}>Applica importazione</button>
         <button class="button" type="button" id="legacy-cancel-preview">Annulla</button>
       </div>
     </div>`;
     $$('input[name="legacy-mode"]', area).forEach((radio) => radio.addEventListener("change", updateLegacyApplyState));
     $("#legacy-download-before-replace").addEventListener("click", async () => {
-      await downloadBackup();
-      replaceBackupDownloaded = true;
+      const envelope = await downloadBackup();
+      replaceBackupDownloaded = Boolean(envelope);
       updateLegacyApplyState();
-      showToast("Backup preventivo scaricato.");
+      if (envelope) showToast("Backup preventivo generato: verifica il download prima di sostituire.");
     });
     $("#legacy-replace-confirm").addEventListener("change", updateLegacyApplyState);
     $("#legacy-cancel-preview").addEventListener("click", () => {
@@ -2971,8 +4593,10 @@ Nota: ${n.note}`).join("\n\n");
     if (!safeguards || !apply) return;
     safeguards.hidden = mode !== "replace";
     const confirmed = $("#legacy-replace-confirm")?.checked;
-    apply.disabled = Boolean(pendingLegacyAnalysis?.totals.duplicateFiles) || (mode === "replace" && !(replaceBackupDownloaded && confirmed));
+    apply.disabled = !pendingLegacyAnalysis || !pendingLegacyAnalysis.totals.newFiles
+      || (mode === "replace" && !(replaceBackupDownloaded && confirmed));
   }
+
 
   function saveUndoSnapshot() {
     try {
@@ -2980,30 +4604,41 @@ Nota: ${n.note}`).join("\n\n");
         state: Core.clone(state),
         attemptCount: state.attempts.length,
         simulationCount: state.simulations.length,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        afterHash: null
       }));
+      return true;
     } catch (error) {
       console.warn("Snapshot annullamento non salvato", error);
+      return false;
     }
   }
-
   function stateHash(value) {
     const copy = Core.clone(value);
     delete copy.updatedAt;
     return Core.fnv1a(Core.canonicalStringify(copy));
   }
 
+
   function markUndoAfterHash() {
     const undo = readUndoSnapshot();
-    if (!undo) return;
+    if (!undo) return false;
     undo.afterHash = stateHash(state);
-    try { localStorage.setItem(UNDO_KEY, JSON.stringify(undo)); } catch (_) { /* ignore */ }
+    try {
+      localStorage.setItem(UNDO_KEY, JSON.stringify(undo));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function readUndoSnapshot() {
     try {
       const raw = localStorage.getItem(UNDO_KEY) || localStorage.getItem(P1_UNDO_KEY) || localStorage.getItem(P0_UNDO_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const undo = JSON.parse(raw);
+      if (!undo || typeof undo !== "object" || !Core.validateStateShape(undo.state).ok) return null;
+      return undo;
     } catch {
       return null;
     }
@@ -3017,55 +4652,67 @@ Nota: ${n.note}`).join("\n\n");
       return;
     }
     if (!confirm("Annullare l’ultima importazione e ripristinare lo stato precedente?")) return;
-    state = Core.migrateState(undo.state);
-    localStorage.removeItem(UNDO_KEY); // solo snapshot P2; chiavi P0/P1 mai cancellate
-    saveState();
+    if (!commitState(Core.migrateState(undo.state))) return;
+    try { localStorage.removeItem(UNDO_KEY); } catch (_) { /* chiavi P0/P1 mai cancellate qui */ }
+    clearTransientSessions();
+    pendingLegacyAnalysis = null;
+    pendingBackup = null;
     renderAll();
-    showToast("Importazione annullata.");
+    showToast("Importazione annullata e stato precedente ripristinato.");
   }
 
   function applyLegacyPreview() {
     if (!pendingLegacyAnalysis) return;
     const mode = document.querySelector('input[name="legacy-mode"]:checked')?.value || "merge";
-    saveUndoSnapshot();
     const result = Core.applyLegacyImport(state, pendingLegacyAnalysis, mode);
     if (!result.applied) {
       showToast("File già importato: nessun dato duplicato.");
       return;
     }
-    state = result.state;
-    if (!saveState()) return;
-    markUndoAfterHash();
+    if (!saveUndoSnapshot()) {
+      if (mode === "replace") {
+        showToast("Snapshot di annullamento non salvato (spazio insufficiente?): sostituzione annullata per sicurezza. Libera spazio o usa Unisci.");
+        return;
+      }
+      if (!confirm("Snapshot di annullamento non salvato (spazio insufficiente?): procedere con l'unione senza possibilità di annullamento immediato?")) return;
+    }
+    if (!commitState(result.state)) return;
+    const undoReady = markUndoAfterHash();
     const totals = pendingLegacyAnalysis.totals;
     pendingLegacyAnalysis = null;
+    pendingLegacy = [];
+    const legacyInput = $("#legacy-files");
+    if (legacyInput) legacyInput.value = "";
+    renderLegacyFileList();
     $("#legacy-preview").innerHTML = `<div class="preview-box"><h4>Progressi recuperati</h4>
-      <p>${totals.concepts} concetti distinti importati in modalità ${mode === "merge" ? "unione" : "sostituzione"}. Le copie ripetute non sono state conteggiate come nuovi concetti.</p>
-      <button class="button" type="button" id="legacy-undo-now">Annulla importazione</button></div>`;
-    $("#legacy-undo-now").addEventListener("click", undoLastImport);
+      <p>${totals.concepts} concetti distinti importati in modalità ${mode === "merge" ? "unione" : "sostituzione"}${result.skippedDuplicates ? `; ${result.skippedDuplicates} file duplicato saltato` : ""}. Le copie ripetute non sono state conteggiate come nuovi concetti.</p>
+      ${undoReady ? '<button class="button" type="button" id="legacy-undo-now">Annulla importazione</button>' : '<p class="muted">Annullamento immediato non disponibile: conserva il backup preventivo.</p>'}</div>`;
+    const undoButton = $("#legacy-undo-now");
+    if (undoButton) undoButton.addEventListener("click", undoLastImport);
     renderAll();
-    showToast("Importazione legacy completata.");
+    showToast("Importazione legacy completata e salvata.");
   }
 
-  async function sha256(text) {
-    if (crypto?.subtle) {
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-      return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    }
-    return `fnv1a-${Core.fnv1a(text)}`;
+  async function sha256Hex(text) {
+    if (!crypto?.subtle) return null;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   }
-
   async function makeBackupEnvelope(payload = state) {
-    const cleanPayload = Core.clone(payload);
+    // Payload sempre normalizzato: il backup non contiene mai stato malformato.
+    const cleanPayload = Core.migrateState(payload);
+    const canonical = Core.canonicalStringify(cleanPayload);
+    const hex = await sha256Hex(canonical);
     return {
       format: "cagliari-gpg-backup",
       schemaVersion: Core.SCHEMA_VERSION,
       appVersion: Core.APP_VERSION,
       exportedAt: new Date().toISOString(),
       payload: cleanPayload,
-      checksum: await sha256(Core.canonicalStringify(cleanPayload))
+      checksum: hex || `fnv1a-${Core.fnv1a(canonical)}`,
+      checksumAlgorithm: hex ? "SHA-256" : "FNV-1a (fallback non crittografico: contesto senza WebCrypto)"
     };
   }
-
   function downloadJson(fileName, value) {
     const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -3078,10 +4725,16 @@ Nota: ${n.note}`).join("\n\n");
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function downloadBackup() {
+
+  async function downloadBackup(options = {}) {
+    if (options.warn && !confirm("Il backup contiene in chiaro nome, note, cronologia, sfide e progressi (le registrazioni audio sono escluse). Custodiscilo in un luogo sicuro e non condividerlo con terzi. Scaricare il backup?")) {
+      return null;
+    }
     const envelope = await makeBackupEnvelope();
-    const date = new Date().toISOString().slice(0, 10);
-    downloadJson(`cagliari-gpg-backup-${date}.json`, envelope);
+    downloadJson(`cagliari-gpg-backup-${todayKey()}.json`, envelope);
+    if (JSON.stringify(envelope).length > Core.LIMITS.backupFileBytes) {
+      showToast("Attenzione: backup molto grande, potrebbe non essere reimportabile su questo dispositivo.");
+    }
     return envelope;
   }
 
@@ -3092,21 +4745,46 @@ Nota: ${n.note}`).join("\n\n");
     const area = $("#backup-preview");
     if (!file) { area.innerHTML = ""; return; }
     try {
-      if (file.size > 5 * 1024 * 1024) throw new Error("Backup superiore a 5 MB.");
+      if (file.size > Core.LIMITS.backupFileBytes) throw new Error("Backup superiore a 10 MB.");
       const envelope = JSON.parse(await file.text());
-      if (envelope.format !== "cagliari-gpg-backup") throw new Error("Formato backup non riconosciuto.");
-      if (!Core.SUPPORTED_SCHEMA_VERSIONS.includes(envelope.schemaVersion)) throw new Error(`Versione backup non supportata: ${envelope.schemaVersion}`);
+      if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)
+          || envelope.format !== "cagliari-gpg-backup") {
+        throw new Error("Formato backup non riconosciuto.");
+      }
+      if (!Core.SUPPORTED_SCHEMA_VERSIONS.includes(envelope.schemaVersion)) {
+        throw new Error(`Versione backup non supportata: ${String(envelope.schemaVersion).slice(0, 20)}`);
+      }
       const validation = Core.validateStateShape(envelope.payload);
       if (!validation.ok) throw new Error(validation.errors.join(" "));
-      const checksum = await sha256(Core.canonicalStringify(envelope.payload));
-      if (checksum !== envelope.checksum) throw new Error("Checksum non corrispondente: file modificato o danneggiato.");
+      const canonical = Core.canonicalStringify(envelope.payload);
+      const algorithm = envelope.checksumAlgorithm
+        || (String(envelope.checksum || "").startsWith("fnv1a-") ? "FNV-1a" : "SHA-256");
+      let checksumOk = false;
+      if (algorithm === "SHA-256") {
+        const hex = await sha256Hex(canonical);
+        if (!hex) {
+          throw new Error("Verifica SHA-256 non disponibile in questo contesto (serve HTTPS o localhost): backup non importato per sicurezza.");
+        }
+        checksumOk = hex === envelope.checksum;
+      } else if (String(algorithm).startsWith("FNV")) {
+        checksumOk = `fnv1a-${Core.fnv1a(canonical)}` === envelope.checksum;
+      } else {
+        throw new Error(`Algoritmo checksum non riconosciuto: ${String(algorithm).slice(0, 40)}`);
+      }
+      if (!checksumOk) throw new Error("Checksum non corrispondente: file modificato o danneggiato.");
       pendingBackup = { ...envelope, payload: Core.migrateState(envelope.payload) };
       const payload = pendingBackup.payload;
+      const preview = Core.previewBackupMerge(state, payload);
+      const added = preview.added;
       area.innerHTML = `<div class="preview-box"><h4>Anteprima backup</h4>
-        <p>Esportato il ${escapeHtml(new Date(envelope.exportedAt).toLocaleString("it-IT"))} · schema v${envelope.schemaVersion}${envelope.schemaVersion < 4 ? ` (P${envelope.schemaVersion - 2}: verrà migrato a P2 v4 senza perdita, XP di partenza prudente una tantum)` : ""} · ${Object.keys(payload.concepts || {}).length} concetti · ${payload.attempts.length} tentativi · ${payload.simulations.length} simulazioni · ${payload.missions.length} missioni · ${(payload.oralSessions || []).length} orali · ${(payload.branchingCaseRuns || []).length} casi a bivi · ${payload.gamification ? payload.gamification.xp : 0} XP · ${payload.migrations.length} migrazioni.</p>
-        <label class="radio-card"><input type="radio" name="backup-mode" value="merge" checked><span><strong>Unisci</strong><br><span class="muted">Tentativi e simulazioni vengono deduplicati per ID.</span></span></label>
+        <p>Esportato il ${escapeHtml(new Date(envelope.exportedAt).toLocaleString("it-IT"))} · schema v${escapeHtml(envelope.schemaVersion)}${envelope.schemaVersion < 4 ? ` (P${envelope.schemaVersion - 2}: verrà migrato a P2 v4 senza perdita, XP di partenza prudente una tantum)` : ""} · checksum ${escapeHtml(algorithm)} verificato (integrità, non autenticità dell'origine).</p>
+        <p>Contiene: ${preview.incoming.concepts} concetti · ${preview.incoming.attempts} tentativi · ${preview.incoming.simulations} simulazioni · ${preview.incoming.missions} missioni · ${preview.incoming.oralSessions} orali · ${preview.incoming.branchingCaseRuns} casi a bivi · ${preview.incoming.xp} XP · ${preview.incoming.migrations} migrazioni.</p>
+        ${validation.warnings.length ? `<p role="alert"><strong>Normalizzazione:</strong> ${validation.warnings.map(escapeHtml).join(" ")}</p>` : ""}
+        <label class="radio-card"><input type="radio" name="backup-mode" value="merge" checked><span><strong>Unisci</strong><br><span class="muted">Nuovi elementi: ${added.attempts} tentativi, ${added.simulations} simulazioni, ${added.missions} missioni, ${added.oralSessions} orali, ${added.branchingCaseRuns} casi a bivi, ${preview.conceptsNew} concetti nuovi e ${preview.conceptsUpdated} già presenti da aggiornare. XP dopo l'unione: ${preview.xpAfter} (ora ${preview.xpBefore}; tetti anti-abuso applicati anche agli XP importati).</span></span></label>
         <label class="radio-card"><input type="radio" name="backup-mode" value="replace"><span><strong>Sostituisci tutto</strong><br><span class="muted">Richiede backup preventivo e conferma.</span></span></label>
+        ${preview.activeIgnored.length ? `<p class="muted">Attività attive nel backup non adottate in unione (${preview.activeIgnored.map(escapeHtml).join(", ")}): sono stato di sessione, i progressi registrati vengono comunque uniti.</p>` : ""}
         <div id="backup-replace-safeguards" hidden>
+          ${stateLossesHtml()}
           <button class="button" type="button" id="backup-download-before-replace">Scarica backup preventivo</button>
           <label class="check-line"><input type="checkbox" id="backup-replace-confirm"><span>Confermo la sostituzione completa.</span></label>
         </div>
@@ -3114,14 +4792,15 @@ Nota: ${n.note}`).join("\n\n");
         <button class="button" type="button" id="backup-cancel">Annulla</button></div></div>`;
       $$('input[name="backup-mode"]', area).forEach((radio) => radio.addEventListener("change", updateBackupApplyState));
       $("#backup-download-before-replace").addEventListener("click", async () => {
-        await downloadBackup();
-        backupReplaceDownloaded = true;
+        const downloaded = await downloadBackup();
+        backupReplaceDownloaded = Boolean(downloaded);
         updateBackupApplyState();
+        if (downloaded) showToast("Backup preventivo generato: verifica il download prima di sostituire.");
       });
       $("#backup-replace-confirm").addEventListener("change", updateBackupApplyState);
       $("#backup-cancel").addEventListener("click", () => {
         pendingBackup = null;
-        area.innerHTML = '<p class="muted">Importazione backup annullata.</p>';
+        area.innerHTML = '<p class="muted">Importazione backup annullata: nessun dato modificato.</p>';
         event.target.value = "";
       });
       $("#backup-apply").addEventListener("click", applyBackupPreview);
@@ -3129,7 +4808,6 @@ Nota: ${n.note}`).join("\n\n");
       area.innerHTML = `<div class="preview-box warning" role="alert"><strong>Backup non importato:</strong> ${escapeHtml(error.message)} Nessun dato è stato modificato.</div>`;
     }
   }
-
   function updateBackupApplyState() {
     const mode = document.querySelector('input[name="backup-mode"]:checked')?.value || "merge";
     const safeguards = $("#backup-replace-safeguards");
@@ -3139,41 +4817,59 @@ Nota: ${n.note}`).join("\n\n");
     apply.disabled = mode === "replace" && !(backupReplaceDownloaded && $("#backup-replace-confirm")?.checked);
   }
 
+
   function applyBackupPreview() {
     if (!pendingBackup) return;
     const mode = document.querySelector('input[name="backup-mode"]:checked')?.value || "merge";
-    saveUndoSnapshot();
-    state = mode === "replace" ? Core.clone(pendingBackup.payload) : Core.mergeBackupState(state, pendingBackup.payload);
-    saveState();
-    markUndoAfterHash();
+    const nextState = mode === "replace"
+      ? Core.migrateState(pendingBackup.payload)
+      : Core.mergeBackupState(state, pendingBackup.payload);
+    if (!saveUndoSnapshot()) {
+      if (mode === "replace") {
+        showToast("Snapshot di annullamento non salvato (spazio insufficiente?): sostituzione annullata per sicurezza.");
+        return;
+      }
+      if (!confirm("Snapshot di annullamento non salvato (spazio insufficiente?): procedere con l'unione senza annullamento immediato?")) return;
+    }
+    if (!commitState(nextState)) return;
+    const undoReady = markUndoAfterHash();
     pendingBackup = null;
-    $("#backup-preview").innerHTML = '<div class="preview-box"><strong>Backup applicato.</strong> Puoi annullare dalla sezione migrazioni se non svolgi nuove attività.</div>';
+    const backupInput = $("#backup-file");
+    if (backupInput) backupInput.value = "";
+    clearTransientSessions();
+    $("#backup-preview").innerHTML = `<div class="preview-box"><strong>Backup applicato e salvato</strong> in modalità ${mode === "replace" ? "sostituzione" : "unione"}.${undoReady ? " Puoi annullare dalla sezione migrazioni se non svolgi nuove attività." : " Annullamento immediato non disponibile: conserva il backup preventivo."}</div>`;
     renderAll();
-    showToast("Backup importato.");
+    showToast("Backup importato e salvato.");
   }
-
   function renderSettings() {
     $("#setting-name").value = state.profile.displayName || "";
     $("#setting-goal").value = String(state.profile.dailyGoalMinutes || 15);
     $("#setting-weekly-days").value = String(state.profile.weeklyGoalDays || 6);
     $("#setting-target-date").value = state.profile.targetDate || "";
     $("#setting-text-size").value = state.settings.textSize || "normal";
+    const themeSelect = $("#setting-theme");
+    if (themeSelect) themeSelect.value = state.settings.theme || "auto";
+    const ttsCheckbox = $("#setting-tts");
+    if (ttsCheckbox) ttsCheckbox.checked = state.settings.ttsEnabled !== false;
     $("#setting-contrast").checked = Boolean(state.settings.highContrast);
     $("#setting-sound").checked = Boolean(state.settings.soundEnabled);
     $("#setting-reduce-motion").checked = Boolean(state.settings.reduceMotion);
     $("#setting-next-step").value = state.settings.customNextStep || "";
   }
 
+
   function applyAccessibility() {
     document.documentElement.dataset.textSize = state.settings.textSize || "normal";
     document.documentElement.dataset.contrast = state.settings.highContrast ? "high" : "normal";
     document.documentElement.dataset.motion = state.settings.reduceMotion ? "reduced" : "normal";
+    document.documentElement.dataset.theme = ["auto", "light", "dark"].includes(state.settings.theme)
+      ? state.settings.theme : "auto";
   }
   function applyTextSize() { applyAccessibility(); }
 
   function saveSettings(event) {
     event.preventDefault();
-    state.profile.displayName = $("#setting-name").value.trim();
+    state.profile.displayName = $("#setting-name").value.trim().slice(0, 60);
     state.profile.dailyGoalMinutes = Number($("#setting-goal").value);
     state.profile.weeklyGoalDays = Number($("#setting-weekly-days").value);
     state.profile.targetDate = $("#setting-target-date").value || null;
@@ -3181,44 +4877,60 @@ Nota: ${n.note}`).join("\n\n");
     state.settings.highContrast = $("#setting-contrast").checked;
     state.settings.soundEnabled = $("#setting-sound").checked;
     state.settings.reduceMotion = $("#setting-reduce-motion").checked;
-    state.settings.customNextStep = $("#setting-next-step").value.trim();
+    state.settings.customNextStep = $("#setting-next-step").value.trim().slice(0, 140);
+    const themeSelect = $("#setting-theme");
+    if (themeSelect) state.settings.theme = themeSelect.value;
+    const ttsCheckbox = $("#setting-tts");
+    if (ttsCheckbox) state.settings.ttsEnabled = ttsCheckbox.checked;
     applyAccessibility();
-    saveState();
-    $("#settings-message").textContent = "Impostazioni salvate sul dispositivo.";
+    const saved = saveState();
+    $("#settings-message").textContent = saved
+      ? "Impostazioni salvate sul dispositivo."
+      : "Impostazioni non salvate: spazio insufficiente nel browser.";
     renderAll();
   }
+
 
   async function resetProgress() {
-    if (!confirm("Scaricare un backup completo e azzerare tutti i progressi locali?")) return;
-    await downloadBackup();
-    const profile = Core.clone(state.profile);
-    const settings = Core.clone(state.settings);
-    const customExamProfiles = Core.clone(state.customExamProfiles || []);
-    const selectedExamProfileId = state.selectedExamProfileId;
-    state = Core.createEmptyState();
-    state.profile = profile;
-    state.settings = settings;
-    state.customExamProfiles = customExamProfiles;
-    state.selectedExamProfileId = selectedExamProfileId;
-    state.gamification.migratedXpAt = new Date().toISOString(); // azzeramento voluto: nessun XP migrato automatico
-    oralSession = null; oralSimSession = null; branchingFeedback = null;
-    $("#oral-area").innerHTML = "";
-    $("#branching-area").innerHTML = "";
-    localStorage.removeItem(UNDO_KEY);
-    saveState();
-    quizSession = null;
-    clearInterval(simulationTimer);
-    $("#quiz-area").innerHTML = "";
-    $("#simulation-area").innerHTML = "";
+    if (!confirm("Cancellare TUTTI i dati locali di CagliariGPG su questo dispositivo? Verranno rimossi progressi, profilo, impostazioni, profili esame, sfide, snapshot di annullamento, copie P0/P1 e chiavi della vecchia app sullo stesso dominio. Prima verrà scaricato un backup completo.")) return;
+    const envelope = await downloadBackup();
+    if (!envelope) return;
+    if (!confirm("Backup generato: verifica che il download sia riuscito. Confermi la cancellazione completa e definitiva dei dati locali?")) return;
+    clearTransientSessions();
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("cagliari_gpg_")) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+    } catch (error) {
+      console.error(error);
+      showToast("Cancellazione non riuscita: controlla le impostazioni del browser.");
+      return;
+    }
+    const empty = Core.createEmptyState();
+    empty.gamification.migratedXpAt = new Date().toISOString();
+    pendingLegacy = [];
+    pendingLegacyAnalysis = null;
+    pendingBackup = null;
+    detectedLegacyEntries = [];
+    editorDirty = false;
+    if (!commitState(empty)) return;
+    applyAccessibility();
+    renderLegacyFileList();
+    const legacyPreview = $("#legacy-preview");
+    if (legacyPreview) legacyPreview.innerHTML = "";
+    const backupPreview = $("#backup-preview");
+    if (backupPreview) backupPreview.innerHTML = "";
     renderAll();
-    showToast("Progressi azzerati dopo esportazione del backup.");
+    showToast("Tutti i dati locali CagliariGPG sono stati cancellati. L'app riparte da zero; il backup scaricato resta l'unica copia.");
   }
-
-
   /* ---- P1 UI: missione, diagnosi, piano, padronanza, note errore ---- */
   function todayKey() { return Core.romeDateKey(new Date()); }
+
   function fmtDateKey(key) {
-    if (!key) return "—";
+    if (!Core.isValidDateKey(key)) return "—";
     const [y, m, d] = key.split("-");
     return `${d}/${m}/${y}`;
   }
@@ -3229,7 +4941,8 @@ Nota: ${n.note}`).join("\n\n");
     const lesson = Core.findLessonForQuestion(question, data.lessons);
     if (!lesson) return "";
     const label = `${lesson.title}${lesson.sectionTitle ? " · " + lesson.sectionTitle : ""}${lesson.page ? " · pag. " + lesson.page : ""}`;
-    if (lesson.href) return `<div class="lesson-link"><strong>Approfondisci:</strong> <a href="${escapeHtml(lesson.href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>${lesson.exact ? "" : ' <span class="muted">(sezione pertinente per materia)</span>'}</div>`;
+    const lessonUrl = Core.safeUrl(lesson.href);
+    if (lessonUrl) return `<div class="lesson-link"><strong>Approfondisci:</strong> <a href="${escapeHtml(lessonUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>${lesson.exact ? "" : ' <span class="muted">(sezione pertinente per materia)</span>'}</div>`;
     return `<div class="lesson-link"><strong>Approfondisci:</strong> <button class="text-button" type="button" data-open-manual="${escapeHtml(lesson.anchor || "")}">${escapeHtml(label)}</button></div>`;
   }
   function bindLessonLinks(root) {
@@ -3264,8 +4977,15 @@ Nota: ${n.note}`).join("\n\n");
     save.addEventListener("click", () => {
       const note = buildNote();
       if (!note.note) { $("#report-message", root).textContent = "Scrivi prima la nota."; return; }
-      state.errorNotes.push(note); saveState();
-      $("#report-message", root).textContent = "Nota salvata localmente: la trovi in Progressi.";
+      if (state.errorNotes.length >= Core.LIMITS.errorNotes) {
+        $("#report-message", root).textContent = "Troppe note salvate: esportale da Progressi prima di aggiungerne altre.";
+        return;
+      }
+      state.errorNotes.push(note);
+      const saved = saveState();
+      $("#report-message", root).textContent = saved
+        ? "Nota salvata localmente: la trovi in Progressi."
+        : "Nota non salvata: spazio insufficiente nel browser. Copiala con il pulsante qui sotto.";
       renderProgress();
     });
     copy.addEventListener("click", async () => {
@@ -3413,7 +5133,7 @@ Nota: ${n.note}`).join("\n\n");
   function renderMasteryDetail() {
     const el = $("#mastery-detail");
     if (!el) return;
-    const st = Core.computeStats(state, data.questions, data.cases, todayKey());
+    const st = Core.computeStats(state, data.questions, data.cases, todayKey(), { profile: currentExamProfile() });
     const pct = (v) => v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`;
     el.innerHTML = `
       <p><strong>Preparazione qualitativa:</strong> ${escapeHtml(st.readiness.label)} — <span class="muted">${escapeHtml(st.readiness.detail)}</span></p>
@@ -3428,12 +5148,13 @@ Nota: ${n.note}`).join("\n\n");
       <h4>Stati di padronanza</h4>
       <p>${Core.MASTERY_STATES.map((s) => `<span class="pill">${STATE_LABELS[s]}: ${st.stateCounts[s]}</span>`).join(" ")}</p>
       <h4>Padronanza per materia (stima spiegabile, non un voto)</h4>
-      ${st.bySubject.map((r) => `<div class="subject-row"><span><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}</strong><br><span class="muted">${r.seen}/${r.total} incontrati · ${r.fragile} fragili/da verificare · ${r.consolidated} consolidati+</span></span><span>${pct(r.mastery)}</span><div class="progress-track" aria-hidden="true"><div class="progress-fill" style="width:${Math.round(r.mastery * 100)}%"></div></div></div>`).join("")}
+      ${st.bySubject.map((r) => `<div class="subject-row"><span><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}</strong><br><span class="muted">${r.seen}/${r.total} incontrati · ${r.fragile} fragili/da verificare · ${r.consolidated} consolidati+</span></span><span>${pct(r.mastery)}</span>${progressBarHtml(r.mastery * 100)}</div>`).join("")}
       <h4>Argomenti deboli</h4>
       ${st.weakTopics.length ? `<ul>${st.weakTopics.map((t) => `<li><strong>${escapeHtml(SUBJECT_LABELS[t.subject] || t.subject)} · ${escapeHtml(t.topic)}</strong> — padronanza ${pct(t.mastery)}, ${t.fragile} fragili/da verificare su ${t.total}</li>`).join("")}</ul>` : "<p>Nessun argomento critico rilevato finora.</p>"}
       <h4>Calibrazione della sicurezza</h4>
       <p>${st.calibration.map((c) => `Sicurezza ${c.confidence}/4: ${c.total ? pct(c.accuracy) + ` su ${c.total}` : "nessun dato"}`).join(" · ")}</p>
       <p class="muted">${escapeHtml(st.calibrationNote)}</p>`;
+    applyProgressBars(el);
     const notesEl = $("#error-notes-list");
     if (notesEl) {
       notesEl.innerHTML = state.errorNotes.length
@@ -3452,8 +5173,15 @@ Nota: ${n.note}`).join("\n\n");
   let editorDirty = false;
   let deferredInstallPrompt = null;
   let waitingServiceWorker = null;
+  let pwaRegistration = null;
   let updateReloadArmed = false;
-  const audioState = { recorder: null, stream: null, chunks: [], url: null, startedAt: null, durationSeconds: null };
+  const audioState = {
+    recorder: null, stream: null, chunks: [], url: null, startedAt: null,
+    durationSeconds: null, discard: false, starting: false, token: 0,
+    maxTimer: null, bytes: 0, message: ""
+  };
+  const AUDIO_MAX_SECONDS = 360;
+  const AUDIO_MAX_BYTES = 10 * 1024 * 1024;
 
   function playSound(kind = "ok") {
     if (!state.settings.soundEnabled) return; // off di default
@@ -3505,7 +5233,7 @@ Nota: ${n.note}`).join("\n\n");
     editorProfileId = profile.profileId;
     editorDirty = false;
     const validation = Core.validateExamProfile(profile, data.questions);
-    const options = resolved.all.map((pr) => `<option value="${escapeHtml(pr.profileId)}" ${pr.profileId === profile.profileId ? "selected" : ""}>${escapeHtml(pr.label)} · ${pr.status}${pr.presetId !== "personalizzato" ? " · preset" : " · salvato"}</option>`).join("");
+    const options = resolved.all.map((pr) => `<option value="${escapeHtml(pr.profileId)}" ${pr.profileId === profile.profileId ? "selected" : ""}>${escapeHtml(pr.label)} · ${escapeHtml(pr.status)}${pr.officialDeclared ? " dichiarato" : ""}${pr.presetId !== "personalizzato" ? " · preset" : " · salvato"}</option>`).join("");
     area.innerHTML = `<div class="profile-editor">
       <h3>Profilo esame</h3>
       <p class="muted">Preset breve/standard/intensivo oppure personalizzato. Inglese e informatica sono separati: azzerali per escluderli. Lo storico conserva uno snapshot del profilo usato in ogni simulazione.</p>
@@ -3582,7 +5310,9 @@ Nota: ${n.note}`).join("\n\n");
       state.customExamProfiles = state.customExamProfiles.filter((pr) => pr.profileId !== profile.profileId);
       state.selectedExamProfileId = null;
       editorDirty = false;
-      saveState(); renderSimulationIntro(); renderExamProfileEditor(true);
+      const saved = saveState();
+      renderSimulationIntro(); renderExamProfileEditor(true);
+      if (!saved) showToast("Eliminazione profilo non salvata: spazio insufficiente nel browser.");
     });
     $("#ep-export").addEventListener("click", () => {
       downloadJson(`cagliari-gpg-profilo-esame-${todayKey()}.json`, Core.makeExamProfileExport(readExamEditor(profile)));
@@ -3592,7 +5322,7 @@ Nota: ${n.note}`).join("\n\n");
       const file = event.target.files[0];
       if (!file) return;
       try {
-        if (file.size > 1024 * 1024) throw new Error("File profilo superiore a 1 MB.");
+        if (file.size > Core.LIMITS.profileFileBytes) throw new Error("File profilo superiore a 1 MB.");
         const imported = Core.parseExamProfileImport(JSON.parse(await file.text()));
         const validationImported = Core.validateExamProfile(imported, data.questions);
         if (!validationImported.ok) throw new Error(validationImported.errors.join(" "));
@@ -3602,8 +5332,11 @@ Nota: ${n.note}`).join("\n\n");
         state.customExamProfiles.push(imported);
         state.selectedExamProfileId = imported.profileId;
         editorDirty = false;
-        saveState(); renderSimulationIntro(); renderExamProfileEditor(true);
-        showToast("Profilo esame importato e selezionato.");
+        const saved = saveState();
+        renderSimulationIntro(); renderExamProfileEditor(true);
+        showToast(saved
+          ? `Profilo esame importato e selezionato${imported.officialDeclared ? " (stato ufficiale dichiarato nel file: verifica fonte e data)" : ""}.`
+          : "Profilo importato ma non salvato: spazio insufficiente nel browser.");
       } catch (error) {
         showToast(`Importazione profilo annullata: ${error.message}`);
       }
@@ -3650,10 +5383,14 @@ Nota: ${n.note}`).join("\n\n");
     const existingIndex = state.customExamProfiles.findIndex((pr) => pr.profileId === candidate.profileId);
     if (existingIndex >= 0) state.customExamProfiles[existingIndex] = candidate;
     else state.customExamProfiles.push(candidate);
+    candidate.officialDeclared = candidate.status === "ufficiale";
     state.selectedExamProfileId = candidate.profileId;
     editorDirty = false;
-    saveState(); renderSimulationIntro(); renderExamProfileEditor(true);
-    showToast(`Profilo «${candidate.label}» salvato e selezionato (${candidate.status}).`);
+    const saved = saveState();
+    renderSimulationIntro(); renderExamProfileEditor(true);
+    showToast(saved
+      ? `Profilo «${candidate.label}» salvato e selezionato (${candidate.status}${candidate.officialDeclared ? " dichiarato dall'utente" : ""}).`
+      : "Profilo non salvato: spazio insufficiente nel browser.");
   }
 
   /* ---- Dashboard / gamification UI ---- */
@@ -3680,10 +5417,11 @@ Nota: ${n.note}`).join("\n\n");
     area.innerHTML = `
       <p><strong>${escapeHtml(rank.current.label)}</strong> · ${rank.xp} XP${rank.next ? ` · ${rank.xpToNext} XP a «${escapeHtml(rank.next.label)}»` : " · grado massimo"}
       · serie ${streak.streak} giorni${streak.recoveredUsed ? ` (con ${streak.recoveredUsed} recupero)` : ""} · badge ${badges}/${Core.BADGE_DEFS.length} · luoghi mappa ${places}/${Core.MAP_PLACES.length}</p>
-      <div class="xp-track" role="progressbar" aria-label="Avanzamento grado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill" style="width:${Math.round(rank.progress * 100)}%"></div></div>
+      <div class="xp-track" role="progressbar" aria-label="Avanzamento grado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill xp-fill--${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}" data-progress="${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}"></div></div>
       <p class="muted">Missioni settimanali: ${weekly.map((m) => `${escapeHtml(m.label)} ${m.progress}/${m.target}${m.claimed ? " ✓" : m.complete ? " (da riscuotere)" : ""}`).join(" · ")}</p>
       ${recovery ? `<p>Hai saltato il ${fmtDateKey(recovery)}: puoi proteggere la serie con il recupero settimanale (il giorno resta segnato come recupero, non come studio).
         <button class="button" type="button" id="streak-recovery">Usa recupero serie</button></p>` : ""}`;
+    applyProgressBars(area);
     const recoveryButton = $("#streak-recovery", area);
     if (recoveryButton) recoveryButton.addEventListener("click", () => {
       const result = Core.useStreakRecovery(state, recovery);
@@ -3691,7 +5429,9 @@ Nota: ${n.note}`).join("\n\n");
       state = result.state;
       const badgeResult = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases });
       state = badgeResult.state;
-      saveState(); renderAll(); showToast(result.reason);
+      const saved = saveState();
+      renderAll();
+      showToast(saved ? result.reason : "Recupero non salvato: spazio insufficiente nel browser.");
     });
   }
   function renderGamification() {
@@ -3708,12 +5448,12 @@ Nota: ${n.note}`).join("\n\n");
     area.innerHTML = `
       <p><strong>${escapeHtml(rank.current.label)}</strong> · ${rank.xp} XP totali · oggi ${todayEarned}/${Core.XP_DAILY_CAP} XP (tetto anti-abuso)
       ${gamification.migratedXp ? `· include ${gamification.migratedXp} XP di partenza prudenti da P0/P1` : ""}</p>
-      <div class="xp-track" role="progressbar" aria-label="Avanzamento grado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill" style="width:${Math.round(rank.progress * 100)}%"></div></div>
+      <div class="xp-track" role="progressbar" aria-label="Avanzamento grado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill xp-fill--${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}" data-progress="${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}"></div></div>
       <p class="muted">Regole XP: niente XP per retry immediato, soluzione vista prima o ripetizione immediata; diminishing returns sulla stessa attività; tetto giornaliero ${Core.XP_DAILY_CAP}. Suoni ${state.settings.soundEnabled ? "attivi" : "disattivati"} (Impostazioni), animazioni ${state.settings.reduceMotion ? "ridotte" : "normali"}.</p>
       <h4>Missioni settimanali (${fmtDateKey(weekly[0].weekStart)}–${fmtDateKey(weekly[0].weekEnd)})</h4>
-      ${weekly.map((mission) => `<div class="weekly-mission"><strong>${escapeHtml(mission.label)}</strong> · ${mission.progress}/${mission.target} · ${mission.rewardXp} XP
+      ${weekly.map((mission) => `<div class="weekly-mission"><strong>${escapeHtml(mission.label)}</strong> · ${escapeHtml(mission.progress)}/${escapeHtml(mission.target)} · ${escapeHtml(mission.rewardXp)} XP
         <br><span class="muted">${escapeHtml(mission.detail)}</span>
-        ${mission.claimed ? '<span class="pill">Riscossa ✓</span>' : mission.complete ? `<button class="button primary" type="button" data-claim-weekly="${escapeHtml(mission.id)}">Riscuoti ${mission.rewardXp} XP</button>` : ""}</div>`).join("")}
+        ${mission.claimed ? '<span class="pill">Riscossa ✓</span>' : mission.complete ? `<button class="button primary" type="button" data-claim-weekly="${escapeHtml(mission.id)}">Riscuoti ${escapeHtml(mission.remainingXp)} XP${mission.claimedXp ? ` (già riscossi ${escapeHtml(mission.claimedXp)})` : ""}</button>` : ""}</div>`).join("")}
       <h4>Badge personali</h4>
       <div class="badge-grid">${badgeResult.map((badge) => `<div class="badge-card ${badge.unlocked ? "unlocked" : ""}"><strong>${badge.unlocked ? "★" : "☆"} ${escapeHtml(badge.label)}</strong><span class="muted">${escapeHtml(badge.detail)}${badge.unlockedAt ? ` · ${escapeHtml(new Date(badge.unlockedAt).toLocaleDateString("it-IT"))}` : ""}</span></div>`).join("")}</div>
       <h4>Mappa stilizzata di Cagliari</h4>
@@ -3733,10 +5473,10 @@ Nota: ${n.note}`).join("\n\n");
       </div>`).join("")}</div>
       <h4>Record personali</h4>
       <div class="stat-grid">
-        <div class="stat"><strong>${records.bestSimulationPercent || 0}%</strong><span>migliore simulazione (del massimo)</span></div>
-        <div class="stat"><strong>${records.bestOralPercent || 0}%</strong><span>migliore orale</span></div>
-        <div class="stat"><strong>${records.bestBranchingPercent || 0}%</strong><span>migliore caso a bivi</span></div>
-        <div class="stat"><strong>${records.studyDays || 0}</strong><span>giorni di studio reali</span></div>
+        <div class="stat"><strong>${escapeHtml(records.bestSimulationPercent || 0)}%</strong><span>migliore simulazione (del massimo)</span></div>
+        <div class="stat"><strong>${escapeHtml(records.bestOralPercent || 0)}%</strong><span>migliore orale</span></div>
+        <div class="stat"><strong>${escapeHtml(records.bestBranchingPercent || 0)}%</strong><span>migliore caso a bivi</span></div>
+        <div class="stat"><strong>${escapeHtml(records.studyDays || 0)}</strong><span>giorni di studio reali</span></div>
       </div>
       <h4>Sfide personali asincrone (solo codice locale, nessun backend)</h4>
       <form id="challenge-form" class="form-grid">
@@ -3763,19 +5503,25 @@ Nota: ${n.note}`).join("\n\n");
       <div id="challenge-list">
         ${challenges.length ? challenges.map((challenge) => {
           const evaluation = Core.evaluateChallenge(state, challenge, data.questions);
-          return `<div class="history-item"><strong>${escapeHtml(challenge.title)}</strong> · ${escapeHtml(challenge.type)} · obiettivo ${challenge.target}
+          return `<div class="history-item"><strong>${escapeHtml(challenge.title)}</strong> · ${escapeHtml(challenge.type)} · obiettivo ${escapeHtml(challenge.target)}
             <br><span class="muted">${escapeHtml(evaluation.detail)} · ${evaluation.complete ? "completata ✓" : "in corso"}${evaluation.expired ? " · scaduta" : ""}${challenge.creator ? ` · da ${escapeHtml(challenge.creator)}` : ""}</span></div>`;
         }).join("") : '<p class="muted">Nessuna sfida creata o importata.</p>'}
       </div>
       <h4>Ultimi XP</h4>
-      ${gamification.xpEvents.length ? [...gamification.xpEvents].slice(-8).reverse().map((event) => `<div class="history-item">+${event.amount} XP · ${escapeHtml(event.type)} · ${escapeHtml(event.reason || "")} <span class="muted">${escapeHtml(new Date(event.at).toLocaleString("it-IT"))}</span></div>`).join("") : '<p class="muted">Nessun XP ancora: completa una missione o una domanda.</p>'}`;
+      ${gamification.xpEvents.length ? [...gamification.xpEvents].slice(-8).reverse().map((event) => `<div class="history-item">+${escapeHtml(event.amount)} XP · ${escapeHtml(event.type)} · ${escapeHtml(event.reason || "")} <span class="muted">${escapeHtml(new Date(event.at).toLocaleString("it-IT"))}</span></div>`).join("") : '<p class="muted">Nessun XP ancora: completa una missione o una domanda.</p>'}`;
+    applyProgressBars(area);
     $$("[data-claim-weekly]", area).forEach((button) => button.addEventListener("click", () => {
       const result = Core.claimWeeklyMission(state, button.dataset.claimWeekly);
       state = result.state;
       const badgeResult2 = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases });
       state = badgeResult2.state;
-      saveState(); renderAll();
-      showToast(result.awarded ? `Missione settimanale riscossa: +${result.awarded} XP.` : result.reason);
+      const saved = saveState();
+      renderAll();
+      showToast(!saved
+        ? "Riscossione non salvata: spazio insufficiente nel browser."
+        : result.awarded
+          ? `Missione settimanale ${result.partial ? "riscossa in parte (tetto giornaliero): il resto resta riscuotibile questa settimana" : "riscossa"}: +${result.awarded} XP.`
+          : result.reason);
     }));
     $$("[data-map-study]", area).forEach((button) => button.addEventListener("click", () => {
       showView("study");
@@ -3793,10 +5539,14 @@ Nota: ${n.note}`).join("\n\n");
         subject: $("#challenge-subject", area).value || null,
         creator: state.profile.displayName || ""
       });
+      if (state.gamification.challenges.length >= Core.LIMITS.challenges) {
+        showToast("Troppe sfide create: esporta un backup pulito prima di crearne altre.");
+        return;
+      }
       state.gamification.challenges.push(created.challenge);
       const badgeResult3 = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases });
       state = badgeResult3.state;
-      saveState();
+      if (!saveState()) showToast("Sfida creata ma non salvata: spazio insufficiente nel browser.");
       $("#challenge-output", area).innerHTML = `<p><strong>Codice sfida da condividere a mano</strong> (nessun invio automatico, nessun dato personale oltre al nome se impostato):</p>
         <p class="challenge-code">${escapeHtml(created.code)}</p>
         <div class="action-row"><button class="button" type="button" id="challenge-copy">Copia codice</button>
@@ -3814,7 +5564,9 @@ Nota: ${n.note}`).join("\n\n");
         state = result.state;
         const badgeResult4 = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases });
         state = badgeResult4.state;
-        saveState(); renderAll(); showToast(result.reason);
+        const saved = saveState();
+        renderAll();
+        showToast(saved ? result.reason : "Sfida importata ma non salvata: spazio insufficiente nel browser.");
       } catch (error) { showToast(error.message); }
     });
   }
@@ -3826,12 +5578,55 @@ Nota: ${n.note}`).join("\n\n");
       oralExposureMinutes: Number($("#oral-exposure").value)
     });
   }
+
+  function newOralSession(prompt, kind, timers, extra = {}) {
+    const now = Date.now();
+    const startsInExposure = !timers.prepMinutes;
+    return {
+      prompt, kind, timers,
+      phase: startsInExposure ? "exposure" : "prep",
+      phaseStartedAt: now,
+      phaseDeadlineAt: new Date(now + (startsInExposure ? timers.exposureMinutes : timers.prepMinutes) * 60000).toISOString(),
+      attemptedAt: null,
+      revealedAt: null,
+      startedAt: new Date(now).toISOString(),
+      prepUsedSeconds: startsInExposure ? 0 : null,
+      exposureUsedSeconds: null,
+      warned60: false,
+      warned10: false,
+      ...extra
+    };
+  }
   function persistActiveOral() {
     if (oralSimSession) {
-      state.activeOralSimulation = { id: oralSimSession.id, sections: oralSimSession.sections, index: oralSimSession.index, results: oralSimSession.results, timers: oralSimSession.timers, startedAt: oralSimSession.startedAt };
+      state.activeOralSimulation = {
+        id: oralSimSession.id,
+        sections: oralSimSession.sections,
+        index: oralSimSession.index,
+        results: oralSimSession.results,
+        timers: oralSimSession.timers,
+        startedAt: oralSimSession.startedAt,
+        currentPhase: oralSession ? oralSession.phase : null,
+        phaseDeadlineAt: oralSession ? oralSession.phaseDeadlineAt : null,
+        attemptedAt: oralSession ? oralSession.attemptedAt : null,
+        revealedAt: oralSession ? oralSession.revealedAt : null,
+        prepUsedSeconds: oralSession ? oralSession.prepUsedSeconds : null,
+        exposureUsedSeconds: oralSession ? oralSession.exposureUsedSeconds : null
+      };
       state.activeOral = null;
     } else if (oralSession) {
-      state.activeOral = { prompt: oralSession.prompt, kind: oralSession.kind, timers: oralSession.timers, phase: oralSession.phase, attemptedAt: oralSession.attemptedAt, revealedAt: oralSession.revealedAt, startedAt: oralSession.startedAt };
+      state.activeOral = {
+        prompt: oralSession.prompt,
+        kind: oralSession.kind,
+        timers: oralSession.timers,
+        phase: oralSession.phase,
+        phaseDeadlineAt: oralSession.phaseDeadlineAt,
+        attemptedAt: oralSession.attemptedAt,
+        revealedAt: oralSession.revealedAt,
+        startedAt: oralSession.startedAt,
+        prepUsedSeconds: oralSession.prepUsedSeconds,
+        exposureUsedSeconds: oralSession.exposureUsedSeconds
+      };
       state.activeOralSimulation = null;
     } else {
       state.activeOral = null;
@@ -3845,8 +5640,9 @@ Nota: ${n.note}`).join("\n\n");
       const kind = $("#oral-kind").value;
       const subjectValue = $("#oral-subject").value;
       const prompt = Core.drawOralPrompt({ questions: data.questions, cases: data.cases, state, kind, subject: subjectValue || null });
+      stopAudioRecording(true);
       oralSimSession = null;
-      oralSession = { prompt, kind: prompt.kind, timers: oralTimersFromForm(), phase: "prep", attemptedAt: null, revealedAt: null, startedAt: new Date().toISOString(), phaseStartedAt: Date.now(), prepUsedSeconds: null, exposureUsedSeconds: null };
+      oralSession = newOralSession(prompt, prompt.kind, oralTimersFromForm());
       state.settings.oralPrepMinutes = oralSession.timers.prepMinutes;
       state.settings.oralExposureMinutes = oralSession.timers.exposureMinutes;
       persistActiveOral();
@@ -3856,6 +5652,7 @@ Nota: ${n.note}`).join("\n\n");
   }
   function startOralSimulation() {
     try {
+      stopAudioRecording(true);
       const built = Core.buildOralSimulation({ questions: data.questions, cases: data.cases, state, settings: oralTimersFromForm() });
       oralSimSession = { id: `oral-sim-${Date.now()}`, sections: built.sections, index: 0, results: [], timers: built.timers, startedAt: new Date().toISOString() };
       oralSession = null;
@@ -3866,15 +5663,58 @@ Nota: ${n.note}`).join("\n\n");
     if (!oralSimSession) return;
     if (oralSimSession.index >= oralSimSession.sections.length) { finishOralSimulation(); return; }
     const section = oralSimSession.sections[oralSimSession.index];
-    oralSession = { prompt: section.prompt, kind: section.sectionId, sectionId: section.sectionId, sectionLabel: section.label, timers: oralSimSession.timers, phase: "prep", attemptedAt: null, revealedAt: null, startedAt: new Date().toISOString(), phaseStartedAt: Date.now(), prepUsedSeconds: null, exposureUsedSeconds: null };
+    oralSession = newOralSession(section.prompt, section.sectionId, oralSimSession.timers, {
+      sectionId: section.sectionId,
+      sectionLabel: section.label
+    });
     persistActiveOral();
     renderOralPrompt();
     $("#oral-area").scrollIntoView({ behavior: state.settings.reduceMotion ? "auto" : "smooth", block: "start" });
   }
+
   function oralPhaseSeconds() {
-    if (!oralSession) return 0;
+    if (!oralSession || oralSession.phase === "done") return 0;
+    if (oralSession.phaseDeadlineAt) {
+      return Math.max(0, Math.ceil((Date.parse(oralSession.phaseDeadlineAt) - Date.now()) / 1000));
+    }
     const minutes = oralSession.phase === "prep" ? oralSession.timers.prepMinutes : oralSession.timers.exposureMinutes;
     return Math.max(0, Math.ceil(minutes * 60 - (Date.now() - oralSession.phaseStartedAt) / 1000));
+  }
+  function oralForegroundCheck() {
+    // Al ritorno in foreground (o alla ripresa) il tempo trascorso in
+    // background conta davvero: la preparazione scaduta consuma l'esposizione.
+    if (!oralSession || oralSession.phase === "done" || !oralSession.phaseDeadlineAt) return;
+    const overdueMs = Date.now() - Date.parse(oralSession.phaseDeadlineAt);
+    if (overdueMs < 0) return;
+    if (oralSession.phase === "prep") {
+      const exposureMs = oralSession.timers.exposureMinutes * 60000;
+      oralSession.prepUsedSeconds = oralSession.timers.prepMinutes * 60;
+      if (overdueMs >= exposureMs) {
+        oralSession.exposureUsedSeconds = oralSession.timers.exposureMinutes * 60;
+        oralSession.phase = "done";
+        oralSession.attemptedAt = new Date(Date.parse(oralSession.phaseDeadlineAt) + exposureMs).toISOString();
+        oralSession.phaseDeadlineAt = null;
+        stopAudioRecording(false);
+        clearInterval(oralTimer);
+        persistActiveOral();
+        renderOralPrompt();
+        showToast("Tempo orale scaduto mentre l'app era in background: ora autovalutati.");
+        return;
+      }
+      oralSession.phase = "exposure";
+      oralSession.phaseStartedAt = Date.now() - overdueMs;
+      oralSession.phaseDeadlineAt = new Date(Date.now() + (exposureMs - overdueMs)).toISOString();
+      oralSession.warned60 = false;
+      oralSession.warned10 = false;
+      persistActiveOral();
+      renderOralPrompt();
+      showToast("Preparazione finita in background: esposizione già iniziata, il tempo continua a scorrere.");
+      return;
+    }
+    if (oralSession.phase === "exposure") {
+      oralSession.exposureUsedSeconds = oralSession.timers.exposureMinutes * 60;
+      markOralAttempted(true);
+    }
   }
   function renderOralPrompt() {
     const area = $("#oral-area");
@@ -3893,10 +5733,11 @@ Nota: ${n.note}`).join("\n\n");
       <p class="question-text">${escapeHtml(prompt.prompt)}</p>
       <p class="oral-phase">${phaseLabel}</p>
       <p class="oral-timer" id="oral-timer" aria-label="Tempo rimanente fase">${formatTime(oralPhaseSeconds() * 1000)}</p>
-      <p class="muted">Preparazione ${oralSession.timers.prepMinutes} min · esposizione ${oralSession.timers.exposureMinutes} min. Scaletta e modello restano nascosti finché non dichiari di aver provato a rispondere.</p>
+      <p class="muted">Preparazione ${oralSession.timers.prepMinutes} min · esposizione ${oralSession.timers.exposureMinutes} min. Scaletta, modello e griglia restano nascosti finché non hai provato a rispondere in esposizione.</p>
       <div class="action-row">
         ${oralSession.phase === "prep" ? '<button class="button primary" type="button" id="oral-start-exposure">Inizia esposizione</button>' : ""}
-        ${oralSession.phase !== "done" ? `<button class="button ${oralSession.phase === "exposure" ? "primary" : ""}" type="button" id="oral-attempted">Ho provato a rispondere</button>` : ""}
+        ${oralSession.phase === "exposure" ? '<button class="button primary" type="button" id="oral-attempted">Ho provato a rispondere</button>' : ""}
+        ${prompt.subject === "inglese" && state.settings.ttsEnabled !== false ? '<button class="button" type="button" id="oral-tts">▶ Ascolta la traccia in inglese</button>' : ""}
         <button class="button" type="button" id="oral-reveal" ${oralSession.attemptedAt ? "" : "disabled"}>Mostra scaletta e modello</button>
         <button class="button" type="button" id="oral-abandon">Abbandona estrazione</button>
       </div>
@@ -3913,11 +5754,23 @@ Nota: ${n.note}`).join("\n\n");
         timer.textContent = formatTime(seconds * 1000);
         if (seconds <= 0) {
           clearInterval(oralTimer);
-          if (oralSession.phase === "prep") startOralExposure();
-          else if (oralSession.phase === "exposure") markOralAttempted(true);
+          oralForegroundCheck();
+          return;
+        }
+        if (oralSession.phase === "exposure" && seconds <= 60 && !oralSession.warned60) {
+          oralSession.warned60 = true;
+          showToast("Orale: manca 1 minuto di esposizione, avvia la chiusura.");
+        }
+        if (seconds <= 10 && !oralSession.warned10) {
+          oralSession.warned10 = true;
+          showToast(oralSession.phase === "prep"
+            ? "Orale: preparazione quasi finita."
+            : "Orale: ultimi 10 secondi di esposizione.");
         }
       }, 500);
     }
+    const oralTts = $("#oral-tts");
+    if (oralTts) oralTts.addEventListener("click", () => speakText(prompt.prompt, "en-GB"));
     const startExposure = $("#oral-start-exposure");
     if (startExposure) startExposure.addEventListener("click", startOralExposure);
     const attempted = $("#oral-attempted");
@@ -3938,25 +5791,46 @@ Nota: ${n.note}`).join("\n\n");
     });
     bindOralRubric(prompt, inSimulation);
   }
+
   function startOralExposure() {
-    if (!oralSession) return;
-    oralSession.prepUsedSeconds = Math.round((Date.now() - oralSession.phaseStartedAt) / 1000);
+    if (!oralSession || oralSession.phase !== "prep") return;
+    oralSession.prepUsedSeconds = Math.min(
+      oralSession.timers.prepMinutes * 60,
+      Math.round((Date.now() - oralSession.phaseStartedAt) / 1000)
+    );
     oralSession.phase = "exposure";
     oralSession.phaseStartedAt = Date.now();
+    oralSession.phaseDeadlineAt = new Date(Date.now() + oralSession.timers.exposureMinutes * 60000).toISOString();
+    oralSession.warned60 = false;
+    oralSession.warned10 = false;
     persistActiveOral();
     renderOralPrompt();
     showToast("Esposizione: rispondi a voce come davanti alla commissione.");
   }
+
   function markOralAttempted(auto) {
-    if (!oralSession) return;
-    if (oralSession.phase === "prep") oralSession.prepUsedSeconds = Math.round((Date.now() - oralSession.phaseStartedAt) / 1000);
-    if (oralSession.phase === "exposure") oralSession.exposureUsedSeconds = Math.round((Date.now() - oralSession.phaseStartedAt) / 1000);
+    if (!oralSession || oralSession.phase === "done") return;
+    if (oralSession.phase === "prep" && !auto) {
+      showToast("Prima inizia l'esposizione: scaletta e griglia arrivano dopo il tentativo a voce.");
+      return;
+    }
+    if (oralSession.phase === "prep") oralSession.prepUsedSeconds = oralSession.timers.prepMinutes * 60;
+    if (oralSession.phase === "exposure" && oralSession.exposureUsedSeconds == null) {
+      oralSession.exposureUsedSeconds = Math.min(
+        oralSession.timers.exposureMinutes * 60,
+        Math.round((Date.now() - oralSession.phaseStartedAt) / 1000)
+      );
+    }
     oralSession.phase = "done";
-    oralSession.attemptedAt = new Date().toISOString();
+    oralSession.phaseDeadlineAt = null;
+    oralSession.attemptedAt = oralSession.attemptedAt || new Date().toISOString();
     clearInterval(oralTimer);
+    stopAudioRecording(false); // microfono spento a fine esposizione, audio conservato per riascolto
     persistActiveOral();
     renderOralPrompt();
-    showToast(auto ? "Tempo di esposizione finito: ora autovalutati e confronta il modello." : "Tentativo registrato: ora puoi vedere scaletta e modello.");
+    showToast(auto
+      ? "Tempo di esposizione finito: ora autovalutati e confronta il modello."
+      : "Tentativo registrato: ora puoi vedere scaletta e modello.");
   }
   function oralRevealHtml(prompt) {
     return `<div class="feedback success"><h3>Scaletta consigliata</h3>
@@ -4015,7 +5889,12 @@ Nota: ${n.note}`).join("\n\n");
       }
       const applied = Core.applyOralSession(state, sessionInput);
       state = applied.state;
-      const xp = awardAndCelebrate({ type: "oral", sourceKey: prompt.promptId, scorePercent: applied.session.result.percent, reason: `Urna orale: ${prompt.title}` });
+      const xp = awardAndCelebrate({
+        type: "oral", sourceKey: prompt.promptId,
+        scorePercent: applied.session.result.percent,
+        exposureUsedSeconds: sessionInput.exposureUsedSeconds,
+        reason: `Urna orale: ${prompt.title}`
+      });
       oralSession = null;
       persistActiveOral();
       $("#oral-area").innerHTML = `<section class="card"><p class="eyebrow">Urna orale completata</p>
@@ -4055,20 +5934,23 @@ Nota: ${n.note}`).join("\n\n");
     $("#oral-sim-again").addEventListener("click", startOralSimulation);
     renderOralHome(); renderDashboard(); renderGamification(); renderHome(); renderProgress();
   }
-  function renderOralAudio() {
+
+  function renderOralAudio(message) {
     const area = $("#oral-audio");
     if (!area) return;
+    if (typeof message === "string") audioState.message = message;
     const supported = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    const recording = Boolean(audioState.recorder);
     area.innerHTML = `<div class="preview-box">
       <strong>Registrazione audio facoltativa (solo locale, mai upload)</strong>
-      ${supported ? `<p class="muted">Il browser chiederà il permesso microfono. L'audio resta in questa sessione, non entra nel backup e sparisce chiudendo/ricaricando la pagina.</p>
+      ${supported ? `<p class="muted">Il browser chiederà il permesso microfono. L'audio resta in questa sessione, non entra nel backup e sparisce chiudendo/ricaricando la pagina. Durata massima ${Math.floor(AUDIO_MAX_SECONDS / 60)} minuti; il microfono si spegne a fine esposizione, cambio vista o abbandono.</p>
       <div class="action-row">
-        <button class="button" type="button" id="audio-record" ${audioState.recorder ? "disabled" : ""}>● Registra esposizione</button>
-        <button class="button" type="button" id="audio-stop" ${audioState.recorder ? "" : "disabled"}>■ Ferma</button>
-        ${audioState.url ? '<button class="button danger" type="button" id="audio-delete">Cancella registrazione</button>' : ""}
+        <button class="button" type="button" id="audio-record" ${recording || audioState.starting ? "disabled" : ""}>${audioState.starting ? "Richiesta permesso…" : "● Registra esposizione"}</button>
+        <button class="button" type="button" id="audio-stop" ${recording ? "" : "disabled"}>■ Ferma</button>
+        ${audioState.url && !recording ? '<button class="button danger" type="button" id="audio-delete">Cancella registrazione</button>' : ""}
       </div>
-      ${audioState.url ? `<audio controls src="${audioState.url}"></audio><p class="muted">Durata circa ${audioState.durationSeconds || "?"} secondi. Riascoltati prima dell'autovalutazione.</p>` : ""}
-      <p class="muted" id="audio-message" aria-live="polite"></p>`
+      ${audioState.url ? `<audio controls src="${audioState.url}"></audio><p class="muted">Durata circa ${escapeHtml(audioState.durationSeconds || "?")} secondi. Riascoltati prima dell'autovalutazione.</p>` : ""}
+      <p class="muted" id="audio-message" aria-live="polite">${escapeHtml(audioState.message || "")}</p>`
       : '<p class="muted">Registrazione non supportata da questo browser: esponi a voce senza audio, il resto dell’urna funziona normalmente.</p>'}
     </div>`;
     const record = $("#audio-record", area);
@@ -4076,59 +5958,127 @@ Nota: ${n.note}`).join("\n\n");
     const stop = $("#audio-stop", area);
     if (stop) stop.addEventListener("click", () => stopAudioRecording(false));
     const del = $("#audio-delete", area);
-    if (del) del.addEventListener("click", () => { clearAudioRecording(); renderOralAudio(); showToast("Registrazione cancellata dal dispositivo."); });
+    if (del) del.addEventListener("click", () => {
+      stopAudioRecording(true);
+      renderOralAudio("Registrazione cancellata dal dispositivo.");
+      showToast("Registrazione cancellata dal dispositivo.");
+    });
   }
+
   async function startAudioRecording() {
-    const message = $("#audio-message");
+    if (audioState.starting || audioState.recorder) return; // anti doppio avvio
+    audioState.starting = true;
+    audioState.discard = false;
+    const token = ++audioState.token;
+    renderOralAudio("Richiesta permesso microfono…");
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (token !== audioState.token || audioState.discard) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       audioState.stream = stream;
       audioState.chunks = [];
+      audioState.bytes = 0;
       audioState.startedAt = Date.now();
       const recorder = new MediaRecorder(stream);
       audioState.recorder = recorder;
-      recorder.addEventListener("dataavailable", (event) => { if (event.data.size) audioState.chunks.push(event.data); });
+      recorder.addEventListener("dataavailable", (event) => {
+        if (token !== audioState.token || audioState.discard || !event.data || !event.data.size) return;
+        audioState.bytes += event.data.size;
+        if (audioState.bytes > AUDIO_MAX_BYTES) {
+          stopAudioRecording(true);
+          renderOralAudio("Registrazione troppo grande: scartata per sicurezza. Riprova con un'esposizione più breve.");
+          return;
+        }
+        audioState.chunks.push(event.data);
+      });
       recorder.addEventListener("stop", () => {
-        const blob = new Blob(audioState.chunks, { type: recorder.mimeType || "audio/webm" });
-        clearAudioUrlOnly();
-        audioState.url = URL.createObjectURL(blob);
-        audioState.durationSeconds = Math.max(1, Math.round((Date.now() - audioState.startedAt) / 1000));
+        clearTimeout(audioState.maxTimer);
+        audioState.maxTimer = null;
+        const discarded = audioState.discard || token !== audioState.token;
+        const chunks = discarded ? [] : audioState.chunks;
+        audioState.chunks = [];
+        audioState.bytes = 0;
         audioState.recorder = null;
         if (audioState.stream) audioState.stream.getTracks().forEach((track) => track.stop());
         audioState.stream = null;
-        renderOralAudio();
+        if (discarded) {
+          clearAudioUrlOnly();
+          audioState.durationSeconds = null;
+          renderOralAudio("Registrazione scartata: nessun audio conservato.");
+          return;
+        }
+        if (chunks.length) {
+          const type = recorder.mimeType && recorder.mimeType.startsWith("audio/") ? recorder.mimeType : "audio/webm";
+          const blob = new Blob(chunks, { type });
+          clearAudioUrlOnly();
+          audioState.url = URL.createObjectURL(blob);
+          audioState.durationSeconds = Math.max(1, Math.round((Date.now() - audioState.startedAt) / 1000));
+          renderOralAudio("Registrazione pronta: riascoltati prima dell'autovalutazione.");
+        } else {
+          renderOralAudio("Nessun audio registrato.");
+        }
       });
-      recorder.start();
-      renderOralAudio();
-      const liveMessage = $("#audio-message");
-      if (liveMessage) liveMessage.textContent = "Registrazione in corso…";
+      recorder.addEventListener("error", () => {
+        stopAudioRecording(true);
+        renderOralAudio("Errore del registratore: audio scartato, continua senza registrazione.");
+      });
+      recorder.start(1000);
+      audioState.maxTimer = setTimeout(() => {
+        if (audioState.recorder === recorder) {
+          stopAudioRecording(false);
+          renderOralAudio(`Limite di ${Math.floor(AUDIO_MAX_SECONDS / 60)} minuti raggiunto: registrazione fermata e conservata per il riascolto.`);
+        }
+      }, AUDIO_MAX_SECONDS * 1000);
+      renderOralAudio("Registrazione in corso…");
     } catch (error) {
-      if (message) message.textContent = error && error.name === "NotAllowedError"
-        ? "Permesso microfono negato: puoi continuare senza audio o abilitarlo nelle impostazioni del browser."
-        : `Registrazione non avviata: ${error.message}. Continua senza audio.`;
+      if (stream) stream.getTracks().forEach((track) => track.stop());
       audioState.recorder = null;
-      if (audioState.stream) audioState.stream.getTracks().forEach((track) => track.stop());
       audioState.stream = null;
+      renderOralAudio(error && error.name === "NotAllowedError"
+        ? "Permesso microfono negato: puoi continuare senza audio o abilitarlo nelle impostazioni del browser."
+        : `Registrazione non avviata: ${error.message}. Continua senza audio.`);
+    } finally {
+      audioState.starting = false;
+      if (!audioState.recorder) renderOralAudio();
     }
   }
+
   function stopAudioRecording(discard) {
+    if (discard) {
+      audioState.discard = true;
+      audioState.token += 1; // invalida chunk/eventi di eventuali recorder in volo
+      audioState.chunks = [];
+      audioState.bytes = 0;
+      clearAudioUrlOnly();
+      audioState.durationSeconds = null;
+    }
+    clearTimeout(audioState.maxTimer);
+    audioState.maxTimer = null;
     if (audioState.recorder && audioState.recorder.state !== "inactive") {
-      if (discard) audioState.chunks = [];
       try { audioState.recorder.stop(); } catch (_) { /* già fermo */ }
+      // Le tracce vengono fermate anche subito, senza aspettare l'evento stop.
+      if (audioState.stream) audioState.stream.getTracks().forEach((track) => track.stop());
+      if (discard) {
+        audioState.recorder = null;
+        audioState.stream = null;
+      }
     } else if (audioState.stream) {
       audioState.stream.getTracks().forEach((track) => track.stop());
       audioState.stream = null;
+      audioState.recorder = null;
     }
-    if (discard) clearAudioRecording();
+    if (discard) audioState.message = "";
   }
   function clearAudioUrlOnly() {
     if (audioState.url) URL.revokeObjectURL(audioState.url);
     audioState.url = null;
   }
+
   function clearAudioRecording() {
-    clearAudioUrlOnly();
-    audioState.chunks = [];
-    audioState.durationSeconds = null;
+    stopAudioRecording(true);
   }
   function renderOralHome() {
     const history = $("#oral-history");
@@ -4149,20 +6099,61 @@ Nota: ${n.note}`).join("\n\n");
       ${simulations.length ? `<h4>Simulazioni orali complete</h4>${simulations.map((sim) => `<div class="history-item"><strong>${sim.result.mainReferenceScore30}/30</strong> materie+caso · inglese +${sim.result.increments.inglese}/1,5 · informatica +${sim.result.increments.informatica}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}<br><span class="muted">${escapeHtml(sim.result.note)}</span></div>`).join("")}` : ""}
       ${sessions.length ? `<h4>Estrazioni</h4>${sessions.map((session) => `<div class="history-item"><strong>${Math.round(session.result.percent * 100)}%</strong> · ${escapeHtml(session.prompt.title || session.kind)} · ${escapeHtml(session.result.level)} · ripasso ${fmtDateKey(session.nextReviewDate)}<br><span class="muted">${escapeHtml(new Date(session.completedAt).toLocaleString("it-IT"))} · critici ${session.result.criticalCount}${session.selfNotes ? ` · nota: ${escapeHtml(session.selfNotes)}` : ""}</span></div>`).join("")}` : '<p class="muted">Nessuna estrazione orale registrata.</p>'}`;
   }
+
   function resumeOral() {
     if (state.activeOralSimulation) {
       const saved = state.activeOralSimulation;
-      oralSimSession = { id: saved.id, sections: saved.sections, index: saved.index, results: saved.results || [], timers: saved.timers, startedAt: saved.startedAt };
+      oralSimSession = {
+        id: saved.id, sections: saved.sections, index: saved.index,
+        results: saved.results || [], timers: saved.timers, startedAt: saved.startedAt
+      };
+      const section = oralSimSession.sections[oralSimSession.index];
+      if (section && saved.currentPhase) {
+        oralSession = {
+          prompt: section.prompt,
+          kind: section.sectionId,
+          sectionId: section.sectionId,
+          sectionLabel: section.label,
+          timers: saved.timers,
+          phase: saved.attemptedAt ? "done" : saved.currentPhase,
+          phaseStartedAt: Date.now(),
+          phaseDeadlineAt: saved.phaseDeadlineAt,
+          attemptedAt: saved.attemptedAt,
+          revealedAt: saved.revealedAt,
+          startedAt: saved.startedAt,
+          prepUsedSeconds: saved.prepUsedSeconds,
+          exposureUsedSeconds: saved.exposureUsedSeconds,
+          warned60: false,
+          warned10: false
+        };
+        renderOralPrompt();
+        oralForegroundCheck();
+        return;
+      }
       nextOralSimulationSection();
       return;
     }
     if (state.activeOral) {
       const saved = state.activeOral;
-      oralSession = { prompt: saved.prompt, kind: saved.kind, timers: saved.timers, phase: saved.attemptedAt ? "done" : "prep", attemptedAt: saved.attemptedAt, revealedAt: saved.revealedAt, startedAt: saved.startedAt, phaseStartedAt: Date.now(), prepUsedSeconds: null, exposureUsedSeconds: null };
+      oralSession = {
+        prompt: saved.prompt,
+        kind: saved.kind,
+        timers: saved.timers,
+        phase: saved.attemptedAt ? "done" : (saved.phase || "prep"),
+        phaseStartedAt: Date.now(),
+        phaseDeadlineAt: saved.phaseDeadlineAt,
+        attemptedAt: saved.attemptedAt,
+        revealedAt: saved.revealedAt,
+        startedAt: saved.startedAt,
+        prepUsedSeconds: saved.prepUsedSeconds,
+        exposureUsedSeconds: saved.exposureUsedSeconds,
+        warned60: false,
+        warned10: false
+      };
       renderOralPrompt();
+      oralForegroundCheck();
     }
   }
-
   /* ---- Casi a bivi UI ---- */
   function startBranching(caseId) {
     const caseItem = data.cases.find((item) => item.id === caseId);
@@ -4184,7 +6175,11 @@ Nota: ${n.note}`).join("\n\n");
     if (!run) { if (!branchingFeedback || !branchingFeedback.completedHtml) area.innerHTML = ""; return; }
     const caseItem = data.cases.find((item) => item.id === run.caseId);
     if (!caseItem) { area.innerHTML = '<div class="card">Caso a bivi salvato non più presente nella banca dati.</div>'; return; }
-    const normalized = Core.normalizeBranchingCase(caseItem);
+    const normalized = Core.normalizeBranchingCase(caseItem, run.shuffleSeed);
+    if (!normalized || !normalized.valid) {
+      area.innerHTML = '<div class="card">Caso a bivi salvato non più valido con la banca dati attuale.</div>';
+      return;
+    }
     const node = normalized.nodes.find((item) => item.id === run.currentNodeId);
     if (!node) return;
     area.innerHTML = `<section class="card" aria-labelledby="branching-title">
@@ -4216,7 +6211,12 @@ Nota: ${n.note}`).join("\n\n");
         state.branchingCaseRuns.push(outcome.run);
         state.activeBranchingCase = null;
         saveState();
-        const xp = awardAndCelebrate({ type: "branching", sourceKey: caseItem.id, scorePercent: outcome.run.result.percent, reason: `Caso a bivi: ${caseItem.title}` });
+        const xp = awardAndCelebrate({
+          type: "branching", sourceKey: caseItem.id,
+          scorePercent: outcome.run.result.percent,
+          durationMs: outcome.run.startedAt ? Date.now() - Date.parse(outcome.run.startedAt) : null,
+          reason: `Caso a bivi: ${caseItem.title}`
+        });
         const result = outcome.run.result;
         $("#branching-area").innerHTML = `<section class="card" aria-labelledby="branching-debrief-title">
           <p class="eyebrow">Debrief caso a bivi</p>
@@ -4242,6 +6242,412 @@ Nota: ${n.note}`).join("\n\n");
       saveState();
       renderBranching();
     } catch (error) { showToast(error.message); }
+  }
+
+
+  /* ---- Laboratori P2.1: TTS inglese, informatica interattiva, azioni UI ---- */
+  const TTS_PHRASES = [
+    { en: "Good morning. Please show me your identification badge.", it: "Buongiorno. Mi mostri il badge di identificazione, per favore." },
+    { en: "This area is restricted. Please wait here and I will call the office.", it: "Quest'area è riservata. Aspetti qui, chiamo l'ufficio." },
+    { en: "Please put your bag on the table for a visual check.", it: "Metta la borsa sul tavolo per un controllo visivo, per favore." },
+    { en: "The office is on the second floor, at the end of the corridor.", it: "L'ufficio è al secondo piano, in fondo al corridoio." },
+    { en: "Please stay calm. Help is on the way.", it: "Resti calmo, per favore. I soccorsi stanno arrivando." },
+    { en: "You cannot park here. The car park is behind the building.", it: "Qui non può parcheggiare. Il parcheggio è dietro l'edificio." },
+    { en: "Please sign the visitors' register and take this pass.", it: "Firmi il registro dei visitatori e prenda questo pass, per favore." },
+    { en: "Is anyone injured? Do you need an ambulance?", it: "Qualcuno è ferito? Ha bisogno di un'ambulanza?" },
+    { en: "Please do not touch anything. The police have been informed.", it: "Non tocchi nulla, per favore. La polizia è stata avvisata." },
+    { en: "The building closes at seven in the evening.", it: "L'edificio chiude alle sette di sera." },
+    { en: "Please follow me to the information desk.", it: "Mi segua allo sportello informazioni, per favore." },
+    { en: "I understand you are upset. Let us solve this together.", it: "Capisco che è arrabbiato. Risolviamo la cosa insieme." }
+  ];
+  const INFORMATICA_ORDERINGS = [
+    {
+      id: "postazione-sicura",
+      title: "Postazione sicura a inizio turno",
+      intro: "Metti in ordine le azioni per iniziare il turno in sicurezza.",
+      steps: [
+        { id: "s1", label: "Accedi con le tue credenziali personali, mai condivise" },
+        { id: "s2", label: "Controlla che antivirus e aggiornamenti non segnalino problemi" },
+        { id: "s3", label: "Apri solo le applicazioni di servizio necessarie" },
+        { id: "s4", label: "Blocca lo schermo ogni volta che ti allontani" },
+        { id: "s5", label: "A fine turno chiudi le applicazioni e disconnettiti" }
+      ]
+    },
+    {
+      id: "email-sospetta",
+      title: "Email sospetta con allegato",
+      intro: "Ordina la reazione corretta a un messaggio sospetto.",
+      steps: [
+        { id: "s1", label: "Non aprire allegati né link del messaggio" },
+        { id: "s2", label: "Verifica mittente e contesto da un canale diverso" },
+        { id: "s3", label: "Segnala il messaggio al responsabile o all'assistenza informatica" },
+        { id: "s4", label: "Conserva il messaggio come evidenza, senza inoltrarlo ai colleghi" },
+        { id: "s5", label: "Se hai già cliccato, avvisa subito e cambia la password da un dispositivo sicuro" }
+      ]
+    },
+    {
+      id: "documento-digitale",
+      title: "Documento da inviare all'ufficio",
+      intro: "Ordina i passi per preparare e inviare un documento in modo corretto.",
+      steps: [
+        { id: "s1", label: "Controlla contenuto, destinatario e dati personali presenti" },
+        { id: "s2", label: "Salva il file con un nome chiaro nella cartella di servizio" },
+        { id: "s3", label: "Converti in PDF se serve una copia non modificabile" },
+        { id: "s4", label: "Invia dal canale ufficiale previsto (posta di servizio o PEC)" },
+        { id: "s5", label: "Archivia la ricevuta di invio/consegna" }
+      ]
+    },
+    {
+      id: "immagini-videosorveglianza",
+      title: "Richiesta di immagini di videosorveglianza",
+      intro: "Un cittadino chiede le immagini di ieri. Ordina la condotta corretta.",
+      steps: [
+        { id: "s1", label: "Ascolta la richiesta senza promettere la consegna delle immagini" },
+        { id: "s2", label: "Non mostrare né copiare i filmati sul posto" },
+        { id: "s3", label: "Annota data, ora e luogo dell'evento riferito" },
+        { id: "s4", label: "Informa subito il responsabile e segui la procedura dell'Ente" },
+        { id: "s5", label: "Indirizza il cittadino all'ufficio competente per la richiesta formale" }
+      ]
+    }
+  ];
+  const INFORMATICA_SCENARIOS = [
+    {
+      id: "usb-sconosciuta",
+      title: "Chiavetta USB trovata in corridoio",
+      prompt: "Trovi una chiavetta USB senza etichetta vicino all'ingresso. Che cosa fai?",
+      choices: [
+        { label: "La collego al PC di servizio per vedere di chi è", correct: false, feedback: "Rischioso: un supporto sconosciuto può contenere malware. Non va mai collegato alla postazione di servizio." },
+        { label: "La consegno al responsabile annotando luogo e ora del ritrovamento", correct: true, feedback: "Corretto: niente collegamenti, tracciabilità e passaggio al responsabile secondo procedura." },
+        { label: "La butto nel cestino senza dire nulla", correct: false, feedback: "Meglio non distruggerla: potrebbe servire a un'indagine o contenere dati dell'Ente. Va consegnata e annotata." }
+      ]
+    },
+    {
+      id: "password-collega",
+      title: "Il collega chiede la tua password",
+      prompt: "Un collega deve urgentemente controllare un registro e ti chiede la password della postazione. Che cosa fai?",
+      choices: [
+        { label: "Gliela dico: è urgente e mi fido", correct: false, feedback: "Le credenziali sono personali: ogni azione risulterebbe fatta da te. Mai condividerle." },
+        { label: "Accedo io e resto presente, oppure lo indirizzo al responsabile per un accesso suo", correct: true, feedback: "Corretto: accesso tracciabile e nessuna condivisione di credenziali." },
+        { label: "Gli lascio la postazione già sbloccata e vado in pausa", correct: false, feedback: "Postazione sbloccata incustodita: azioni non attribuibili e dati esposti." }
+      ]
+    },
+    {
+      id: "schermo-bloccato",
+      title: "Utente agitato allo sportello",
+      prompt: "Devi allontanarti dalla postazione mentre un utente è agitato allo sportello e sullo schermo ci sono dati di altri cittadini. Prima azione?",
+      choices: [
+        { label: "Bloccare lo schermo e chiedere supporto al responsabile", correct: true, feedback: "Corretto: proteggi i dati e gestisci la situazione con supporto, senza lasciare la postazione esposta." },
+        { label: "Lasciare tutto aperto per non perdere tempo", correct: false, feedback: "Dati personali visibili a terzi: violazione della riservatezza e rischio operativo." },
+        { label: "Spegnere il PC strappando la spina", correct: false, feedback: "Spegnimento brutale: rischi perdita dati e non risolve la gestione dell'utente." }
+      ]
+    },
+    {
+      id: "link-pec",
+      title: "Messaggio PEC inatteso",
+      prompt: "Arriva un messaggio che sembra una PEC con un link per «sbloccare la casella». Che cosa fai?",
+      choices: [
+        { label: "Clicco il link e inserisco le credenziali", correct: false, feedback: "Classico phishing: le credenziali non si inseriscono da link ricevuti via messaggio." },
+        { label: "Verifico accedendo dal portale ufficiale digitato a mano e segnalo il messaggio", correct: true, feedback: "Corretto: canale ufficiale indipendente e segnalazione all'assistenza/responsabile." },
+        { label: "Inoltro il messaggio ai colleghi per chiedere se è vero", correct: false, feedback: "Inoltrare diffonde il rischio: segnala solo ai referenti informatici." }
+      ]
+    }
+  ];
+  let ttsIndex = 0;
+  let ttsTranslationVisible = false;
+  let informaticaOrdering = null;
+  let informaticaOrderingIndex = 0;
+  let informaticaScenarioIndex = 0;
+  let informaticaScenarioAnswered = false;
+
+  function ttsStatus(message) {
+    const status = $("#tts-status");
+    if (status) status.textContent = message;
+  }
+  function englishVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    return window.speechSynthesis.getVoices().filter((voice) => /^en([-_]|$)/i.test(voice.lang || ""));
+  }
+  function speakText(text, lang = "en-GB") {
+    if (state.settings.ttsEnabled === false) {
+      showToast("Sintesi vocale disattivata nelle impostazioni.");
+      return false;
+    }
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      ttsStatus("Sintesi vocale non disponibile su questo browser: leggi la frase ad alta voce e confronta la traduzione.");
+      showToast("Sintesi vocale non disponibile su questo browser.");
+      return false;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(String(text || ""));
+    utterance.lang = lang;
+    utterance.rate = Math.min(1.2, Math.max(0.6, Number(state.settings.ttsRate) || 0.9));
+    const voices = englishVoices();
+    const preferred = voices.find((voice) => voice.voiceURI === state.settings.ttsVoice) || voices[0];
+    if (preferred) utterance.voice = preferred;
+    utterance.onend = () => ttsStatus("Ascolto finito: ripeti la frase ad alta voce, poi controlla la traduzione.");
+    utterance.onerror = () => ttsStatus("Lettura interrotta o non riuscita: riprova o leggi la frase ad alta voce.");
+    window.speechSynthesis.speak(utterance);
+    ttsStatus(preferred
+      ? `Lettura in corso con voce inglese (${preferred.name}).`
+      : "Nessuna voce inglese installata: il dispositivo potrebbe leggere con voce italiana. Controlla le voci nelle impostazioni del telefono.");
+    return true;
+  }
+  function stopSpeech() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }
+  function renderTtsLab() {
+    const text = $("#tts-text");
+    if (!text) return;
+    const phrase = TTS_PHRASES[ttsIndex % TTS_PHRASES.length];
+    text.textContent = phrase.en;
+    const translation = $("#tts-translation");
+    if (translation) {
+      translation.textContent = phrase.it;
+      translation.hidden = !ttsTranslationVisible;
+    }
+    const toggle = document.querySelector('[data-action="tts-toggle-translation"]');
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", String(ttsTranslationVisible));
+      toggle.textContent = ttsTranslationVisible ? "Nascondi traduzione" : "Mostra traduzione";
+    }
+    const voiceSelect = $("#tts-voice");
+    if (voiceSelect) {
+      const voices = englishVoices();
+      const current = state.settings.ttsVoice || "";
+      voiceSelect.innerHTML = '<option value="">Voce inglese predefinita del dispositivo</option>'
+        + voices.map((voice) => `<option value="${escapeHtml(voice.voiceURI)}" ${voice.voiceURI === current ? "selected" : ""}>${escapeHtml(voice.name)} (${escapeHtml(voice.lang)})</option>`).join("");
+      if (!("speechSynthesis" in window)) {
+        ttsStatus("Sintesi vocale non disponibile su questo browser: leggi la frase ad alta voce e confronta la traduzione.");
+      } else if (!voices.length) {
+        ttsStatus("Nessuna voce inglese rilevata: la lettura potrebbe usare la voce italiana. Puoi installare una voce inglese dalle impostazioni del telefono.");
+      }
+    }
+    const rate = $("#tts-rate");
+    const rateValue = $("#tts-rate-value");
+    if (rate) rate.value = String(state.settings.ttsRate || 0.9);
+    if (rateValue) rateValue.textContent = `${(Number(state.settings.ttsRate) || 0.9).toFixed(2).replace(".", ",")}×`;
+  }
+  function informaticaStatus(message) {
+    const status = $("#informatica-status");
+    if (status) status.textContent = message;
+  }
+  function startInformaticaOrdering() {
+    const definition = INFORMATICA_ORDERINGS[informaticaOrderingIndex % INFORMATICA_ORDERINGS.length];
+    const activity = Core.createOrderingActivity(definition.steps);
+    informaticaOrdering = {
+      definition,
+      activity,
+      order: activity.steps.map((step) => step.id),
+      startedAt: Date.now(),
+      checked: false
+    };
+    renderInformaticaOrdering();
+    informaticaStatus(`Ordinamento: ${definition.title}. Usa Su/Giù per riordinare, poi verifica.`);
+  }
+  function renderInformaticaOrdering() {
+    const area = $("#informatica-ordering-area");
+    if (!area || !informaticaOrdering) return;
+    const { definition, activity, order } = informaticaOrdering;
+    const labelOf = (id) => (activity.steps.find((step) => step.id === id) || {}).label || id;
+    area.innerHTML = `<div class="preview-box">
+      <h4>${escapeHtml(definition.title)}</h4>
+      <p class="muted">${escapeHtml(definition.intro)}</p>
+      <ol class="ordering-list">
+        ${order.map((id, index) => `<li>
+          <span>${escapeHtml(labelOf(id))}</span>
+          <span class="ordering-controls">
+            <button class="button" type="button" data-order-move="${escapeHtml(id)}:-1" ${index === 0 ? "disabled" : ""} aria-label="Sposta su: ${escapeHtml(labelOf(id))}">Su</button>
+            <button class="button" type="button" data-order-move="${escapeHtml(id)}:1" ${index === order.length - 1 ? "disabled" : ""} aria-label="Sposta giù: ${escapeHtml(labelOf(id))}">Giù</button>
+          </span>
+        </li>`).join("")}
+      </ol>
+      <div class="action-row">
+        <button class="button primary" type="button" id="informatica-verify">Verifica ordine</button>
+        <button class="button" type="button" id="informatica-next-ordering">Altro ordinamento</button>
+      </div>
+      <div id="informatica-ordering-feedback" aria-live="polite"></div>
+    </div>`;
+    $$("[data-order-move]", area).forEach((button) => button.addEventListener("click", () => {
+      const [id, deltaText] = button.dataset.orderMove.split(":");
+      const delta = Number(deltaText);
+      const index = informaticaOrdering.order.indexOf(id);
+      const target = index + delta;
+      if (index < 0 || target < 0 || target >= informaticaOrdering.order.length) return;
+      [informaticaOrdering.order[index], informaticaOrdering.order[target]] =
+        [informaticaOrdering.order[target], informaticaOrdering.order[index]];
+      informaticaOrdering.checked = false;
+      renderInformaticaOrdering();
+    }));
+    $("#informatica-next-ordering", area).addEventListener("click", () => {
+      informaticaOrderingIndex += 1;
+      startInformaticaOrdering();
+    });
+    $("#informatica-verify", area).addEventListener("click", () => {
+      const result = Core.scoreOrderingActivity(informaticaOrdering.activity, informaticaOrdering.order);
+      const feedback = $("#informatica-ordering-feedback", area);
+      const correctLabels = informaticaOrdering.activity.correctOrder.map(labelOf);
+      let xpText = "";
+      if (result.complete && !informaticaOrdering.checked) {
+        const xp = awardAndCelebrate({
+          type: "case",
+          sourceKey: `informatica-ordering-${definition.id}`,
+          durationMs: Date.now() - informaticaOrdering.startedAt,
+          reason: `Informatica interattiva: ${definition.title}`
+        });
+        xpText = xp.awarded ? ` +${xp.awarded} XP.` : ` (${xp.reason})`;
+        renderDashboard();
+        renderGamification();
+      }
+      informaticaOrdering.checked = true;
+      feedback.innerHTML = result.complete
+        ? `<div class="feedback success"><strong>Ordine corretto.</strong>${escapeHtml(xpText)}</div>`
+        : `<div class="feedback error"><strong>${result.exact}/${result.total} passi già al posto giusto.</strong>
+           <p>Ordine corretto da studiare:</p><ol>${correctLabels.map((label) => `<li>${escapeHtml(label)}</li>`).join("")}</ol>
+           <p class="muted">Riordina e verifica di nuovo: gli XP arrivano solo con l'ordine completo corretto.</p></div>`;
+      informaticaStatus(result.complete ? "Ordinamento completato correttamente." : "Ordine non ancora corretto: confronta con la sequenza giusta.");
+    });
+  }
+  function startInformaticaScenario() {
+    informaticaScenarioAnswered = false;
+    renderInformaticaScenario();
+  }
+  function renderInformaticaScenario() {
+    const area = $("#informatica-scenario-area");
+    if (!area) return;
+    const scenario = INFORMATICA_SCENARIOS[informaticaScenarioIndex % INFORMATICA_SCENARIOS.length];
+    area.innerHTML = `<div class="preview-box">
+      <h4>${escapeHtml(scenario.title)}</h4>
+      <p>${escapeHtml(scenario.prompt)}</p>
+      <div>${scenario.choices.map((choice, index) => `<button class="button branch-choice" type="button" data-scenario-choice="${index}">${escapeHtml(choice.label)}</button>`).join("")}</div>
+      <div id="informatica-scenario-feedback" aria-live="polite"></div>
+      <div class="action-row"><button class="button" type="button" id="informatica-next-scenario">Altro scenario</button></div>
+    </div>`;
+    $$("[data-scenario-choice]", area).forEach((button) => button.addEventListener("click", () => {
+      if (informaticaScenarioAnswered) return;
+      informaticaScenarioAnswered = true;
+      const choice = scenario.choices[Number(button.dataset.scenarioChoice)];
+      let xpText = "";
+      if (choice.correct) {
+        const xp = awardAndCelebrate({
+          type: "case",
+          sourceKey: `informatica-scenario-${scenario.id}`,
+          durationMs: 6000,
+          reason: `Informatica interattiva: ${scenario.title}`
+        });
+        xpText = xp.awarded ? ` +${xp.awarded} XP.` : ` (${xp.reason})`;
+        renderDashboard();
+        renderGamification();
+      }
+      $("#informatica-scenario-feedback", area).innerHTML = `<div class="feedback ${choice.correct ? "success" : "error"}">
+        <strong>${choice.correct ? "Azione corretta." : "Azione da evitare."}</strong>
+        <p>${escapeHtml(choice.feedback)}${escapeHtml(xpText)}</p></div>`;
+      informaticaStatus(choice.correct ? "Scenario risolto correttamente." : "Scenario: leggi la conseguenza e prova il prossimo.");
+    }));
+    $("#informatica-next-scenario", area).addEventListener("click", () => {
+      informaticaScenarioIndex += 1;
+      startInformaticaScenario();
+    });
+  }
+  function handleDataAction(action) {
+    if (action === "onboarding-dismiss") {
+      state.settings.onboardingSeenAt = new Date().toISOString();
+      saveState(false);
+      renderOnboarding();
+      return;
+    }
+    if (action === "onboarding-diagnosis") {
+      state.settings.onboardingSeenAt = new Date().toISOString();
+      saveState(false);
+      renderOnboarding();
+      startDiagnosis();
+      return;
+    }
+    if (action === "legacy-detect-dismiss") {
+      state.settings.legacyDetectDismissedAt = new Date().toISOString();
+      saveState(false);
+      renderLegacyDetection();
+      showToast("Proposta importazione nascosta: puoi sempre importare i JSON da Progressi.");
+      return;
+    }
+    if (action === "legacy-detect-import") {
+      if (!detectedLegacyEntries.length) {
+        showToast("Nessun progresso legacy da importare su questo dispositivo.");
+        return;
+      }
+      pendingLegacy = detectedLegacyEntries.map((entry) => ({
+        fileName: `Vecchia app su questo dispositivo (${entry.label})`,
+        size: JSON.stringify(entry.payload).length,
+        payload: entry.payload,
+        parseError: null,
+        edition: entry.edition,
+        confirmed: false
+      }));
+      pendingLegacyAnalysis = null;
+      replaceBackupDownloaded = false;
+      const preview = $("#legacy-preview");
+      if (preview) preview.innerHTML = "";
+      renderLegacyFileList();
+      showView("progress");
+      const title = $("#legacy-import-title");
+      if (title) title.scrollIntoView({ behavior: state.settings.reduceMotion ? "auto" : "smooth", block: "start" });
+      showToast("Conferma l'edizione di ciascun progresso e controlla l'anteprima: nulla viene modificato prima.");
+      return;
+    }
+    if (action && action.startsWith("tts-")) {
+      const phrase = TTS_PHRASES[ttsIndex % TTS_PHRASES.length];
+      if (action === "tts-play" || action === "tts-repeat") speakText(phrase.en, "en-GB");
+      else if (action === "tts-pause") {
+        if ("speechSynthesis" in window) window.speechSynthesis.pause();
+        ttsStatus("Lettura in pausa.");
+      } else if (action === "tts-resume") {
+        if ("speechSynthesis" in window) window.speechSynthesis.resume();
+        ttsStatus("Lettura ripresa.");
+      } else if (action === "tts-stop") {
+        stopSpeech();
+        ttsStatus("Lettura fermata.");
+      } else if (action === "tts-next") {
+        stopSpeech();
+        ttsIndex = (ttsIndex + 1) % TTS_PHRASES.length;
+        ttsTranslationVisible = false;
+        renderTtsLab();
+        ttsStatus(`Frase ${ttsIndex + 1} di ${TTS_PHRASES.length}: ascolta e ripeti ad alta voce.`);
+      } else if (action === "tts-toggle-translation") {
+        ttsTranslationVisible = !ttsTranslationVisible;
+        renderTtsLab();
+      }
+      return;
+    }
+    if (action === "informatica-new-ordering") {
+      informaticaOrderingIndex += 1;
+      startInformaticaOrdering();
+      return;
+    }
+    if (action === "informatica-new-scenario") {
+      informaticaScenarioIndex += 1;
+      startInformaticaScenario();
+    }
+  }
+  function initLabs() {
+    renderTtsLab();
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.addEventListener("voiceschanged", renderTtsLab);
+    }
+    const voiceSelect = $("#tts-voice");
+    if (voiceSelect) voiceSelect.addEventListener("change", () => {
+      state.settings.ttsVoice = voiceSelect.value;
+      saveState(false);
+    });
+    const rate = $("#tts-rate");
+    if (rate) {
+      rate.addEventListener("input", () => {
+        state.settings.ttsRate = Math.min(1.2, Math.max(0.6, Number(rate.value) || 0.9));
+        const rateValue = $("#tts-rate-value");
+        if (rateValue) rateValue.textContent = `${state.settings.ttsRate.toFixed(2).replace(".", ",")}×`;
+      });
+      rate.addEventListener("change", () => saveState(false));
+    }
+    if ($("#informatica-ordering-area")) startInformaticaOrdering();
+    if ($("#informatica-scenario-area")) startInformaticaScenario();
   }
 
   /* ---- PWA UI ---- */
@@ -4277,7 +6683,11 @@ Nota: ${n.note}`).join("\n\n");
     if (!waitingServiceWorker) return;
     const busy = (state.activeSimulation && state.activeSimulation.status === "in-progress") || oralSession || state.activeBranchingCase;
     if (busy && !confirm("Hai un'attività in corso: è salvata sul dispositivo, ma la pagina si ricaricherà. Aggiornare ora?")) return;
-    saveState(false);
+    if (!saveState(false)
+        && !confirm("Salvataggio non riuscito: aggiornare ora potrebbe perdere le ultime modifiche. Continuare comunque?")) {
+      return;
+    }
+    stopAudioRecording(false);
     updateReloadArmed = true;
     waitingServiceWorker.postMessage({ type: "SKIP_WAITING" });
     showToast("Aggiornamento in corso…");
@@ -4319,6 +6729,8 @@ Nota: ${n.note}`).join("\n\n");
       if (updateReloadArmed) window.location.reload();
     });
     navigator.serviceWorker.register("service-worker.js", { scope: "./" }).then((registration) => {
+      pwaRegistration = registration;
+      setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000);
       if (registration.waiting && navigator.serviceWorker.controller) {
         waitingServiceWorker = registration.waiting;
         showUpdateBanner();

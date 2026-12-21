@@ -1,44 +1,49 @@
 {
-  "name": "CagliariGPG — Studio GPG Cagliari",
-  "short_name": "CagliariGPG",
-  "lang": "it",
-  "dir": "ltr",
-  "description": "Studio personale per il concorso Guardia Particolare Giurata del Comune di Cagliari: missioni, ripasso programmato, simulazioni, urna orale, casi a bivi. Dati solo sul dispositivo.",
-  "id": "./index.html",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#eef3f7",
-  "theme_color": "#123c5a",
   "categories": [
     "education",
     "productivity"
   ],
+  "description": "Studio personale P2.1 per il concorso Guardia Particolare Giurata del Comune di Cagliari: missioni, ripasso programmato, simulazioni, urna orale, ascolto inglese, informatica interattiva, casi a bivi. Dati solo sul dispositivo.",
+  "dir": "ltr",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "icons": [
     {
-      "src": "assets/icons/icon-192.png",
+      "purpose": "any",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "assets/icons/icon-192.png",
+      "type": "image/png"
     },
     {
+      "purpose": "any",
+      "sizes": "512x512",
       "src": "assets/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "assets/icons/icon-maskable-512.png",
       "sizes": "512x512",
+      "src": "assets/icons/icon-maskable-512.png",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "assets/icons/icon.svg",
+      "purpose": "any",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "src": "assets/icons/icon.svg",
+      "type": "image/svg+xml"
     }
-  ]
+  ],
+  "id": "./index.html",
+  "lang": "it",
+  "name": "CagliariGPG — Studio GPG Cagliari",
+  "orientation": "portrait",
+  "prefer_related_applications": false,
+  "scope": "./",
+  "short_name": "CagliariGPG",
+  "start_url": "./index.html",
+  "theme_color": "#123c5a"
 }

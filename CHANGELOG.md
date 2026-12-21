@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.1-p2.1 — 21 dicembre 2026
+
+P2.1 completa sopra la P2 pubblicata, preparata per revisione prima dell'aggiornamento GitHub. Schema utente v4 invariato: progressi legacy/P0/P1/P2 e backup preservati, migrazione senza perdita verificata da regressioni dedicate.
+
+### Sicurezza e dati (audit P0/P1)
+- Validazione profonda e normalizzazione di backup, legacy, profili esame, challenge e stato locale: whitelist campo-per-campo, limiti, clamp, chiavi `__proto__` rifiutate, escaping sistematico, URL solo https. Niente HTML injection o crash persistenti da file artigianali; checksum presentato come integrità, non autenticità.
+- Merge backup sicuro con anteprima e perdite di sostituzione elencate; XP dichiarati senza eventi limitati (+400), tetto giornaliero anche sugli import; duplicato legacy saltato senza bloccare il file nuovo; `rawPayload` minimizzato.
+- Audio orale: scarto reale (chunk finale ignorato), microfono fermato a fine esposizione/reveal/cambio vista/reset/abbandono, anti-doppio-avvio, limiti 360 s/10 MB.
+- Rilevamento chiavi legacy stesso dominio con proposta guidata e conferma edizione, mai import automatico; recupero v4 corrotta da P1/P0; quota/undo senza falsi successi; multi-tab; reset completo con backup preventivo; avviso backup in chiaro; data Europe/Rome.
+
+### Contenuti
+- Bivi nativi per tutti i 48 casi (96 nodi), scelte mescolate a ogni tentativo; cue lunghezza ribilanciati e validatore con ranghi/pari merito per materia (≤35% entrambe le direzioni).
+- Corretta `q.penale.p2-040` (relazione interna vs verbale art. 255 Reg. TULPS, fonte primaria); 49 fonti amministrativo con label/type/ancore; fonti generiche migliorate.
+- Dispense rigenerate v2.1: 72 pagine, integrazioni per i nuovi argomenti P2, sezioni/pagine/link allineati.
+
+### Roadmap residui e UX
+- Ascolto inglese TTS (voce/velocità/fallback, `lang="en"`), informatica interattiva (ordinamenti e scenari), tema scuro vero, onboarding primo avvio, nav leggibile, tab pattern corretto, link esterni segnalati, sicurezza non preselezionata.
+- Avvisi timer 5/1 minuto e controllo scadenza in primo piano; orale senza reveal prematuro con ripresa fase/tempi; readiness dal profilo; XP anti-farming; profilo "ufficiale" importato etichettato come dichiarato.
+- PWA: service worker resiliente per singolo asset, `response.ok`, cache `cagliari-gpg-p2-1-v1`, update controllato; barre progresso compatibili CSP.
+- Test: validatore, 29 test esistenti adattati e 59 regressioni P2.1 verdi.
+
 ## 0.3.0-p2 — 21 dicembre 2026
 
 P2 cumulativa sopra P0/P1, senza pubblicazione. Schema utente v3 → v4 con migrazione senza perdita da legacy/P0/P1.
