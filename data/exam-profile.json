@@ -1,0 +1,36 @@
+{
+  "profileId": "ipotesi-30x35-v1",
+  "status": "ipotesi",
+  "label": "Preset ipotetico di allenamento",
+  "source": "Bando Comune di Cagliari e ricerca fonti ufficiali 21/12/2026: confermati max 30 e soglia 21/30; numero quesiti, durata, distribuzione e punteggi dettagliati non risultano pubblicati, rinviati alla Commissione",
+  "sourceDate": "2026-12-21",
+  "questionCount": 30,
+  "durationMinutes": 35,
+  "passingScore": 21,
+  "pointsCorrect": 1,
+  "pointsWrong": 0,
+  "pointsBlank": 0,
+  "distribution": {
+    "tulps": 7,
+    "penale": 6,
+    "tuel": 5,
+    "amministrativo": 5,
+    "privacy": 4,
+    "inglese": 2,
+    "informatica": 1
+  },
+  "applicationStatus": "Domanda di partecipazione regolarmente presentata",
+  "nextSteps": [
+    {
+      "title": "Attendere ammissione e calendario",
+      "detail": "Controllare InPA e le comunicazioni ufficiali del Comune di Cagliari.",
+      "date": null
+    },
+    {
+      "title": "Modalità della prova da aggiornare",
+      "detail": "Quando saranno spiegate numero di quesiti, durata, punteggi e modalità operative, il preset ipotetico sarà sostituito dal profilo ufficiale senza perdere i progressi.",
+      "date": null
+    }
+  ],
+  "instructions": "Preset ipotetico. Editor profili P2 consente aggiornamento ufficiale senza perdere progressi."
+}

@@ -1,0 +1,7505 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "edition": "base",
+      "legacyId": 1,
+      "conceptId": "tulps.base-01",
+      "questionId": "q.tulps.base-01",
+      "canonicalLegacyId": 1,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 2,
+      "conceptId": "tulps.base-02",
+      "questionId": "q.tulps.base-02",
+      "canonicalLegacyId": 2,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 3,
+      "conceptId": "tulps.base-03",
+      "questionId": "q.tulps.base-03",
+      "canonicalLegacyId": 3,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 4,
+      "conceptId": "tulps.base-04",
+      "questionId": "q.tulps.base-04",
+      "canonicalLegacyId": 4,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 5,
+      "conceptId": "tulps.base-05",
+      "questionId": "q.tulps.base-05",
+      "canonicalLegacyId": 5,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 6,
+      "conceptId": "tulps.base-06",
+      "questionId": "q.tulps.base-06",
+      "canonicalLegacyId": 6,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 7,
+      "conceptId": "tulps.base-07",
+      "questionId": "q.tulps.base-07",
+      "canonicalLegacyId": 7,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 8,
+      "conceptId": "tulps.base-08",
+      "questionId": "q.tulps.base-08",
+      "canonicalLegacyId": 8,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 9,
+      "conceptId": "penale.base-09",
+      "questionId": "q.penale.base-09",
+      "canonicalLegacyId": 9,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 10,
+      "conceptId": "penale.base-10",
+      "questionId": "q.penale.base-10",
+      "canonicalLegacyId": 10,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 11,
+      "conceptId": "penale.base-11",
+      "questionId": "q.penale.base-11",
+      "canonicalLegacyId": 11,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 12,
+      "conceptId": "penale.base-12",
+      "questionId": "q.penale.base-12",
+      "canonicalLegacyId": 12,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 13,
+      "conceptId": "penale.base-13",
+      "questionId": "q.penale.base-13",
+      "canonicalLegacyId": 13,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 14,
+      "conceptId": "penale.base-14",
+      "questionId": "q.penale.base-14",
+      "canonicalLegacyId": 14,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 15,
+      "conceptId": "penale.base-15",
+      "questionId": "q.penale.base-15",
+      "canonicalLegacyId": 15,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 16,
+      "conceptId": "penale.base-16",
+      "questionId": "q.penale.base-16",
+      "canonicalLegacyId": 16,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 17,
+      "conceptId": "tuel.base-17",
+      "questionId": "q.tuel.base-17",
+      "canonicalLegacyId": 17,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 18,
+      "conceptId": "tuel.base-18",
+      "questionId": "q.tuel.base-18",
+      "canonicalLegacyId": 18,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 19,
+      "conceptId": "tuel.base-19",
+      "questionId": "q.tuel.base-19",
+      "canonicalLegacyId": 19,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 20,
+      "conceptId": "tuel.base-20",
+      "questionId": "q.tuel.base-20",
+      "canonicalLegacyId": 20,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 21,
+      "conceptId": "tuel.base-21",
+      "questionId": "q.tuel.base-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 22,
+      "conceptId": "tuel.base-22",
+      "questionId": "q.tuel.base-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 23,
+      "conceptId": "tuel.base-23",
+      "questionId": "q.tuel.base-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 24,
+      "conceptId": "amministrativo.base-24",
+      "questionId": "q.amministrativo.base-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 25,
+      "conceptId": "amministrativo.base-25",
+      "questionId": "q.amministrativo.base-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 26,
+      "conceptId": "amministrativo.base-26",
+      "questionId": "q.amministrativo.base-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 27,
+      "conceptId": "amministrativo.base-27",
+      "questionId": "q.amministrativo.base-27",
+      "canonicalLegacyId": 27,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 28,
+      "conceptId": "amministrativo.base-28",
+      "questionId": "q.amministrativo.base-28",
+      "canonicalLegacyId": 28,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 29,
+      "conceptId": "amministrativo.base-29",
+      "questionId": "q.amministrativo.base-29",
+      "canonicalLegacyId": 29,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 30,
+      "conceptId": "amministrativo.base-30",
+      "questionId": "q.amministrativo.base-30",
+      "canonicalLegacyId": 30,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 31,
+      "conceptId": "privacy.base-31",
+      "questionId": "q.privacy.base-31",
+      "canonicalLegacyId": 31,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 32,
+      "conceptId": "privacy.base-32",
+      "questionId": "q.privacy.base-32",
+      "canonicalLegacyId": 32,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 33,
+      "conceptId": "privacy.base-33",
+      "questionId": "q.privacy.base-33",
+      "canonicalLegacyId": 33,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 34,
+      "conceptId": "privacy.base-34",
+      "questionId": "q.privacy.base-34",
+      "canonicalLegacyId": 34,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 35,
+      "conceptId": "privacy.base-35",
+      "questionId": "q.privacy.base-35",
+      "canonicalLegacyId": 35,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 36,
+      "conceptId": "privacy.base-36",
+      "questionId": "q.privacy.base-36",
+      "canonicalLegacyId": 36,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 37,
+      "conceptId": "inglese.base-37",
+      "questionId": "q.inglese.base-37",
+      "canonicalLegacyId": 37,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 38,
+      "conceptId": "inglese.base-38",
+      "questionId": "q.inglese.base-38",
+      "canonicalLegacyId": 38,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 39,
+      "conceptId": "informatica.base-39",
+      "questionId": "q.informatica.base-39",
+      "canonicalLegacyId": 39,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 40,
+      "conceptId": "informatica.base-40",
+      "questionId": "q.informatica.base-40",
+      "canonicalLegacyId": 40,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 41,
+      "conceptId": "tulps.base-41",
+      "questionId": "q.tulps.base-41",
+      "canonicalLegacyId": 41,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 42,
+      "conceptId": "tulps.base-42",
+      "questionId": "q.tulps.base-42",
+      "canonicalLegacyId": 42,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 43,
+      "conceptId": "tulps.base-43",
+      "questionId": "q.tulps.base-43",
+      "canonicalLegacyId": 43,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 44,
+      "conceptId": "tulps.base-44",
+      "questionId": "q.tulps.base-44",
+      "canonicalLegacyId": 44,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 45,
+      "conceptId": "penale.base-45",
+      "questionId": "q.penale.base-45",
+      "canonicalLegacyId": 45,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 46,
+      "conceptId": "penale.base-46",
+      "questionId": "q.penale.base-46",
+      "canonicalLegacyId": 46,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 47,
+      "conceptId": "penale.base-47",
+      "questionId": "q.penale.base-47",
+      "canonicalLegacyId": 47,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 48,
+      "conceptId": "penale.base-48",
+      "questionId": "q.penale.base-48",
+      "canonicalLegacyId": 48,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 49,
+      "conceptId": "tuel.base-49",
+      "questionId": "q.tuel.base-49",
+      "canonicalLegacyId": 49,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 50,
+      "conceptId": "tuel.base-50",
+      "questionId": "q.tuel.base-50",
+      "canonicalLegacyId": 50,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 51,
+      "conceptId": "tuel.base-51",
+      "questionId": "q.tuel.base-51",
+      "canonicalLegacyId": 51,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 52,
+      "conceptId": "amministrativo.base-52",
+      "questionId": "q.amministrativo.base-52",
+      "canonicalLegacyId": 52,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 53,
+      "conceptId": "amministrativo.base-53",
+      "questionId": "q.amministrativo.base-53",
+      "canonicalLegacyId": 53,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 54,
+      "conceptId": "amministrativo.base-54",
+      "questionId": "q.amministrativo.base-54",
+      "canonicalLegacyId": 54,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 55,
+      "conceptId": "privacy.base-55",
+      "questionId": "q.privacy.base-55",
+      "canonicalLegacyId": 55,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 56,
+      "conceptId": "privacy.base-56",
+      "questionId": "q.privacy.base-56",
+      "canonicalLegacyId": 56,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 57,
+      "conceptId": "inglese.base-57",
+      "questionId": "q.inglese.base-57",
+      "canonicalLegacyId": 57,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 58,
+      "conceptId": "informatica.base-58",
+      "questionId": "q.informatica.base-58",
+      "canonicalLegacyId": 58,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 59,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 60,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 61,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 62,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 63,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 64,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 65,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 66,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 67,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 68,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 69,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 70,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 71,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 72,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 73,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 74,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 75,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 76,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 77,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 78,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 79,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 80,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 81,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 82,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 83,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 84,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 85,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 86,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 87,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 88,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 89,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 90,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 91,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 92,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 93,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 94,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 95,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 96,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 97,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 98,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 99,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 100,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 101,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 102,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 103,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 104,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 105,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 106,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 107,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 108,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 109,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 110,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 111,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 112,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 113,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 114,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 115,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 116,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 117,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 118,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 119,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 120,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 121,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 122,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 123,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 124,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 125,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 126,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 127,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 128,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 129,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 130,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 131,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 132,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 133,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 134,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 135,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 136,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 137,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 138,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 139,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 140,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 141,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 142,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 143,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 144,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 145,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 146,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 147,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 148,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 149,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 150,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 151,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 152,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 153,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 154,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 155,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 156,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 157,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 158,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 159,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 160,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 161,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 162,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 163,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 164,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 165,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 166,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 167,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 168,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 169,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 170,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 171,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 172,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 173,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 174,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 175,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 176,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 177,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 178,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 179,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 180,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 181,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 182,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 183,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 184,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 185,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 186,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 187,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 188,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 189,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 190,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 191,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 192,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 193,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 194,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 195,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 196,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 197,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 198,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 199,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 200,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 201,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 202,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 203,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 204,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 205,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 206,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 207,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 208,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 209,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 210,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 211,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 212,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 213,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 214,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 215,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 216,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 217,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 218,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 219,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 220,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 221,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 222,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 223,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 224,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 225,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 226,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 227,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 228,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 229,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 230,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 231,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 232,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 233,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 234,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 235,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 236,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 237,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 238,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 239,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 240,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 241,
+      "conceptId": "tulps.base-61",
+      "questionId": "q.tulps.base-61",
+      "canonicalLegacyId": 61,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 242,
+      "conceptId": "tulps.base-62",
+      "questionId": "q.tulps.base-62",
+      "canonicalLegacyId": 62,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 243,
+      "conceptId": "penale.base-63",
+      "questionId": "q.penale.base-63",
+      "canonicalLegacyId": 63,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 244,
+      "conceptId": "penale.base-64",
+      "questionId": "q.penale.base-64",
+      "canonicalLegacyId": 64,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 245,
+      "conceptId": "tuel.base-65",
+      "questionId": "q.tuel.base-65",
+      "canonicalLegacyId": 65,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "base",
+      "legacyId": 246,
+      "conceptId": "tuel.base-66",
+      "questionId": "q.tuel.base-66",
+      "canonicalLegacyId": 66,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "base",
+      "legacyId": 247,
+      "conceptId": "amministrativo.base-67",
+      "questionId": "q.amministrativo.base-67",
+      "canonicalLegacyId": 67,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "base",
+      "legacyId": 248,
+      "conceptId": "amministrativo.base-68",
+      "questionId": "q.amministrativo.base-68",
+      "canonicalLegacyId": 68,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 249,
+      "conceptId": "privacy.base-59",
+      "questionId": "q.privacy.base-59",
+      "canonicalLegacyId": 59,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "base",
+      "legacyId": 250,
+      "conceptId": "inglese.base-60",
+      "questionId": "q.inglese.base-60",
+      "canonicalLegacyId": 60,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 1,
+      "conceptId": "tulps.advanced-01",
+      "questionId": "q.tulps.advanced-01",
+      "canonicalLegacyId": 1,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 2,
+      "conceptId": "tulps.advanced-02",
+      "questionId": "q.tulps.advanced-02",
+      "canonicalLegacyId": 2,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 3,
+      "conceptId": "tulps.advanced-03",
+      "questionId": "q.tulps.advanced-03",
+      "canonicalLegacyId": 3,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 4,
+      "conceptId": "tulps.advanced-04",
+      "questionId": "q.tulps.advanced-04",
+      "canonicalLegacyId": 4,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 5,
+      "conceptId": "tulps.advanced-05",
+      "questionId": "q.tulps.advanced-05",
+      "canonicalLegacyId": 5,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 6,
+      "conceptId": "penale.advanced-06",
+      "questionId": "q.penale.advanced-06",
+      "canonicalLegacyId": 6,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 7,
+      "conceptId": "penale.advanced-07",
+      "questionId": "q.penale.advanced-07",
+      "canonicalLegacyId": 7,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 8,
+      "conceptId": "penale.advanced-08",
+      "questionId": "q.penale.advanced-08",
+      "canonicalLegacyId": 8,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 9,
+      "conceptId": "penale.advanced-09",
+      "questionId": "q.penale.advanced-09",
+      "canonicalLegacyId": 9,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 10,
+      "conceptId": "penale.advanced-10",
+      "questionId": "q.penale.advanced-10",
+      "canonicalLegacyId": 10,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 11,
+      "conceptId": "tuel.advanced-11",
+      "questionId": "q.tuel.advanced-11",
+      "canonicalLegacyId": 11,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 12,
+      "conceptId": "tuel.advanced-12",
+      "questionId": "q.tuel.advanced-12",
+      "canonicalLegacyId": 12,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 13,
+      "conceptId": "tuel.advanced-13",
+      "questionId": "q.tuel.advanced-13",
+      "canonicalLegacyId": 13,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 14,
+      "conceptId": "tuel.advanced-14",
+      "questionId": "q.tuel.advanced-14",
+      "canonicalLegacyId": 14,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 15,
+      "conceptId": "amministrativo.advanced-15",
+      "questionId": "q.amministrativo.advanced-15",
+      "canonicalLegacyId": 15,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 16,
+      "conceptId": "amministrativo.advanced-16",
+      "questionId": "q.amministrativo.advanced-16",
+      "canonicalLegacyId": 16,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 17,
+      "conceptId": "amministrativo.advanced-17",
+      "questionId": "q.amministrativo.advanced-17",
+      "canonicalLegacyId": 17,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 18,
+      "conceptId": "privacy.advanced-18",
+      "questionId": "q.privacy.advanced-18",
+      "canonicalLegacyId": 18,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 19,
+      "conceptId": "privacy.advanced-19",
+      "questionId": "q.privacy.advanced-19",
+      "canonicalLegacyId": 19,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 20,
+      "conceptId": "informatica.advanced-20",
+      "questionId": "q.informatica.advanced-20",
+      "canonicalLegacyId": 20,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 21,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 22,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 23,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 24,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 25,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 26,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 27,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 28,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 29,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 30,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 31,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 32,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 33,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 34,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 35,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 36,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 37,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 38,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 39,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 40,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 41,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 42,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 43,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 44,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 45,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 46,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 47,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 48,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 49,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 50,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 51,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 52,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 53,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 54,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 55,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 56,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 57,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 58,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 59,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 60,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 61,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 62,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 63,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 64,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 65,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 66,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 67,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 68,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 69,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 70,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 71,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 72,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 73,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 74,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 75,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 76,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 77,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 78,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 79,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 80,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 81,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 82,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 83,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 84,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 85,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 86,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 87,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 88,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 89,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 90,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 91,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 92,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 93,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 94,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 95,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 96,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 97,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 98,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 99,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 100,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 101,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 102,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 103,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 104,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 105,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 106,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 107,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 108,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 109,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 110,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 111,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 112,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 113,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 114,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 115,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 116,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 117,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 118,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 119,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 120,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 121,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 122,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 123,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 124,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 125,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 126,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 127,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 128,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 129,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 130,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 131,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 132,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 133,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 134,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 135,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 136,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 137,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 138,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 139,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 140,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 141,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 142,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 143,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 144,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 145,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 146,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 147,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 148,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 149,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 150,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 151,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 152,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 153,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 154,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 155,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 156,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 157,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 158,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 159,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 160,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 161,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 162,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 163,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 164,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 165,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 166,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 167,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 168,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 169,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 170,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 171,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 172,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 173,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 174,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 175,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 176,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 177,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 178,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 179,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 180,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 181,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 182,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 183,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 184,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 185,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 186,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 187,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 188,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 189,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 190,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 191,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 192,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 193,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 194,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 195,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 196,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 197,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 198,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 199,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 200,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 201,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 202,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 203,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 204,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "a",
+        "3": "b"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 205,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 206,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 207,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 208,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 209,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 210,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 211,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 212,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 213,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 214,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 215,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 216,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 217,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 218,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 219,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 220,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 221,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 222,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 223,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 224,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 225,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 226,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 227,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 228,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 229,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 230,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 231,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 232,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 233,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 234,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 235,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "d",
+        "1": "a",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 236,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "d",
+        "1": "b",
+        "2": "c",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 237,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "d",
+        "1": "c",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 238,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 239,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "c",
+        "1": "d",
+        "2": "b",
+        "3": "a"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 240,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "c",
+        "1": "a",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 241,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "b",
+        "1": "a",
+        "2": "d",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 242,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "b",
+        "1": "c",
+        "2": "d",
+        "3": "a"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 243,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 244,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "c",
+        "3": "b"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 245,
+      "conceptId": "privacy.advanced-23",
+      "questionId": "q.privacy.advanced-23",
+      "canonicalLegacyId": 23,
+      "optionMap": {
+        "0": "b",
+        "1": "d",
+        "2": "a",
+        "3": "c"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 1
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 246,
+      "conceptId": "inglese.advanced-24",
+      "questionId": "q.inglese.advanced-24",
+      "canonicalLegacyId": 24,
+      "optionMap": {
+        "0": "a",
+        "1": "b",
+        "2": "c",
+        "3": "d"
+      },
+      "correctOptionId": "c",
+      "legacyCorrectIndex": 2
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 247,
+      "conceptId": "tulps.advanced-25",
+      "questionId": "q.tulps.advanced-25",
+      "canonicalLegacyId": 25,
+      "optionMap": {
+        "0": "c",
+        "1": "b",
+        "2": "a",
+        "3": "d"
+      },
+      "correctOptionId": "d",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 248,
+      "conceptId": "penale.advanced-26",
+      "questionId": "q.penale.advanced-26",
+      "canonicalLegacyId": 26,
+      "optionMap": {
+        "0": "a",
+        "1": "d",
+        "2": "b",
+        "3": "c"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 249,
+      "conceptId": "tuel.advanced-21",
+      "questionId": "q.tuel.advanced-21",
+      "canonicalLegacyId": 21,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "d",
+        "3": "b"
+      },
+      "correctOptionId": "b",
+      "legacyCorrectIndex": 3
+    },
+    {
+      "edition": "advanced",
+      "legacyId": 250,
+      "conceptId": "amministrativo.advanced-22",
+      "questionId": "q.amministrativo.advanced-22",
+      "canonicalLegacyId": 22,
+      "optionMap": {
+        "0": "a",
+        "1": "c",
+        "2": "b",
+        "3": "d"
+      },
+      "correctOptionId": "a",
+      "legacyCorrectIndex": 0
+    }
+  ]
+}

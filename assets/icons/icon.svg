@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CagliariGPG">
+  <rect width="128" height="128" rx="26" fill="#123c5a"/>
+  <path d="M64 14 102 28v34c0 27-16 43-38 52C42 105 26 89 26 62V28Z" fill="#f4c95d"/>
+  <path d="M64 25 91 35v27c0 20-11 32-27 39-16-7-27-19-27-39V35Z" fill="#ffffff"/>
+  <path d="M45 64l13 13 27-30" fill="none" stroke="#123c5a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

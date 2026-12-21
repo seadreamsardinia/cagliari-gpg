@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "defaultProfileId": "preset-standard",
+  "note": "Preset ipotetici finché numero quesiti, durata e criteri ufficiali non saranno spiegati. Inglese e informatica sono separati ed escludibili nei profili personalizzati (valore 0).",
+  "presets": [
+    {
+      "profileId": "preset-breve",
+      "presetId": "breve",
+      "label": "Breve (ipotesi)",
+      "status": "ipotesi",
+      "source": "Preset di allenamento: modalità ufficiali non ancora spiegate",
+      "sourceDate": null,
+      "instructions": "Allenamento rapido. Inglese e informatica separati, escludibili azzerandoli nel profilo personalizzato.",
+      "questionCount": 15,
+      "durationMinutes": 18,
+      "passingScore": 10.5,
+      "pointsCorrect": 1,
+      "pointsWrong": 0,
+      "pointsBlank": 0,
+      "distribution": {
+        "tulps": 4,
+        "penale": 3,
+        "tuel": 2,
+        "amministrativo": 2,
+        "privacy": 2,
+        "inglese": 1,
+        "informatica": 1
+      }
+    },
+    {
+      "profileId": "preset-standard",
+      "presetId": "standard",
+      "label": "Standard 30×35 (ipotesi)",
+      "status": "ipotesi",
+      "source": "Bando Comune di Cagliari: soglia scritta 21/30; numero quesiti, durata e criteri dettagliati non ancora spiegati",
+      "sourceDate": "2026-12-21",
+      "instructions": "Preset ipotetico di allenamento. Quando saranno spiegate le modalità ufficiali, crea un profilo con stato «ufficiale», fonte e data.",
+      "questionCount": 30,
+      "durationMinutes": 35,
+      "passingScore": 21,
+      "pointsCorrect": 1,
+      "pointsWrong": 0,
+      "pointsBlank": 0,
+      "distribution": {
+        "tulps": 7,
+        "penale": 6,
+        "tuel": 5,
+        "amministrativo": 5,
+        "privacy": 4,
+        "inglese": 2,
+        "informatica": 1
+      }
+    },
+    {
+      "profileId": "preset-intensivo",
+      "presetId": "intensivo",
+      "label": "Intensivo (ipotesi)",
+      "status": "ipotesi",
+      "source": "Preset di allenamento: modalità ufficiali non ancora spiegate",
+      "sourceDate": null,
+      "instructions": "Allenamento lungo per resistenza e gestione del tempo. Non è il formato ufficiale.",
+      "questionCount": 45,
+      "durationMinutes": 50,
+      "passingScore": 31.5,
+      "pointsCorrect": 1,
+      "pointsWrong": 0,
+      "pointsBlank": 0,
+      "distribution": {
+        "tulps": 10,
+        "penale": 9,
+        "tuel": 7,
+        "amministrativo": 7,
+        "privacy": 6,
+        "inglese": 3,
+        "informatica": 3
+      }
+    }
+  ]
+}

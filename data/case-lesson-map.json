@@ -1,0 +1,295 @@
+{
+  "version": 2,
+  "updatedAt": "2026-12-21",
+  "count": 48,
+  "map": {
+    "case.base-01": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-02": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s4-flagranza-denuncia",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+    },
+    "case.base-03": {
+      "dispensaId": "dispensa-5",
+      "sectionId": "d5-s4-videosorveglianza",
+      "conceptId": null,
+      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+    },
+    "case.base-04": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s2-oggetto-limiti",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+    },
+    "case.base-05": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-06": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s5-reati-pa",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s5-reati-pa"
+    },
+    "case.base-07": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-08": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-09": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-10": {
+      "dispensaId": "dispensa-4",
+      "sectionId": "d4-s6-codice-comportamento",
+      "conceptId": null,
+      "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
+    },
+    "case.base-11": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s7-condotta-documentazione",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
+    },
+    "case.base-12": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-13": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s5-armi-formazione",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+    },
+    "case.base-14": {
+      "dispensaId": "dispensa-5",
+      "sectionId": "d5-s2-ruoli-base-diritti",
+      "conceptId": null,
+      "lessonRef": "dispensa-5#d5-s2-ruoli-base-diritti"
+    },
+    "case.base-15": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-16": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-17": {
+      "dispensaId": "dispensa-5",
+      "sectionId": "d5-s5-lavoratori-dpia-sicurezza",
+      "conceptId": null,
+      "lessonRef": "dispensa-5#d5-s5-lavoratori-dpia-sicurezza"
+    },
+    "case.base-18": {
+      "dispensaId": "dispensa-4",
+      "sectionId": "d4-s6-codice-comportamento",
+      "conceptId": null,
+      "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
+    },
+    "case.base-19": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s7-condotta-documentazione",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
+    },
+    "case.base-20": {
+      "dispensaId": "dispensa-7",
+      "sectionId": "d7-s6-video-incidenti",
+      "conceptId": null,
+      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+    },
+    "case.base-21": {
+      "dispensaId": "dispensa-4",
+      "sectionId": "d4-s6-codice-comportamento",
+      "conceptId": null,
+      "lessonRef": "dispensa-4#d4-s6-codice-comportamento"
+    },
+    "case.base-22": {
+      "dispensaId": "dispensa-4",
+      "sectionId": "d4-s1-procedimento",
+      "conceptId": null,
+      "lessonRef": "dispensa-4#d4-s1-procedimento"
+    },
+    "case.base-23": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.base-24": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s7-condotta-documentazione",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
+    },
+    "case.advanced-01": {
+      "dispensaId": "dispensa-3",
+      "sectionId": "d3-s1-comune-fonti",
+      "conceptId": null,
+      "lessonRef": "dispensa-3#d3-s1-comune-fonti"
+    },
+    "case.advanced-02": {
+      "dispensaId": "dispensa-3",
+      "sectionId": "d3-s4-ordinanze-crisi",
+      "conceptId": null,
+      "lessonRef": "dispensa-3#d3-s4-ordinanze-crisi"
+    },
+    "case.advanced-03": {
+      "dispensaId": "dispensa-7",
+      "sectionId": "d7-s2-phishing-malware",
+      "conceptId": null,
+      "lessonRef": "dispensa-7#d7-s2-phishing-malware"
+    },
+    "case.advanced-04": {
+      "dispensaId": "dispensa-5",
+      "sectionId": "d5-s4-videosorveglianza",
+      "conceptId": null,
+      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+    },
+    "case.advanced-05": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s4-flagranza-denuncia",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s4-flagranza-denuncia"
+    },
+    "case.advanced-06": {
+      "dispensaId": "dispensa-3",
+      "sectionId": "d3-s5-indirizzo-gestione",
+      "conceptId": null,
+      "lessonRef": "dispensa-3#d3-s5-indirizzo-gestione"
+    },
+    "case.p2-01": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.p2-02": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.p2-03": {
+      "dispensaId": "dispensa-5",
+      "sectionId": "d5-s3-portineria-registri",
+      "conceptId": null,
+      "lessonRef": "dispensa-5#d5-s3-portineria-registri"
+    },
+    "case.p2-04": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s2-oggetto-limiti",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s2-oggetto-limiti"
+    },
+    "case.p2-05": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.p2-06": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.p2-07": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.p2-08": {
+      "dispensaId": "dispensa-5",
+      "sectionId": "d5-s3-portineria-registri",
+      "conceptId": null,
+      "lessonRef": "dispensa-5#d5-s3-portineria-registri"
+    },
+    "case.p2-09": {
+      "dispensaId": "dispensa-3",
+      "sectionId": "d3-s2-consiglio",
+      "conceptId": null,
+      "lessonRef": "dispensa-3#d3-s2-consiglio"
+    },
+    "case.p2-10": {
+      "dispensaId": "dispensa-5",
+      "sectionId": "d5-s4-videosorveglianza",
+      "conceptId": null,
+      "lessonRef": "dispensa-5#d5-s4-videosorveglianza"
+    },
+    "case.p2-11": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s7-condotta-documentazione",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s7-condotta-documentazione"
+    },
+    "case.p2-12": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s6-patrimonio-persona",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s6-patrimonio-persona"
+    },
+    "case.p2-13": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s5-armi-formazione",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s5-armi-formazione"
+    },
+    "case.p2-14": {
+      "dispensaId": "dispensa-2",
+      "sectionId": "d2-s5-reati-pa",
+      "conceptId": null,
+      "lessonRef": "dispensa-2#d2-s5-reati-pa"
+    },
+    "case.p2-15": {
+      "dispensaId": "dispensa-6",
+      "sectionId": "d6-s4-emergenze",
+      "conceptId": null,
+      "lessonRef": "dispensa-6#d6-s4-emergenze"
+    },
+    "case.p2-16": {
+      "dispensaId": "dispensa-1",
+      "sectionId": "d1-s6-procedure-operative",
+      "conceptId": null,
+      "lessonRef": "dispensa-1#d1-s6-procedure-operative"
+    },
+    "case.p2-17": {
+      "dispensaId": "dispensa-4",
+      "sectionId": "d4-s4-accesso",
+      "conceptId": null,
+      "lessonRef": "dispensa-4#d4-s4-accesso"
+    },
+    "case.p2-18": {
+      "dispensaId": "dispensa-7",
+      "sectionId": "d7-s6-video-incidenti",
+      "conceptId": null,
+      "lessonRef": "dispensa-7#d7-s6-video-incidenti"
+    }
+  }
+}

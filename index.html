@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="CagliariGPG P2: studio per il concorso Guardia Particolare Giurata del Comune di Cagliari, con missione quotidiana, ripasso programmato, simulazioni con profili esame, urna orale, casi a bivi, PWA offline e gamification personale. Dati solo sul dispositivo.">
+  <meta name="theme-color" content="#123c5a">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>CagliariGPG — Studio P2</title>
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CagliariGPG">
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+  <header class="app-header">
+    <div class="brand">
+      <img src="assets/icons/icon.svg" alt="" width="44" height="44">
+      <div>
+        <p class="eyebrow">Comune di Cagliari · GPG</p>
+        <h1>CagliariGPG</h1>
+      </div>
+    </div>
+    <p class="version-badge">P2 · dati locali · offline</p>
+  </header>
+
+  <main id="main" class="app-main" tabindex="-1">
+    <div id="loading" class="card" role="status">Caricamento contenuti…</div>
+    <div id="fatal-error" class="card error-card" role="alert" hidden></div>
+
+    <section id="view-home" class="view" aria-labelledby="home-title" hidden>
+      <div class="hero card">
+        <p class="eyebrow">Studio personale · 15–20 minuti</p>
+        <h2 id="home-title" tabindex="-1">Oggi si riparte dai progressi veri</h2>
+        <p id="home-summary">Concetti distinti verificati, domande riprovabili, simulazioni, urna orale e casi a bivi.</p>
+        <div class="action-row">
+          <button class="button primary" type="button" id="hero-mission">Missione di oggi</button>
+          <button class="button" type="button" data-go="study">Studia libero</button>
+          <button class="button" type="button" data-go="simulation">Simulazione</button>
+          <button class="button" type="button" data-go="oral">Urna orale</button>
+        </div>
+      </div>
+
+      <section class="card" aria-labelledby="dashboard-title">
+        <div class="section-heading"><h3 id="dashboard-title">Percorso personale</h3><button class="text-button" type="button" data-go="progress">Mappa, badge e sfide</button></div>
+        <div id="home-dashboard"></div>
+      </section>
+
+      <section class="card" aria-labelledby="mission-title">
+        <div class="section-heading"><h3 id="mission-title">Missione quotidiana</h3><span id="mission-badge" class="pill"></span></div>
+        <div id="mission-summary"></div>
+        <div class="action-row">
+          <button class="button primary" type="button" id="mission-start">Inizia missione</button>
+          <button class="button" type="button" id="mission-restart" hidden>Rigenera missione</button>
+        </div>
+        <p class="muted">Composizione adattiva senza concetti duplicati: ripassi scaduti, nuovi/fragili, trabocchetti, mini-caso e micro-inglese. Interrompi pure: riprendi da dove eri rimasto.</p>
+      </section>
+
+      <section class="card" aria-labelledby="diagnosis-title">
+        <h3 id="diagnosis-title">Diagnosi breve (facoltativa)</h3>
+        <div id="diagnosis-summary"></div>
+        <div class="action-row">
+          <button class="button" type="button" id="diagnosis-start">Avvia diagnosi (14 attività)</button>
+          <button class="button" type="button" id="diagnosis-skip">Salta per ora</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="plan-title">
+        <div class="section-heading"><h3 id="plan-title">Piano di studio</h3><button class="text-button" type="button" data-go="settings">Modifica</button></div>
+        <div id="plan-summary"></div>
+        <div id="week-view" class="week-view" aria-label="Vista settimana"></div>
+      </section>
+
+      <div id="import-callout" class="card notice-card">
+        <h3>Hai progressi nella vecchia app?</h3>
+        <p>Importa uno o entrambi i JSON Base/Avanzata. Vedrai un’anteprima prima di modificare qualsiasi dato.</p>
+        <button class="button" type="button" data-go="progress">Recupera i progressi</button>
+      </div>
+
+      <section class="card" aria-labelledby="stats-title">
+        <div class="section-heading">
+          <h3 id="stats-title">Progressi reali</h3>
+          <button class="text-button" type="button" data-go="progress">Dettagli</button>
+        </div>
+        <div id="home-stats" class="stat-grid"></div>
+        <div id="subject-stats" class="subject-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="next-steps-title">
+        <p class="eyebrow">Domanda regolarmente presentata</p>
+        <h3 id="next-steps-title">Prossime tappe</h3>
+        <div id="next-steps"></div>
+        <p class="muted">I preset di simulazione sono <strong>ipotetici</strong> finché non saranno spiegate le modalità ufficiali: quando accadrà, crea un profilo «ufficiale» con fonte e data nella sezione Simulazione.</p>
+      </section>
+    </section>
+
+    <section id="view-study" class="view" aria-labelledby="study-title" hidden>
+      <div class="card">
+        <p class="eyebrow">Quiz riprovabile</p>
+        <h2 id="study-title" tabindex="-1">Studia per concetti</h2>
+        <p>Le opzioni vengono mescolate a ogni tentativo. Missione e diagnosi si svolgono qui; dopo il feedback vedrai fonte, sezione di dispensa pertinente e prossima scadenza di ripasso.</p>
+        <form id="study-form" class="form-grid">
+          <label>
+            Modalità
+            <select id="study-mode" name="mode">
+              <option value="all">Tutti i concetti</option>
+              <option value="subject">Una materia</option>
+              <option value="new">Nuovi concetti</option>
+              <option value="fragile">Errori e fragili</option>
+              <option value="trap">Trabocchetti</option>
+              <option value="bookmarks">Segnalibri</option>
+              <option value="due">Ripassi in scadenza</option>
+            </select>
+          </label>
+          <label>
+            Materia
+            <select id="study-subject" name="subject"></select>
+          </label>
+          <label>
+            Domande nella sessione
+            <select id="study-count" name="count">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+            </select>
+          </label>
+          <button class="button primary" type="submit">Avvia sessione</button>
+        </form>
+        <p id="study-availability" class="muted" aria-live="polite"></p>
+      </div>
+      <div id="quiz-area"></div>
+    </section>
+
+    <section id="view-simulation" class="view" aria-labelledby="simulation-title" hidden>
+      <div class="card">
+        <p class="eyebrow">Prova scritta · profilo esame configurabile</p>
+        <h2 id="simulation-title" tabindex="-1">Simulazione senza ripetizioni</h2>
+        <div id="simulation-profile"></div>
+        <div id="simulation-actions" class="action-row"></div>
+        <div id="exam-profile-editor"></div>
+      </div>
+      <div id="simulation-area"></div>
+    </section>
+
+    <section id="view-oral" class="view" aria-labelledby="oral-title" hidden>
+      <div class="card">
+        <p class="eyebrow">Prova orale · allenamento locale</p>
+        <h2 id="oral-title" tabindex="-1">Urna orale e simulazione completa</h2>
+        <p>Estrai materia, domanda, caso, inglese o informatica. Prima prova a rispondere a voce: scaletta e modello compaiono solo dopo il tentativo. Registrazione audio facoltativa, solo su questo dispositivo, mai caricata online.</p>
+        <form id="oral-form" class="form-grid">
+          <label>Estrazione
+            <select id="oral-kind">
+              <option value="materia">Materia (a scelta o casuale)</option>
+              <option value="domanda">Domanda casuale</option>
+              <option value="caso">Caso pratico</option>
+              <option value="inglese">Inglese operativo</option>
+              <option value="informatica">Informatica</option>
+            </select>
+          </label>
+          <label>Materia (per estrazione materia/domanda)
+            <select id="oral-subject"></select>
+          </label>
+          <label>Preparazione (minuti)
+            <select id="oral-prep"><option value="0">0</option><option value="1">1</option><option value="2" selected>2 (consigliata)</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+          </label>
+          <label>Esposizione (minuti)
+            <select id="oral-exposure"><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select>
+          </label>
+          <button class="button primary" type="submit">Estrai dall’urna</button>
+          <button class="button" type="button" id="oral-simulation-start">Simulazione orale completa</button>
+        </form>
+        <p class="muted">Simulazione completa: 5 materie + caso + inglese + informatica, punteggi separati e incrementi inglese/informatica con riferimento massimo 1,5 ciascuno. Report prudente, non una previsione del voto.</p>
+        <div id="oral-weak"></div>
+      </div>
+      <div id="oral-area"></div>
+      <section class="card" aria-labelledby="oral-history-title">
+        <h3 id="oral-history-title">Storico orale</h3>
+        <div id="oral-history"></div>
+      </section>
+    </section>
+
+    <section id="view-materials" class="view" aria-labelledby="materials-title" hidden>
+      <div class="card">
+        <p class="eyebrow">Casi e teoria</p>
+        <h2 id="materials-title" tabindex="-1">Materiali</h2>
+        <p id="materials-summary"></p><p class="muted">Ogni caso può essere svolto come <strong>caso a bivi</strong> (scelte con punteggio sicurezza, legalità, comunicazione, documentazione) oppure consultato con soluzione e rubrica.</p>
+        <div class="segmented" role="tablist" aria-label="Tipo di materiale">
+          <button type="button" role="tab" aria-selected="true" data-material-tab="cases">Casi pratici</button>
+          <button type="button" role="tab" aria-selected="false" data-material-tab="manual">Prontuario</button>
+          <button type="button" role="tab" aria-selected="false" data-material-tab="dispense">Dispense</button>
+        </div>
+        <label class="search-label">
+          Cerca nei materiali
+          <input id="materials-search" type="search" autocomplete="off" placeholder="Es. videosorveglianza, Prefetto, accesso">
+        </label>
+      </div>
+      <div id="branching-area"></div>
+      <div id="materials-area"></div>
+    </section>
+
+    <section id="view-progress" class="view" aria-labelledby="progress-title" hidden>
+      <div class="card">
+        <p class="eyebrow">Dati sul dispositivo</p>
+        <h2 id="progress-title" tabindex="-1">Progressi e backup</h2>
+        <div id="progress-stats" class="stat-grid"></div>
+        <div id="migration-status"></div>
+      </div>
+
+      <section class="card" aria-labelledby="gamification-title">
+        <h3 id="gamification-title">Percorso: XP, gradi, badge e mappa di Cagliari</h3>
+        <div id="gamification-dashboard"></div>
+      </section>
+
+      <section class="card" aria-labelledby="mastery-title">
+        <h3 id="mastery-title">Padronanza e preparazione</h3>
+        <div id="mastery-detail"></div>
+      </section>
+
+      <section class="card" aria-labelledby="error-notes-title">
+        <h3 id="error-notes-title">Segnalazioni di possibile errore</h3>
+        <p class="muted">Note salvate solo su questo dispositivo: copiale o esportale per farle verificare.</p>
+        <div id="error-notes-list"></div>
+        <div class="action-row">
+          <button class="button" type="button" id="error-notes-copy">Copia tutte le note</button>
+          <button class="button" type="button" id="error-notes-export">Esporta note JSON</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="legacy-import-title">
+        <h3 id="legacy-import-title">Recupera i vecchi JSON</h3>
+        <p>Seleziona uno o due file esportati dalle vecchie app. Il formato legacy non contiene l’edizione: dovrai confermare Base o Avanzata per ciascun file e controllare l’anteprima.</p>
+        <label class="file-label">
+          File JSON legacy
+          <input id="legacy-files" type="file" accept=".json,application/json" multiple>
+        </label>
+        <div id="legacy-file-list"></div>
+        <div class="action-row">
+          <button id="legacy-preview-button" class="button primary" type="button" disabled>Mostra anteprima</button>
+          <button id="legacy-clear-button" class="button" type="button">Cancella selezione</button>
+        </div>
+        <div id="legacy-preview" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="backup-title">
+        <h3 id="backup-title">Backup nuovo formato</h3>
+        <p>Il backup P2 (schema v4) contiene progressi, tentativi, missioni, diagnosi, simulazioni con snapshot del profilo, profili esame, orale, casi a bivi, XP/badge/mappa/sfide, segnalibri, note, migrazioni e impostazioni, con checksum SHA-256. I backup P0 (v2) e P1 (v3) vengono migrati senza perdita; le registrazioni audio non sono nel backup.</p>
+        <div class="action-row">
+          <button id="export-backup" class="button primary" type="button">Esporta backup</button>
+          <label class="button file-button">
+            Importa backup
+            <input id="backup-file" type="file" accept=".json,application/json">
+          </label>
+        </div>
+        <div id="backup-preview" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
+        <h3 id="history-title">Cronologia: tentativi, missioni, diagnosi, simulazioni, orale, casi a bivi</h3>
+        <div id="history-list"></div>
+      </section>
+    </section>
+
+    <section id="view-settings" class="view" aria-labelledby="settings-title" hidden>
+      <div class="card">
+        <p class="eyebrow">Preferenze locali</p>
+        <h2 id="settings-title" tabindex="-1">Impostazioni</h2>
+        <form id="settings-form" class="form-grid">
+          <label>
+            Nome visualizzato
+            <input id="setting-name" type="text" autocomplete="name" maxlength="60">
+          </label>
+          <label>
+            Missione quotidiana
+            <select id="setting-goal">
+              <option value="5">5 minuti</option>
+              <option value="10">10 minuti</option>
+              <option value="15">15 minuti (consigliata)</option>
+              <option value="20">20 minuti</option>
+            </select>
+          </label>
+          <label>
+            Giorni di studio a settimana
+            <select id="setting-weekly-days">
+              <option value="3">3 giorni</option>
+              <option value="4">4 giorni</option>
+              <option value="5">5 giorni</option>
+              <option value="6">6 giorni (consigliato)</option>
+              <option value="7">7 giorni</option>
+            </select>
+          </label>
+          <label>
+            Data obiettivo (facoltativa)
+            <input id="setting-target-date" type="date">
+          </label>
+          <label>
+            Dimensione testo
+            <select id="setting-text-size">
+              <option value="normal">Normale</option>
+              <option value="large">Grande</option>
+              <option value="xlarge">Molto grande</option>
+            </select>
+          </label>
+          <label class="check-line"><input type="checkbox" id="setting-sound"><span>Suoni di conferma (disattivati di default)</span></label>
+          <label class="check-line"><input type="checkbox" id="setting-contrast"><span>Contrasto elevato</span></label>
+          <label class="check-line"><input type="checkbox" id="setting-reduce-motion"><span>Riduci animazioni</span></label>
+          <label>
+            Prossima tappa personalizzata
+            <input id="setting-next-step" type="text" maxlength="140" placeholder="Es. Controllare ammissione su InPA">
+          </label>
+          <button class="button primary" type="submit">Salva impostazioni</button>
+        </form>
+        <p id="settings-message" class="muted" aria-live="polite"></p>
+      </div>
+
+      <section class="card" aria-labelledby="pwa-title">
+        <h3 id="pwa-title">App installabile e offline (PWA)</h3>
+        <div id="pwa-status"></div>
+        <div class="action-row">
+          <button class="button primary" type="button" id="pwa-install" hidden>Installa CagliariGPG</button>
+          <button class="button" type="button" id="pwa-update" hidden>Aggiorna ora alla nuova versione</button>
+        </div>
+        <p class="muted"><strong>Android (Chrome):</strong> menu ⋮ → «Installa app» oppure «Aggiungi a schermata Home». <strong>iPhone/iPad (Safari):</strong> Condividi → «Aggiungi alla schermata Home». Dopo la prima apertura online, shell, domande, casi, icone e dispense PDF sono disponibili offline. Nessun tracciamento, nessuna notifica.</p>
+      </section>
+
+      <section class="card danger-zone" aria-labelledby="reset-title">
+        <h3 id="reset-title">Azzera i progressi locali</h3>
+        <p>Prima dell’azzeramento verrà scaricato un backup completo. L’operazione non modifica i file JSON già esportati.</p>
+        <button id="reset-progress" class="button danger" type="button">Scarica backup e azzera</button>
+      </section>
+
+      <section class="card" aria-labelledby="about-title">
+        <h3 id="about-title">Limiti e garanzie della P2</h3>
+        <ul>
+          <li>Banca dati data-driven: l’app si adatta al numero di concetti/casi verificati presenti nei JSON.</li>
+          <li>Preset di simulazione ipotetici finché le modalità ufficiali non saranno spiegate: il profilo ufficiale si crea con fonte, data e istruzioni.</li>
+          <li>Nessun account, backend, notifica o tracciamento. Sfide solo tramite codice locale condiviso a mano.</li>
+          <li>Offline completo dopo la prima apertura online (PWA). Aggiornamenti solo dopo tua conferma.</li>
+          <li>XP, badge e mappa sono motivazione personale: non bloccano contenuti e non misurano la probabilità di superamento.</li>
+          <li>Audio orale facoltativo e solo locale: non viene caricato né incluso nel backup.</li>
+          <li>La readiness e i report orali sono qualitativi e prudenti, non previsioni ufficiali.</li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navigazione principale">
+    <button type="button" data-nav="home" aria-current="page"><span aria-hidden="true">⌂</span>Oggi</button>
+    <button type="button" data-nav="study"><span aria-hidden="true">?</span>Studia</button>
+    <button type="button" data-nav="simulation"><span aria-hidden="true">◷</span>Simula</button>
+    <button type="button" data-nav="oral"><span aria-hidden="true">🎙</span>Orale</button>
+    <button type="button" data-nav="materials"><span aria-hidden="true">▤</span>Materiali</button>
+    <button type="button" data-nav="progress"><span aria-hidden="true">↥</span>Progressi</button>
+    <button type="button" data-nav="settings"><span aria-hidden="true">⚙</span>Altro</button>
+  </nav>
+
+  <div id="update-banner" class="toast update-banner" role="status" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
