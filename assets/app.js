@@ -1,10 +1,47 @@
 "use strict";
 
-/* CagliariGPG P2.2.1 “Percorso libero” — core logic + UI. No external dependencies, no tracking, no notifications. */
+/* CagliariGPG P2.3.1 “Semplice” — logica + interfaccia. Nessuna dipendenza esterna,
+   nessun tracciamento, nessuna notifica, nessun account.
+   Dati: archivio locale stabile (chiave senza numero di versione). La partenza
+   pulita avviene una sola volta ignorando i vecchi dati; da lì in poi ogni
+   aggiornamento conserva i progressi con migrazioni automatiche non distruttive.
+   Fase 1+Fase 2 audit P2.3; Fase 3 (validità prove) non inclusa. */
 const CagliariGPGCore = (() => {
-  const APP_VERSION = "0.4.1-p2.2.1";
-  const SCHEMA_VERSION = 5;
-  const SUPPORTED_SCHEMA_VERSIONS = [2, 3, 4, 5];
+  const APP_VERSION = "0.5.1-p2.3.1";
+  const SCHEMA_VERSION = 6;
+  /* Primo schema dei nuovi progressi (P2.3/P2.3.1). Gli schemi precedenti (<=5) sono
+     vecchi dati da ignorare alla partenza pulita, mai da migrare. Le versioni
+     future aggiungono un passo in SCHEMA_MIGRATIONS e alzano SCHEMA_VERSION,
+     senza cambiare chiave di archivio e senza azzerare nulla. */
+  const MIN_SUPPORTED_SCHEMA_VERSION = 6;
+  const SUPPORTED_SCHEMA_VERSIONS = [6];
+  const CLEAN_START_VERSION = "p2.3.1";
+  /* Chiavi stabili: NON rinominarle nelle versioni future. */
+  const STORAGE_KEYS = {
+    main: "cagliari_gpg_state",
+    snapshots: ["cagliari_gpg_state_copia_a", "cagliari_gpg_state_copia_b"],
+    snapshotMeta: "cagliari_gpg_state_copie_meta",
+    undo: "cagliari_gpg_state_annulla_import",
+    beforeMigration: "cagliari_gpg_state_prima_aggiornamento"
+  };
+  /* Chiavi note delle versioni precedenti (fino a P2.2.1): alla partenza pulita
+     vengono rimosse automaticamente, senza chiedere nulla. Solo queste chiavi:
+     Dati di altri siti/app non CagliariGPG non vengono toccati; i vecchi
+     dati CagliariGPG sullo stesso indirizzo (inclusa la vecchia app
+     concorso nello stesso browser) vengono rimossi: nessun ritorno con
+     progressi alla vecchia app dopo la prima apertura riuscita P2.3.1. */
+  const OLD_STORAGE_KEYS = [
+    "cagliari_gpg_p221_state_v5", "cagliari_gpg_p221_snapshot_a", "cagliari_gpg_p221_snapshot_b",
+    "cagliari_gpg_p221_snapshot_meta", "cagliari_gpg_p221_import_undo_v5",
+    "cagliari_gpg_p2_state_v4", "cagliari_gpg_p1_state_v3", "cagliari_gpg_p0_state_v2",
+    "cagliari_gpg_p2_import_undo_v4", "cagliari_gpg_p1_import_undo_v3", "cagliari_gpg_p0_import_undo_v2",
+    "cagliari_gpg_quiz_v1", "cagliari_gpg_quiz_avanzato_v1", "cagliari_gpg_hub_links_v1"
+  ].flatMap((key) => [key, `${key}_corrupt_backup`, `${key}_corrupt_backup_prev`]);
+  /* Passi di migrazione schema -> schema+1, applicati in ordine e senza perdita.
+     Esempio per il futuro: 6: (state) => { state.nuovoCampo = ...; } e poi
+     SCHEMA_VERSION = 7. Prima di scrivere i dati migrati l'app conserva una
+     copia interna dei dati precedenti (STORAGE_KEYS.beforeMigration). */
+  const SCHEMA_MIGRATIONS = {};
   const SESSION_MINUTES = [5, 10, 15, 20, 30];
 
 
@@ -44,7 +81,7 @@ const CagliariGPGCore = (() => {
       createdAt: nowIso,
       updatedAt: nowIso,
       profile: { displayName: "", dailyGoalMinutes: 15, preferredSessionMinutes: 15, weeklyGoalDays: 6, targetDate: null },
-      settings: { textSize: "normal", customNextStep: "", highContrast: false, reduceMotion: false, soundEnabled: false, oralPrepMinutes: 2, oralExposureMinutes: 4, freshStartVersion: "p2.2.1", preexistingStateDetected: false, freshStartConfirmedAt: null },
+      settings: { textSize: "normal", customNextStep: "", highContrast: false, reduceMotion: false, soundEnabled: false, oralPrepMinutes: 2, oralExposureMinutes: 4, cleanStartVersion: CLEAN_START_VERSION, cleanStartAt: nowIso, lastSeenAppVersion: APP_VERSION },
       concepts: {},
       attempts: [],
       simulations: [],
@@ -91,7 +128,7 @@ const CagliariGPGCore = (() => {
     oralSessions: 300, oralSimulations: 100, branchingCaseRuns: 500,
     caseReviews: 2000, errorNotes: 300, migrations: 100, bookmarks: 500,
     concepts: 1000, xpEvents: 12000, challenges: 50, customExamProfiles: 20, lessonProgress: 200,
-    legacyFileBytes: 2 * 1024 * 1024, backupFileBytes: 10 * 1024 * 1024,
+    backupFileBytes: 10 * 1024 * 1024,
     backupWarnBytes: 8 * 1024 * 1024, stateBudgetBytes: 4 * 1024 * 1024,
     profileFileBytes: 1024 * 1024, challengeCodeChars: 4000
   };
@@ -415,14 +452,16 @@ const CagliariGPGCore = (() => {
   function sanitizeSessionItems(raw) {
     if (!Array.isArray(raw)) return [];
     return raw.slice(0, 60).filter(isPlainObject).map((item) => ({
-      kind: item.kind === "case" ? "case" : "question",
+      kind: ["case", "reading"].includes(item.kind) ? item.kind : "question",
       questionId: cleanId(item.questionId) || null,
       caseId: cleanId(item.caseId) || null,
+      lessonId: cleanId(item.lessonId) || null,
       conceptId: cleanId(item.conceptId) || null,
       subject: cleanString(item.subject, 40) || null,
       role: cleanString(item.role, 40) || "studio",
       immediateRetry: item.immediateRetry === true
-    })).filter((item) => item.questionId || item.caseId);
+    })).filter((item) => item.questionId || item.caseId
+      || (item.kind === "reading" && item.lessonId));
   }
   function sanitizeSessionResults(raw, items = []) {
     const out = {};
@@ -437,6 +476,7 @@ const CagliariGPGCore = (() => {
       if (item) {
         if (item.kind === "question" && cleanId(r.questionId) !== item.questionId) return;
         if (item.kind === "case" && cleanId(r.caseId) !== item.caseId) return;
+        if (item.kind === "reading" && cleanId(r.lessonId) !== item.lessonId) return;
       }
       out[key] = {
         questionId: cleanId(r.questionId) || null,
@@ -446,6 +486,8 @@ const CagliariGPGCore = (() => {
         confidence: cleanInt(r.confidence, 1, 4, 2),
         optionOrder: Array.isArray(r.optionOrder) ? r.optionOrder.slice(0, 8).map((o) => cleanId(o, 16)).filter(Boolean) : [],
         caseId: cleanId(r.caseId) || null,
+        lessonId: cleanId(r.lessonId) || null,
+        confirmed: r.confirmed === true,
         rating: cleanString(r.rating, 80) || null
       };
     });
@@ -465,7 +507,7 @@ const CagliariGPGCore = (() => {
       id: cleanId(raw.id) || generatedId("mission", raw),
       dateKey: isValidDateKey(raw.dateKey) ? raw.dateKey : null,
       minutes: SESSION_MINUTES.includes(Number(raw.minutes)) ? Number(raw.minutes) : 15,
-      sessionKind: ["free-lesson", "free-review", "free-mixed", "mission"].includes(raw.sessionKind) ? raw.sessionKind : "mission",
+      sessionKind: ["free-lesson", "free-review", "free-mixed", "free-quiz", "mission"].includes(raw.sessionKind) ? raw.sessionKind : "mission",
       lessonId: cleanId(raw.lessonId) || null,
       subject: cleanString(raw.subject, 40) || null,
       status: ["in-progress", "completed", "interrupted"].includes(raw.status) ? raw.status : (active ? "in-progress" : "completed"),
@@ -517,7 +559,7 @@ const CagliariGPGCore = (() => {
           rate: cleanNum(row.rate, 0, 1, 0),
           label: cleanString(row.label, 200)
         })) : [],
-        note: cleanString(s.note, 500) || "Diagnosi orientativa: non è un esame."
+        note: cleanString(s.note, 500) || "Prova iniziale orientativa: non è un esame."
       }
     };
   }
@@ -556,14 +598,14 @@ const CagliariGPGCore = (() => {
     return {
       id: cleanId(raw.id) || generatedId("migration", raw),
       fingerprint: cleanString(raw.fingerprint, 160) || null,
-      type: cleanString(raw.type, 40) || "legacy-json",
+      type: cleanString(raw.type, 40) || "import",
       edition: ["base", "advanced"].includes(raw.edition) ? raw.edition : null,
       fileName: cleanString(raw.fileName, 255),
       importedAt: cleanIso(raw.importedAt),
       mode: ["merge", "replace"].includes(raw.mode) ? raw.mode : null,
       validAnswers: cleanInt(raw.validAnswers, 0, 1000),
       invalidAnswers: cleanInt(raw.invalidAnswers, 0, 1000),
-      rawPayload: minimizeLegacyPayload(raw.rawPayload)
+      rawPayload: sanitizeMigrationPayload(raw.rawPayload)
     };
   }
   function sanitizeBranchScores(raw) {
@@ -797,11 +839,9 @@ const CagliariGPGCore = (() => {
       ttsEnabled: settings.ttsEnabled !== false,
       ttsRate: cleanNum(settings.ttsRate, 0.6, 1.2, 0.9),
       ttsVoice: cleanString(settings.ttsVoice, 200),
-      onboardingSeenAt: cleanIso(settings.onboardingSeenAt),
-      legacyDetectDismissedAt: cleanIso(settings.legacyDetectDismissedAt),
-      freshStartVersion: cleanString(settings.freshStartVersion, 20) || null,
-      preexistingStateDetected: settings.preexistingStateDetected === true,
-      freshStartConfirmedAt: cleanIso(settings.freshStartConfirmedAt)
+      cleanStartVersion: cleanString(settings.cleanStartVersion, 20) || CLEAN_START_VERSION,
+      cleanStartAt: cleanIso(settings.cleanStartAt),
+      lastSeenAppVersion: cleanString(settings.lastSeenAppVersion, 40) || null
     };
     state.concepts = {};
     if (isPlainObject(raw.concepts)) {
@@ -895,218 +935,18 @@ const CagliariGPGCore = (() => {
     return { state, beforeBytes, afterBytes: estimateStateBytes(state), trimmed, overBudget: estimateStateBytes(state) > maxBytes };
   }
 
-  function minimizeLegacyPayload(payload) {
-    // rawPayload minimizzato: solo risposte valide, niente campi extra arbitrari.
+  function sanitizeMigrationPayload(payload) {
+    // Solo risposte valide in forma minima; nessun campo arbitrario conservato.
     const answers = {};
     if (isPlainObject(payload) && isPlainObject(payload.answers)) {
-      Object.entries(payload.answers).slice(0, 1000).forEach(([key, value]) => {
-        if (/^(0|[1-9]\d*)$/.test(key) && Number(key) >= 1 && Number(key) <= 250
-            && Number.isInteger(value) && value >= 0 && value <= 3) {
-          answers[key] = value;
-        }
+      Object.keys(payload.answers).slice(0, 1000).forEach((key) => {
+        const value = payload.answers[key];
+        if (/^\d+$/.test(key) && Number.isInteger(value) && value >= 0 && value <= 20) answers[key] = value;
       });
     }
     return { answers };
   }
-  function validateLegacyPayload(payload) {
-    const errors = [];
-    const validEntries = [];
-    const invalidEntries = [];
-    if (!isPlainObject(payload)) {
-      return { ok: false, errors: ["Il file non contiene un oggetto JSON valido."], validEntries, invalidEntries, extraFields: 0 };
-    }
-    const extraFields = Object.keys(payload).filter((key) => key !== "answers").length;
-    if (!Object.prototype.hasOwnProperty.call(payload, "answers")) {
-      return { ok: false, errors: ["Manca la proprietà answers."], validEntries, invalidEntries, extraFields };
-    }
-    if (!isPlainObject(payload.answers)) {
-      return { ok: false, errors: ["answers deve essere un oggetto, non null, array o valore semplice."], validEntries, invalidEntries, extraFields };
-    }
-    const entries = Object.entries(payload.answers);
-    if (entries.length > 2000) {
-      return { ok: false, errors: ["File legacy con troppi record: importazione annullata."], validEntries, invalidEntries, extraFields };
-    }
-    entries.forEach(([rawId, rawValue]) => {
-      const id = Number(rawId);
-      const validId = /^(0|[1-9]\d*)$/.test(rawId) && Number.isInteger(id) && id >= 1 && id <= 250;
-      const validValue = Number.isInteger(rawValue) && rawValue >= 0 && rawValue <= 3;
-      if (validId && validValue) {
-        validEntries.push({ legacyId: id, selectedIndex: rawValue });
-      } else if (invalidEntries.length < 250) {
-        invalidEntries.push({
-          legacyId: cleanString(rawId, 40),
-          value: typeof rawValue === "number" || typeof rawValue === "string" ? cleanString(String(rawValue), 40) : null,
-          reason: !validId ? "ID fuori intervallo 1–250" : "Risposta fuori intervallo 0–3"
-        });
-      }
-    });
-    validEntries.sort((a, b) => a.legacyId - b.legacyId);
-    return { ok: true, errors, validEntries, invalidEntries, extraFields };
-  }
 
-  function legacyFingerprint(edition, payload) {
-    // Fingerprint sul payload minimizzato: campi extra non cambiano l'identita'
-    // del file e strutture profondamente annidate non possono far crashare.
-    const canonical = canonicalStringify(minimizeLegacyPayload(payload));
-    return `${edition}:${fnv1a(canonical)}:${canonical.length}`;
-  }
-  function legacyFingerprintV1(edition, payload) {
-    // Formato P0-P2 (payload intero): riconosciuto per non reimportare duplicati.
-    const canonical = canonicalStringify(payload);
-    return `${edition}:${fnv1a(canonical)}:${canonical.length}`;
-  }
-
-  function analyzeLegacyImport(inputs, legacyMap, questions, state) {
-    const mapByKey = new Map((Array.isArray(legacyMap) ? legacyMap : [])
-      .filter(isPlainObject).map((entry) => [`${entry.edition}:${entry.legacyId}`, entry]));
-    const questionById = new Map((Array.isArray(questions) ? questions : [])
-      .filter(isPlainObject).map((q) => [q.id, q]));
-    const knownFingerprints = new Set(((state && state.migrations) || [])
-      .filter(isPlainObject).map((migration) => migration.fingerprint).filter(Boolean));
-    const files = [];
-    const conceptOutcomes = new Map();
-    const batchFingerprints = new Set();
-    const payloadByEdition = {};
-    let totalValid = 0;
-    let duplicateValid = 0;
-    let totalInvalid = 0;
-    let extraFieldsIgnored = 0;
-    let fatal = false;
-
-    (Array.isArray(inputs) ? inputs : []).forEach((input) => {
-      const safeInput = isPlainObject(input) ? input : {};
-      const edition = ["base", "advanced"].includes(safeInput.edition) ? safeInput.edition : null;
-      const validation = validateLegacyPayload(safeInput.payload);
-      const fingerprint = edition ? legacyFingerprint(edition, safeInput.payload) : null;
-      const fingerprintV1 = edition ? legacyFingerprintV1(edition, safeInput.payload) : null;
-      const duplicate = Boolean(edition && (knownFingerprints.has(fingerprint)
-        || knownFingerprints.has(fingerprintV1) || batchFingerprints.has(fingerprint)));
-      if (edition) batchFingerprints.add(fingerprint);
-      if (edition) payloadByEdition[edition] = canonicalStringify(minimizeLegacyPayload(safeInput.payload));
-      const fileConcepts = new Map();
-      const errors = [...validation.errors];
-      if (!edition) errors.push("Edizione non confermata (Base o Avanzata).");
-      if (!validation.ok || !edition) fatal = true;
-      extraFieldsIgnored += validation.extraFields || 0;
-      // Un file duplicato viene saltato: non blocca l'altro file nuovo e le
-      // sue risposte non vengono conteggiate una seconda volta.
-      if (!duplicate && edition) {
-        validation.validEntries.forEach((entry) => {
-          const mapped = mapByKey.get(`${edition}:${entry.legacyId}`);
-          if (!mapped || !isPlainObject(mapped.optionMap)) {
-            validation.invalidEntries.push({ legacyId: String(entry.legacyId), value: entry.selectedIndex, reason: "ID non presente nella mappa legacy" });
-            return;
-          }
-          const selectedOptionId = mapped.optionMap[String(entry.selectedIndex)];
-          const correct = selectedOptionId === mapped.correctOptionId;
-          const record = {
-            edition,
-            legacyId: entry.legacyId,
-            selectedIndex: entry.selectedIndex,
-            selectedOptionId,
-            correct,
-            conceptId: mapped.conceptId,
-            questionId: mapped.questionId
-          };
-          if (!conceptOutcomes.has(mapped.conceptId)) {
-            conceptOutcomes.set(mapped.conceptId, { conceptId: mapped.conceptId, questionId: mapped.questionId, records: [], correct: 0, wrong: 0 });
-          }
-          const outcome = conceptOutcomes.get(mapped.conceptId);
-          outcome.records.push(record);
-          if (correct) outcome.correct += 1; else outcome.wrong += 1;
-          fileConcepts.set(mapped.conceptId, true);
-        });
-        totalValid += validation.validEntries.length;
-      } else if (duplicate) {
-        duplicateValid += validation.validEntries.length;
-      }
-      totalInvalid += validation.invalidEntries.length;
-      files.push({
-        fileName: cleanString(safeInput.fileName, 255) || "file legacy",
-        edition,
-        payload: minimizeLegacyPayload(safeInput.payload),
-        fingerprint,
-        duplicate,
-        ok: validation.ok && Boolean(edition),
-        errors,
-        validCount: validation.validEntries.length,
-        invalidEntries: validation.invalidEntries.slice(0, 250),
-        extraFields: validation.extraFields || 0,
-        conceptCount: fileConcepts.size
-      });
-    });
-
-    const concepts = [...conceptOutcomes.values()].map((outcome) => {
-      const question = questionById.get(outcome.questionId);
-      let status = "correct";
-      if (outcome.correct > 0 && outcome.wrong > 0) status = "unstable";
-      else if (outcome.wrong > 0) status = "wrong";
-      return { ...outcome, status, subject: question ? question.subject : "sconosciuta" };
-    }).sort((a, b) => a.conceptId.localeCompare(b.conceptId));
-    const duplicateFiles = files.filter((f) => f.duplicate).length;
-
-    return {
-      ok: !fatal && files.length > 0,
-      fatal,
-      files,
-      concepts,
-      totals: {
-        files: files.length,
-        validAnswers: totalValid,
-        duplicateAnswers: duplicateValid,
-        invalidAnswers: totalInvalid,
-        concepts: concepts.length,
-        correctConcepts: concepts.filter((c) => c.status === "correct").length,
-        wrongConcepts: concepts.filter((c) => c.status === "wrong").length,
-        unstableConcepts: concepts.filter((c) => c.status === "unstable").length,
-        duplicateFiles,
-        newFiles: files.length - duplicateFiles,
-        extraFieldsIgnored,
-        samePayloadDifferentEdition: Boolean(payloadByEdition.base && payloadByEdition.advanced
-          && payloadByEdition.base === payloadByEdition.advanced)
-      }
-    };
-  }
-  function detectLegacyStorage(storage, state) {
-    // Chiavi della vecchia app sullo stesso dominio/origine: proposta guidata,
-    // mai importazione automatica. storage: oggetto chiave -> stringa grezza.
-    const definitions = [
-      { key: "cagliari_gpg_quiz_v1", edition: "base", label: "Base" },
-      { key: "cagliari_gpg_quiz_avanzato_v1", edition: "advanced", label: "Avanzata" }
-    ];
-    const knownFingerprints = new Set(((state && state.migrations) || [])
-      .filter(isPlainObject).map((migration) => migration.fingerprint).filter(Boolean));
-    const entries = [];
-    definitions.forEach((definition) => {
-      const raw = storage ? (typeof storage.getItem === "function" ? storage.getItem(definition.key) : storage[definition.key]) : null;
-      if (typeof raw !== "string" || !raw) return;
-      let payload = null;
-      let error = null;
-      try {
-        if (raw.length > LIMITS.legacyFileBytes) throw new Error("Dati legacy troppo grandi.");
-        payload = JSON.parse(raw);
-      } catch (parseError) {
-        error = parseError.message;
-      }
-      const validation = payload ? validateLegacyPayload(payload) : { ok: false, validEntries: [], invalidEntries: [], errors: [error] };
-      const fingerprint = payload ? legacyFingerprint(definition.edition, payload) : null;
-      const fingerprintV1 = payload ? legacyFingerprintV1(definition.edition, payload) : null;
-      entries.push({
-        ...definition,
-        payload: payload ? minimizeLegacyPayload(payload) : null,
-        ok: validation.ok,
-        error: validation.ok ? null : (validation.errors.join(" ") || error),
-        validAnswers: validation.validEntries.length,
-        invalidAnswers: validation.invalidEntries.length,
-        fingerprint,
-        alreadyImported: Boolean(fingerprint && (knownFingerprints.has(fingerprint) || knownFingerprints.has(fingerprintV1)))
-      });
-    });
-    return {
-      entries,
-      hubLinksPresent: Boolean(storage && typeof storage.cagliari_gpg_hub_links_v1 === "string" && storage.cagliari_gpg_hub_links_v1)
-    };
-  }
   function blankConcept(conceptId) {
     return {
       conceptId,
@@ -1135,97 +975,12 @@ const CagliariGPGCore = (() => {
   }
 
 
-  function applyLegacyImport(state, analysis, mode = "merge", nowIso = new Date().toISOString()) {
-    if (!analysis || !analysis.ok) throw new Error("Anteprima legacy non valida.");
-    const newFiles = (analysis.files || []).filter((file) => !file.duplicate);
-    if (!newFiles.length) {
-      return { state: clone(state), applied: false, duplicate: true };
-    }
-    const current = migrateState(state, nowIso);
-    let next;
-    if (mode === "replace") {
-      next = createEmptyState(current.createdAt || nowIso);
-      next.profile = clone(current.profile);
-      next.settings = clone(current.settings);
-      next.migrations = clone(current.migrations || []);
-      next.customExamProfiles = clone(current.customExamProfiles || []);
-      next.selectedExamProfileId = current.selectedExamProfileId || null;
-      next.gamification.migratedXpAt = nowIso; // nessun XP dal solo import legacy
-      next.gamification.migratedXp = 0;
-    } else {
-      next = current;
-    }
-    next.concepts = next.concepts || {};
-    const touched = new Set();
-    (analysis.concepts || []).forEach((outcome) => {
-      touched.add(outcome.conceptId);
-      const existing = next.concepts[outcome.conceptId] || blankConcept(outcome.conceptId);
-      existing.legacyCorrect = (existing.legacyCorrect || 0) + outcome.correct;
-      existing.legacyWrong = (existing.legacyWrong || 0) + outcome.wrong;
-      existing.legacyStatus = outcome.status;
-      existing.needsReview = outcome.status !== "correct" || existing.needsReview;
-      if (!existing.attempts) {
-        if (outcome.status === "correct") {
-          existing.state = "da-verificare";
-          existing.mastery = Math.max(existing.mastery || 0, 0.45);
-          existing.lastOutcome = "legacy-correct";
-        } else if (outcome.status === "wrong") {
-          existing.state = "fragile";
-          existing.mastery = Math.min(existing.mastery || 0.15, 0.15);
-          existing.lastOutcome = "legacy-wrong";
-        } else {
-          existing.state = "fragile";
-          existing.mastery = Math.min(Math.max(existing.mastery || 0, 0.25), 0.35);
-          existing.lastOutcome = "legacy-unstable";
-        }
-      } else if (outcome.status !== "correct" && existing.state === "consolidato") {
-        existing.state = "in-consolidamento";
-        existing.needsReview = true;
-      }
-      next.concepts[outcome.conceptId] = existing;
-    });
-    const importToday = romeDateKey(nowIso);
-    // Solo i concetti toccati da questo import vengono riprogrammati: un secondo
-    // file non deve azzerare la SRS gia' avanzata degli altri concetti.
-    touched.forEach((conceptId) => {
-      const concept = next.concepts[conceptId];
-      if (!concept) return;
-      ensureSrs(concept);
-      if (concept.legacyStatus === "wrong" || concept.legacyStatus === "unstable") {
-        concept.srs.intervalDays = 1; concept.srs.dueDate = importToday;
-        concept.srs.seededFrom = "import legacy"; concept.srs.reason = "Import legacy: concetto fragile, ripasso da oggi.";
-      } else if (concept.legacyStatus === "correct" && !(concept.attempts > 0)) {
-        concept.srs.intervalDays = 2; concept.srs.dueDate = addDaysToDateKey(importToday, 2);
-        concept.srs.seededFrom = "import legacy"; concept.srs.reason = "Import legacy: corretto da verificare tra 2 giorni, nessuna padronanza definitiva.";
-      }
-      concept.mastery = computeMasteryScore(concept);
-    });
-    newFiles.forEach((file) => {
-      next.migrations.push({
-        id: `migration-${file.fingerprint}`,
-        fingerprint: file.fingerprint,
-        type: "legacy-json",
-        edition: file.edition,
-        fileName: cleanString(file.fileName, 255),
-        importedAt: nowIso,
-        mode,
-        validAnswers: file.validCount,
-        invalidAnswers: file.invalidEntries.length,
-        rawPayload: minimizeLegacyPayload(file.payload)
-      });
-    });
-    next.updatedAt = nowIso;
-    next.appVersion = APP_VERSION;
-    next.schemaVersion = SCHEMA_VERSION;
-    return { state: next, applied: true, duplicate: false, skippedDuplicates: (analysis.files || []).length - newFiles.length };
-  }
-
   function validateStateShape(value) {
     const errors = [];
     const warnings = [];
     if (!isPlainObject(value)) return { ok: false, errors: ["Stato non valido."], warnings };
-    if (!SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion)) {
-      errors.push(`schemaVersion non supportata: ${cleanString(String(value.schemaVersion), 20)}`);
+    if (!Number.isInteger(value.schemaVersion) || value.schemaVersion < MIN_SUPPORTED_SCHEMA_VERSION) {
+      errors.push("Dati di una versione precedente: non vengono importati. Usa una copia salvata dalla P2.3.1 o da una versione successiva.");
     }
     if (!isPlainObject(value.concepts)) errors.push("concepts deve essere un oggetto.");
     ["attempts", "simulations", "bookmarks", "migrations"].forEach((key) => {
@@ -1350,7 +1105,22 @@ const CagliariGPGCore = (() => {
     const later = String(b.lastActivityAt || "") > String(a.lastActivityAt || "") ? b : a;
     return { lastLessonId: later.lastLessonId || a.lastLessonId || b.lastLessonId || null, lastActivityAt: later.lastActivityAt || a.lastActivityAt || b.lastActivityAt || null, pathMode: "free" };
   }
+  function schemaVersionOf(value) {
+    return isPlainObject(value) && Number.isInteger(value.schemaVersion)
+      ? value.schemaVersion : null;
+  }
+  function assertNotFutureSchema(value, targetVersion = SCHEMA_VERSION) {
+    const version = schemaVersionOf(value);
+    if (version !== null && version > targetVersion) {
+      throw new Error("Progressi salvati da una versione più recente dell’app: qui non vengono uniti né declassati. Apri l’app aggiornata.");
+    }
+    return version;
+  }
   function mergeBackupState(current, incoming, nowIso = new Date().toISOString()) {
+    // Una scheda vecchia non deve mai declassare dati di schema futuro:
+    // niente unione parziale che perde i campi nuovi.
+    assertNotFutureSchema(current);
+    assertNotFutureSchema(incoming);
     const next = migrateState(current, nowIso);
     const other = migrateState(incoming, nowIso);
     const mergeById = (key, idOf) => {
@@ -1396,12 +1166,17 @@ const CagliariGPGCore = (() => {
     next.course = mergeCourse(next.course, other.course);
     next.gamification = mergeGamification(next.gamification, other.gamification, nowIso);
     if (other.createdAt && next.createdAt && other.createdAt < next.createdAt) next.createdAt = other.createdAt;
+    const cleanStarts = [next.settings.cleanStartAt, other.settings.cleanStartAt].filter(Boolean).sort();
+    if (cleanStarts.length) next.settings.cleanStartAt = cleanStarts[0];
+    next.settings.lastSeenAppVersion = APP_VERSION;
     next.updatedAt = nowIso;
     next.appVersion = APP_VERSION;
     next.schemaVersion = SCHEMA_VERSION;
     return next;
   }
   function previewBackupMerge(current, incoming, nowIso = new Date().toISOString()) {
+    assertNotFutureSchema(current);
+    assertNotFutureSchema(incoming);
     const cur = migrateState(current, nowIso);
     const inc = migrateState(incoming, nowIso);
     const newCount = (key, idOf) => {
@@ -1491,7 +1266,7 @@ const CagliariGPGCore = (() => {
       chosen.forEach((q) => { selected.push(q); usedConcepts.add(q.conceptId); });
     });
     if (selected.length !== normalized.questionCount) {
-      throw new Error(`Distribuzione non coerente: ${selected.length}/${normalized.questionCount}. Controlla il profilo esame.`);
+      throw new Error("Le domande per materia non tornano con il totale: controlla le impostazioni della prova.");
     }
     return shuffle(selected, rng);
   }
@@ -1617,7 +1392,7 @@ const CagliariGPGCore = (() => {
       streak += 1;
       if (attempt.diagnostic) {
         intervalDays = confidence <= 2 ? 1 : 3;
-        reason = "Diagnosi: verifica prudente ravvicinata, nessuna padronanza definitiva.";
+        reason = "Prova iniziale: ripasso vicino per verificare.";
       } else if (confidence <= 2) {
         intervalDays = 1;
         reason = "Corretto ma incerto: ripasso domani.";
@@ -1632,7 +1407,7 @@ const CagliariGPGCore = (() => {
       }
       if (attempt.mode === "simulation" && intervalDays < 3) {
         intervalDays = 3;
-        reason = "Corretto in simulazione: ripasso tra 3 giorni.";
+        reason = "Corretta nella prova scritta: ripasso tra 3 giorni.";
       }
       // Risposta troppo rapida su concetto già visto: non saltare troppo avanti.
       if ((prev.attempts || 0) > 0 && attempt.durationMs != null && attempt.durationMs < 1500 && intervalDays > 3) {
@@ -1698,43 +1473,345 @@ const CagliariGPGCore = (() => {
   }
 
 
-  function migrateState(value, nowIso = new Date().toISOString()) {
-    if (!isPlainObject(value)) throw new Error("Stato non valido.");
-    if (!SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion)) {
-      throw new Error(`schemaVersion non supportata: ${cleanString(String(value.schemaVersion), 20)}`);
-    }
+  function migrateState(value, nowIso = new Date().toISOString(), options = {}) {
+    if (!isPlainObject(value)) throw new Error("Dati non validi.");
     const fromVersion = value.schemaVersion;
+    if (!Number.isInteger(fromVersion) || fromVersion < MIN_SUPPORTED_SCHEMA_VERSION) {
+      throw new Error("Dati di una versione precedente: non vengono importati né caricati. La partenza pulita è già avvenuta.");
+    }
+    const targetVersion = Number.isInteger(options.targetSchemaVersion)
+      ? options.targetSchemaVersion : SCHEMA_VERSION;
+    const steps = isPlainObject(options.migrations) ? options.migrations : SCHEMA_MIGRATIONS;
     // Normalizzazione profonda prima di tutto: nessuno stato malformato viene
-    // conservato o puo' far crashare statistiche/badge a ogni avvio.
+    // conservato. I campi sconosciuti di una versione futura restano (con tetto
+    // di dimensione) invece di essere buttati via.
     const { state: next } = sanitizeState(value, nowIso);
-    const todayKey = romeDateKey(nowIso);
     Object.values(next.concepts).forEach((concept) => {
       ensureSrs(concept);
-      if (fromVersion === 2) seedConceptSrs(concept, todayKey, "migrazione P0→P2");
       concept.mastery = computeMasteryScore(concept);
     });
-    // Gamification: XP migrato prudente una tantum (mai serie inventate).
-    if (fromVersion < 4 && !next.gamification.migratedXpAt) {
-      const migratedXp = computeMigratedXp(next);
-      next.gamification.migratedXp = migratedXp;
-      next.gamification.migratedXpAt = nowIso;
-      if (migratedXp > 0 && !next.gamification.xpEvents.some((e) => e.id === "xp-migration-v4")) {
-        next.gamification.xpEvents.push({
-          id: "xp-migration-v4", type: "migration", sourceKey: "migration", amount: migratedXp,
-          baseXp: migratedXp, factor: 1, dateKey: todayKey, at: nowIso,
-          reason: "XP di partenza prudente dai progressi P0/P1 (tetto applicato, nessuna serie inventata)."
-        });
-        next.gamification.xp += migratedXp;
-      }
+    // Passi versionati in ordine, mai distruttivi: ogni passo aggiunge o
+    // trasforma, non cancella progressi. Se manca un passo si resta allo
+    // schema raggiunto, senza inventare conversioni.
+    let version = fromVersion;
+    while (version < targetVersion && typeof steps[version] === "function") {
+      steps[version](next, nowIso);
+      next.schemaMigrations.push({
+        from: version, to: version + 1, at: nowIso,
+        appVersion: cleanString(options.appVersion, 40) || APP_VERSION
+      });
+      version += 1;
     }
-    if (fromVersion < SCHEMA_VERSION) {
-      next.schemaMigrations.push({ from: fromVersion, to: SCHEMA_VERSION, at: nowIso, appVersion: APP_VERSION });
-    }
-    next.schemaVersion = SCHEMA_VERSION;
-    next.appVersion = APP_VERSION;
+    next.schemaVersion = Math.max(version, Math.min(fromVersion, targetVersion));
+    if (fromVersion > targetVersion) next.schemaVersion = fromVersion;
+    next.appVersion = cleanString(options.appVersion, 40) || APP_VERSION;
     next.updatedAt = nowIso;
     return trimStateToBudget(next).state;
   }
+
+  /* Avvio dati P2.3.1 e versioni successive. Regole vincolanti:
+     - progressi nuovi validi (schema >= 6) non vengono MAI azzerati;
+     - se non esistono dati nuovi, i vecchi dati noti (<= P2.2.1) vengono
+       rimossi una sola volta, ma SOLO dopo che la pagina ha caricato e
+       verificato i contenuti e mostrato la Home (finalizeStoredCleanup):
+       un caricamento contenuti fallito non distrugge nulla;
+     - dati nuovi illeggibili/parziali senza copia valida: avviso umano,
+       dato grezzo preservato, nessuna sovrascrittura silenziosa e
+       salvataggio bloccato finché l'utente non ripristina una copia o
+       ricomincia esplicitamente da zero;
+     - migrazione rimandata (copia preventiva impossibile) o passo di
+       migrazione mancante: l'archivio principale NON viene riscritto né
+       normalizzato contro l'avviso; uso in memoria e salvataggio bloccato;
+     - dati di una versione più recente non vengono sovrascritti né
+       declassati da questa, nemmeno da una scheda vecchia rimasta aperta. */
+  function initializeStoredState(storage, nowIso = new Date().toISOString(), options = {}) {
+    const targetVersion = Number.isInteger(options.targetSchemaVersion)
+      ? options.targetSchemaVersion : SCHEMA_VERSION;
+    const appVersion = cleanString(options.appVersion, 40) || APP_VERSION;
+    const steps = isPlainObject(options.migrations) ? options.migrations : SCHEMA_MIGRATIONS;
+    const get = (key) => { try { return storage.getItem(key); } catch (_) { return null; } };
+    const set = (key, value) => {
+      try {
+        storage.setItem(key, value);
+        return storage.getItem(key) === value;
+      } catch (_) { return false; }
+    };
+    const parseValid = (raw) => {
+      if (!raw) return null;
+      try {
+        let parsed = JSON.parse(raw);
+        // La copia di annullamento import è un involucro {state, ...}.
+        if (isPlainObject(parsed) && isPlainObject(parsed.state)
+            && !Number.isInteger(parsed.schemaVersion)) parsed = parsed.state;
+        if (!isPlainObject(parsed) || !Number.isInteger(parsed.schemaVersion)
+            || parsed.schemaVersion < MIN_SUPPORTED_SCHEMA_VERSION) return null;
+        if (!validateStateShape(parsed).ok) return null;
+        return parsed;
+      } catch (_) { return null; }
+    };
+    const internalKeys = [...STORAGE_KEYS.snapshots, STORAGE_KEYS.snapshotMeta,
+      STORAGE_KEYS.undo, STORAGE_KEYS.beforeMigration];
+    const pendingCleanupFor = (invalidInternalKeys = []) => ({
+      oldKeys: OLD_STORAGE_KEYS.filter((key) => get(key) !== null),
+      invalidInternalKeys: [...new Set(invalidInternalKeys)]
+    });
+    const newerNotice = "I tuoi progressi sono stati salvati da una versione più recente dell’app: qui non vengono modificati. Apri l’app aggiornata per continuare.";
+    const migrationDeferredNotice = "Aggiornamento dei progressi rimandato: non c’è abbastanza spazio per la copia di sicurezza. I tuoi progressi non sono stati modificati e in questa apertura non vengono salvati nuovi progressi: libera spazio o salva una copia fuori dal tablet, poi chiudi e riapri l’app.";
+    const migrationIncompleteNotice = "Aggiornamento dei progressi non completato: manca un passaggio di conversione in questa versione dell’app. I tuoi progressi non sono stati modificati e in questa apertura non vengono salvati nuovi progressi: aggiorna l’app o chiedi aiuto, senza ricominciare da zero.";
+    const saveFailedNotice = "Non riesco a salvare sul tablet (spazio insufficiente?): nessun dato è stato cancellato. Libera spazio, poi chiudi e riapri l’app.";
+    const corruptNotice = "I progressi salvati su questo tablet non si riescono a leggere. Non ho cancellato né sovrascritto niente e non salvo nuovi progressi sopra: fai uno screenshot e chiedi aiuto, oppure ripristina una copia dei progressi. Solo se lo scegli tu, puoi ricominciare da zero.";
+
+    // Prepara uno stato valido (principale o recuperato) per l'uso.
+    const prepare = (parsed, raw, action) => {
+      const previousAppVersion = cleanString(parsed.appVersion, 40) || null;
+      const needsMigration = parsed.schemaVersion < targetVersion;
+      let reachable = parsed.schemaVersion;
+      while (reachable < targetVersion && typeof steps[reachable] === "function") reachable += 1;
+      const migrationIncomplete = needsMigration && reachable < targetVersion;
+      let migrationDeferred = false;
+      if (needsMigration && !migrationIncomplete
+          && !set(STORAGE_KEYS.beforeMigration, raw)) {
+        migrationDeferred = true;
+      }
+      if (migrationDeferred || migrationIncomplete) {
+        // Nessuna riscrittura/normalizzazione del principale contro l'avviso.
+        // Se si stava recuperando da una copia interna e il principale è
+        // assente/illeggibile, si ripristina il grezzo della copia così com'è.
+        let restoredRaw = false;
+        if (action === "recovered" && get(STORAGE_KEYS.main) !== raw) {
+          restoredRaw = set(STORAGE_KEYS.main, raw);
+        }
+        const state = migrateState(parsed, nowIso,
+          { ...options, targetSchemaVersion: parsed.schemaVersion });
+        return {
+          state,
+          action: migrationIncomplete ? "migration-incomplete" : "migration-deferred",
+          removedOldKeys: 0, pendingCleanup: null, blockSave: true,
+          restoredRaw,
+          problem: { kind: migrationIncomplete ? "migration-incomplete" : "migration-deferred" },
+          notice: migrationIncomplete ? migrationIncompleteNotice : migrationDeferredNotice
+        };
+      }
+      const state = migrateState(parsed, nowIso, { ...options, targetSchemaVersion: targetVersion });
+      const updated = previousAppVersion && previousAppVersion !== appVersion;
+      if (updated) state.settings.lastSeenAppVersion = appVersion;
+      const mustWrite = action === "recovered" || needsMigration || updated;
+      let written = true;
+      if (mustWrite) written = set(STORAGE_KEYS.main, JSON.stringify(state));
+      if (!written) {
+        return {
+          state, action: action === "recovered" ? "recovered-unsaved" : action,
+          removedOldKeys: 0, pendingCleanup: null, blockSave: false, notice: saveFailedNotice
+        };
+      }
+      let notice = null;
+      if (action === "recovered") notice = "Progressi recuperati dalla copia interna. Quando puoi, salva una copia dei progressi fuori dal tablet (Progressi).";
+      else if (updated) notice = "App aggiornata. I tuoi progressi sono stati conservati.";
+      return {
+        state,
+        action: needsMigration && action === "loaded" ? "migrated" : action,
+        // Rimozione vecchie chiavi rimandata a contenuti verificati + Home.
+        removedOldKeys: 0, pendingCleanup: pendingCleanupFor(),
+        blockSave: false, notice
+      };
+    };
+
+    const mainRaw = get(STORAGE_KEYS.main);
+    const main = parseValid(mainRaw);
+    if (main) {
+      if (main.schemaVersion > targetVersion) {
+        return {
+          state: migrateState(main, nowIso, options), action: "newer-preserved",
+          removedOldKeys: 0, pendingCleanup: null, blockSave: true,
+          problem: { kind: "future", schemaVersion: main.schemaVersion },
+          notice: newerNotice
+        };
+      }
+      return prepare(main, mainRaw, "loaded");
+    }
+
+    // Recupero da copie interne anche se il principale manca del tutto:
+    // copie rotanti, copia prima aggiornamento, copia annulla import.
+    const candidateKeys = [
+      ...STORAGE_KEYS.snapshots.map((key, index) => ({ key, priority: index })),
+      { key: STORAGE_KEYS.beforeMigration, priority: 2 },
+      { key: STORAGE_KEYS.undo, priority: 3 }
+    ];
+    const candidates = candidateKeys
+      .map(({ key, priority }) => {
+        const raw = get(key);
+        const parsed = parseValid(raw);
+        return parsed ? { key, priority, raw, parsed } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => String(b.parsed.updatedAt || "").localeCompare(String(a.parsed.updatedAt || ""))
+        || a.priority - b.priority);
+    const future = candidates.find((c) => c.parsed.schemaVersion > targetVersion);
+    if (future) {
+      return {
+        state: migrateState(future.parsed, nowIso, options), action: "newer-preserved",
+        removedOldKeys: 0, pendingCleanup: null, blockSave: true,
+        problem: { kind: "future", schemaVersion: future.parsed.schemaVersion },
+        notice: newerNotice
+      };
+    }
+    if (candidates.length) {
+      const best = candidates[0];
+      if (mainRaw && !main) {
+        // Grezzo illeggibile preservato per diagnosi prima del recupero.
+        const previousCorrupt = get(`${STORAGE_KEYS.main}_corrupt_backup`);
+        if (previousCorrupt && previousCorrupt !== mainRaw) {
+          set(`${STORAGE_KEYS.main}_corrupt_backup_prev`, previousCorrupt);
+        }
+        if (previousCorrupt !== mainRaw) set(`${STORAGE_KEYS.main}_corrupt_backup`, mainRaw);
+      }
+      return prepare(best.parsed, best.raw, "recovered");
+    }
+
+    // Nessuna copia valida. Distinguere "dati nuovi mai esistiti" (partenza
+    // pulita) da "dati nuovi illeggibili" (mai azzeramento silenzioso).
+    const corruptKeys = [];
+    if (mainRaw) corruptKeys.push(STORAGE_KEYS.main);
+    internalKeys.forEach((key) => { if (get(key)) corruptKeys.push(key); });
+    [`${STORAGE_KEYS.main}_corrupt_backup`, `${STORAGE_KEYS.main}_corrupt_backup_prev`]
+      .forEach((key) => { if (get(key)) corruptKeys.push(key); });
+    if (corruptKeys.length) {
+      // Preserva il grezzo principale anche in copia diagnosi; il principale
+      // resta comunque intatto sul posto finché l'utente non sceglie.
+      let rawPreserved = true;
+      if (mainRaw) {
+        const previousCorrupt = get(`${STORAGE_KEYS.main}_corrupt_backup`);
+        if (previousCorrupt && previousCorrupt !== mainRaw) {
+          set(`${STORAGE_KEYS.main}_corrupt_backup_prev`, previousCorrupt);
+        }
+        if (previousCorrupt !== mainRaw) {
+          rawPreserved = set(`${STORAGE_KEYS.main}_corrupt_backup`, mainRaw)
+            || get(STORAGE_KEYS.main) === mainRaw;
+        }
+      }
+      return {
+        state: createEmptyState(nowIso), action: "corrupt-preserved",
+        removedOldKeys: 0, pendingCleanup: null, blockSave: true,
+        problem: { kind: "corrupt", keys: corruptKeys, rawPreserved },
+        notice: corruptNotice
+      };
+    }
+
+    // Partenza pulita automatica, una sola volta. Prima si scrive e si
+    // verifica il nuovo archivio; le vecchie chiavi si rimuovono solo in
+    // finalizeStoredCleanup, dopo contenuti verificati e Home mostrata.
+    // Se la scrittura fallisce non si cancella nulla.
+    const state = createEmptyState(nowIso);
+    state.schemaVersion = targetVersion;
+    state.appVersion = appVersion;
+    state.settings.cleanStartVersion = CLEAN_START_VERSION;
+    state.settings.cleanStartAt = nowIso;
+    state.settings.lastSeenAppVersion = appVersion;
+    state.gamification.migratedXpAt = nowIso;
+    if (!set(STORAGE_KEYS.main, JSON.stringify(state))) {
+      return {
+        state, action: "clean-start-failed", removedOldKeys: 0,
+        pendingCleanup: pendingCleanupFor(internalKeys),
+        blockSave: false, notice: saveFailedNotice
+      };
+    }
+    return {
+      state, action: "clean-start", removedOldKeys: 0,
+      pendingCleanup: pendingCleanupFor(internalKeys),
+      blockSave: false, notice: null
+    };
+  }
+
+  /* Rimozione vecchie chiavi SOLO dopo contenuti caricati/verificati e Home
+     mostrata. Riverifica che il nuovo archivio principale sia valido prima
+     di rimuovere qualsiasi cosa: altrimenti non tocca nulla. */
+  function finalizeStoredCleanup(storage, pendingCleanup) {
+    const pending = isPlainObject(pendingCleanup) ? pendingCleanup : {};
+    const oldKeys = Array.isArray(pending.oldKeys)
+      ? pending.oldKeys.filter((key) => OLD_STORAGE_KEYS.includes(key)) : [];
+    const invalidInternalKeys = Array.isArray(pending.invalidInternalKeys)
+      ? pending.invalidInternalKeys.filter((key) => [...STORAGE_KEYS.snapshots,
+        STORAGE_KEYS.snapshotMeta, STORAGE_KEYS.undo,
+        STORAGE_KEYS.beforeMigration].includes(key)) : [];
+    let mainRaw = null;
+    try { mainRaw = storage.getItem(STORAGE_KEYS.main); } catch (_) { mainRaw = null; }
+    let mainValid = false;
+    try {
+      const parsed = mainRaw ? JSON.parse(mainRaw) : null;
+      mainValid = isPlainObject(parsed)
+        && Number.isInteger(parsed.schemaVersion)
+        && parsed.schemaVersion >= MIN_SUPPORTED_SCHEMA_VERSION
+        && parsed.schemaVersion <= SCHEMA_VERSION
+        && validateStateShape(parsed).ok;
+    } catch (_) { mainValid = false; }
+    if (!mainValid) return { ok: false, removedOldKeys: 0, failedKeys: [...oldKeys, ...invalidInternalKeys] };
+    let removedOldKeys = 0;
+    const failedKeys = [];
+    oldKeys.forEach((key) => {
+      try {
+        const existed = storage.getItem(key) !== null;
+        storage.removeItem(key);
+        if (storage.getItem(key) !== null) { failedKeys.push(key); return; }
+        if (existed) removedOldKeys += 1;
+      } catch (_) { failedKeys.push(key); }
+    });
+    invalidInternalKeys.forEach((key) => {
+      try {
+        storage.removeItem(key);
+        if (storage.getItem(key) !== null) failedKeys.push(key);
+      } catch (_) { failedKeys.push(key); }
+    });
+    return { ok: failedKeys.length === 0, removedOldKeys, failedKeys };
+  }
+
+  /* Ricomincia da zero atomico: prima scrive e verifica il nuovo stato
+     vuoto, solo dopo rimuove copie/vecchie chiavi. A qualsiasi fallimento
+     tenta il rollback completo allo stato precedente in memoria. */
+  function resetStoredState(storage, nowIso = new Date().toISOString(), options = {}) {
+    const empty = createEmptyState(nowIso);
+    empty.schemaVersion = Number.isInteger(options.targetSchemaVersion)
+      ? options.targetSchemaVersion : SCHEMA_VERSION;
+    empty.appVersion = cleanString(options.appVersion, 40) || APP_VERSION;
+    empty.settings.cleanStartVersion = CLEAN_START_VERSION;
+    empty.settings.cleanStartAt = nowIso;
+    empty.settings.lastSeenAppVersion = empty.appVersion;
+    empty.gamification.migratedXpAt = nowIso;
+    const removeKeys = [...STORAGE_KEYS.snapshots, STORAGE_KEYS.snapshotMeta,
+      STORAGE_KEYS.undo, STORAGE_KEYS.beforeMigration,
+      `${STORAGE_KEYS.main}_corrupt_backup`, `${STORAGE_KEYS.main}_corrupt_backup_prev`,
+      ...OLD_STORAGE_KEYS];
+    const allKeys = [STORAGE_KEYS.main, ...removeKeys];
+    const previous = new Map();
+    allKeys.forEach((key) => {
+      try { previous.set(key, storage.getItem(key)); } catch (_) { previous.set(key, null); }
+    });
+    const serialized = JSON.stringify(empty);
+    try {
+      storage.setItem(STORAGE_KEYS.main, serialized);
+      if (storage.getItem(STORAGE_KEYS.main) !== serialized) {
+        throw new Error("Verifica scrittura nuovo stato non riuscita.");
+      }
+      removeKeys.forEach((key) => {
+        storage.removeItem(key);
+        if (storage.getItem(key) !== null) throw new Error(`Rimozione non riuscita: ${key}`);
+      });
+      return { ok: true, state: empty, removedKeys: removeKeys.length, rolledBack: false };
+    } catch (error) {
+      let rolledBack = true;
+      allKeys.forEach((key) => {
+        const before = previous.get(key);
+        try {
+          const current = storage.getItem(key);
+          if (current === before) return;
+          if (before === null) storage.removeItem(key);
+          else storage.setItem(key, before);
+          if (storage.getItem(key) !== before) rolledBack = false;
+        } catch (_) { rolledBack = false; }
+      });
+      return { ok: false, state: null, removedKeys: 0, rolledBack, error: String(error && error.message || error) };
+    }
+  }
+
   function dueConcepts(state, questions, todayKey) {
     const byConcept = new Map(questions.map((q) => [q.conceptId, q]));
     return Object.values((state && state.concepts) || {})
@@ -1826,7 +1903,7 @@ const CagliariGPGCore = (() => {
     const safeAttempts = (Array.isArray(attempts) ? attempts : []).filter(isPlainObject);
     const total = safeAttempts.length;
     const correct = safeAttempts.filter((a) => a.correct).length;
-    return { total, correct, bySubject: rows, note: "Diagnosi orientativa: non è un esame e non assegna padronanza definitiva." };
+    return { total, correct, bySubject: rows, note: "Prova iniziale orientativa: non è un esame." };
   }
 
   function buildMission(input) {
@@ -1968,7 +2045,7 @@ const CagliariGPGCore = (() => {
     });
     const confident = scoredAttempts.filter((a) => Number(a.confidence) >= 3);
     const calibrationNote = confident.length >= 8 && accuracyOf(confident) < 0.65
-      ? "Tendenza a sovrastimare la sicurezza: rallenta sui trabocchetti e verifica la fonte."
+      ? "Tendi a sentirti più sicuro di quanto sei: rallenta sulle domande insidiose e verifica la fonte."
       : confident.length >= 8 && accuracyOf(confident) >= 0.85
         ? "Buona calibrazione: quando ti senti sicuro, di solito hai ragione."
         : "Dati di calibrazione ancora insufficienti.";
@@ -1994,11 +2071,11 @@ const CagliariGPGCore = (() => {
     const coverage = published.length ? (published.length - stateCounts.nuovo) / published.length : 0;
     const consolidatedRate = published.length ? (stateCounts.consolidato + stateCounts.padroneggiato) / published.length : 0;
     let readiness;
-    if (scoredAttempts.length < 20 && coverage < 0.3) readiness = { level: "dati-insufficienti", label: "Dati insufficienti", detail: "Completa diagnosi o prime lezioni: è troppo presto per una stima." };
-    else if (simPercents.length >= 2 && recentSimPercent >= passingRatio && consolidatedRate >= 0.4) readiness = { level: "consolidato", label: "Consolidato nelle simulazioni", detail: "Simulazioni recenti sopra la soglia del profilo scelto e buona copertura: continua con ripassi e casi." };
-    else if (simPercents.length >= 2 && recentSimPercent >= passingRatio) readiness = { level: "sopra-soglia", label: "Sopra soglia nelle simulazioni", detail: "Bene nelle simulazioni con il profilo scelto: consolida i concetti fragili prima di fidarti del punteggio." };
-    else if (simPercents.length >= 1 && simPercents[simPercents.length - 1] >= nearRatio) readiness = { level: "vicino", label: "Vicino alla soglia", detail: "Ultima simulazione vicina alla soglia del profilo scelto: lavora su argomenti deboli e trabocchetti." };
-    else readiness = { level: "in-costruzione", label: "Base in costruzione", detail: "Copertura e consolidamento stanno crescendo: continua con lezioni e ripassi quando puoi." };
+    if (scoredAttempts.length < 20 && coverage < 0.3) readiness = { level: "dati-insufficienti", label: "Troppo presto per una stima", detail: "Fai le prime lezioni: per ora non ci sono abbastanza dati." };
+    else if (simPercents.length >= 2 && recentSimPercent >= passingRatio && consolidatedRate >= 0.4) readiness = { level: "consolidato", label: "Buone prove scritte recenti", detail: "Prove recenti sopra la soglia e molte domande incontrate: continua con ripassi e casi." };
+    else if (simPercents.length >= 2 && recentSimPercent >= passingRatio) readiness = { level: "sopra-soglia", label: "Sopra la soglia nelle prove", detail: "Bene nelle prove scritte: rinforza le domande da rivedere prima di fidarti del punteggio." };
+    else if (simPercents.length >= 1 && simPercents[simPercents.length - 1] >= nearRatio) readiness = { level: "vicino", label: "Vicino alla soglia", detail: "Ultima prova scritta vicina alla soglia: lavora sugli argomenti da rinforzare." };
+    else readiness = { level: "in-costruzione", label: "Base in costruzione", detail: "Stai avanzando: continua con lezioni e ripassi quando puoi." };
     const weekStart = startOfWeekKey(todayKey);
     const weekAttempts = (state.attempts || []).filter((a) => { if (!isPlainObject(a)) return false; const k = romeDateKey(a.answeredAt); return k && diffDateKeys(weekStart, k) >= 0 && diffDateKeys(k, addDaysToDateKey(weekStart, 6)) >= 0; });
     const weekMinutes = Math.round(weekAttempts.reduce((sum, a) => sum + cleanInt(a.durationMs, 0, 3600000), 0) / 60000);
@@ -2038,12 +2115,12 @@ const CagliariGPGCore = (() => {
     const studiedThisWeek = week.filter((d) => d.studied).length;
     if (studiedThisWeek >= weeklyGoalDays) week.forEach((d) => { if (!d.studied && diffDateKeys(todayKey, d.dateKey) >= 0) d.rest = true; });
     let nextAction;
-    if (state.activeMission && state.activeMission.status === "in-progress") nextAction = { kind: "resume-mission", label: "Riprendi da dove eri rimasto", detail: "La sessione è salvata sul dispositivo: continui da dove eri rimasto." };
-    else if (state.activeDiagnosis && state.activeDiagnosis.status === "in-progress") nextAction = { kind: "resume-diagnosis", label: "Riprendi da dove eri rimasto", detail: "Diagnosi facoltativa già iniziata: puoi completarla o saltarla." };
-    else if (!(state.diagnostics || []).length && stats.attemptsScored < 10) nextAction = { kind: "diagnosis", label: "Diagnosi breve facoltativa (14 attività)", detail: "Serve a partire dal punto giusto, senza giudizio definitivo. Puoi saltarla." };
+    if (state.activeMission && state.activeMission.status === "in-progress") nextAction = { kind: "resume-mission", label: "CONTINUA", detail: "La sessione è salvata sul dispositivo: continui da dove eri rimasto." };
+    else if (state.activeDiagnosis && state.activeDiagnosis.status === "in-progress") nextAction = { kind: "resume-diagnosis", label: "Continua", detail: "Prova iniziale facoltativa già iniziata: puoi finirla o saltarla." };
+    else if (!(state.diagnostics || []).length && stats.attemptsScored < 10) nextAction = { kind: "diagnosis", label: "Prova iniziale facoltativa (14 attività)", detail: "Aiuta a impostare i ripassi. Puoi saltarla." };
     else if (stats.due.totalDue > 0) nextAction = { kind: "mission", label: `Sessione libera (${minutes} minuti)`, detail: `${stats.due.totalDue} ripassi in scadenza${stats.due.deferred.length ? `, ${stats.due.deferred.length} redistribuiti nei prossimi giorni senza accumulo punitivo` : ""}.` };
     else if (stats.week.restDayEarned) nextAction = { kind: "rest", label: "Sessione libera facoltativa", detail: "Puoi fermarti o studiare ancora quando vuoi: nessun programma da rispettare." };
-    else nextAction = { kind: "mission", label: `Sessione libera (${minutes} minuti)`, detail: "Nuovi concetti, fragili, trabocchetti, mini-caso e micro-inglese." };
+    else nextAction = { kind: "mission", label: `Studia ${minutes} minuti`, detail: "Domande nuove, ripassi e un caso pratico." };
     return { minutes, weeklyGoalDays, targetDate, daysToTarget, studyDaysToTarget, remainingConcepts: remaining, suggestedNewPerDay, week, nextAction, weeklyMinutes: minutes * weeklyGoalDays };
   }
 
@@ -2154,7 +2231,7 @@ const CagliariGPGCore = (() => {
     "da-iniziare": "Da iniziare",
     "in-corso": "In corso",
     "completata": "Completata",
-    "da-consolidare": "Da consolidare"
+    "da-consolidare": "Quasi completata"
   };
 
 
@@ -2306,6 +2383,7 @@ const CagliariGPGCore = (() => {
       const casesAttempted = lesson.caseIds.filter((id) => ["attempted", "review", "completed"].includes(caseStatuses.get(id))).length;
       const casesReview = lesson.caseIds.filter((id) => caseStatuses.get(id) === "review").length;
       const casesSeen = lesson.caseIds.filter((id) => caseStatuses.has(id)).length;
+      const casesSeenOnly = lesson.caseIds.filter((id) => caseStatuses.get(id) === "seen").length;
       const requiredCoverage = totalConcepts ? Math.ceil(totalConcepts * 0.7) : 0;
       const requiredCorrect = attempted ? Math.ceil(attempted * 0.6) : 0;
       const requiredCases = lesson.caseIds.length
@@ -2359,6 +2437,7 @@ const CagliariGPGCore = (() => {
         casesAttempted,
         casesReview,
         casesSeen,
+        casesSeenOnly,
         requiredCoverage,
         requiredCorrect,
         requiredCases,
@@ -2367,11 +2446,11 @@ const CagliariGPGCore = (() => {
         progressFraction,
         lastActivityAt: activityDates.length ? activityDates[activityDates.length - 1] : null,
         missing: [
-          ...(confirmed ? [] : ["conferma di studio"]),
-          ...(attempted < requiredCoverage ? [`${requiredCoverage - attempted} concetti da affrontare`] : []),
-          ...(attempted && correctEvidence < requiredCorrect ? [`${requiredCorrect - correctEvidence} concetti con risposta corretta`] : []),
-          ...(casesDone < requiredCases ? [`${requiredCases - casesDone} casi da svolgere con esito sufficiente`] : []),
-          ...(criteriaMet && fragileRatio > 0.25 ? [`${Math.max(0, fragile - Math.floor(totalConcepts * 0.25))} concetti fragili oltre la soglia del 25%`] : [])
+          ...(confirmed ? [] : ["leggi e conferma lo studio"]),
+          ...(attempted < requiredCoverage ? [`altre ${requiredCoverage - attempted} domande`] : []),
+          ...(attempted && correctEvidence < requiredCorrect ? [`rinforza ${requiredCorrect - correctEvidence} risposte`] : []),
+          ...(casesDone < requiredCases ? [`${requiredCases - casesDone} casi pratici riusciti`] : []),
+          ...(criteriaMet && fragileRatio > 0.25 ? [`rinforza ${Math.max(0, fragile - Math.floor(totalConcepts * 0.25))} argomenti da rivedere`] : [])
         ]
       };
     });
@@ -2598,6 +2677,28 @@ const CagliariGPGCore = (() => {
     }
     const used = new Set();
     const items = [];
+    // Percorso principale: se lo studio non è confermato, la prima attività
+    // è leggere il riassunto e confermare. Se manca SOLO la conferma (e non
+    // c'è eccesso di argomenti da rivedere), la sessione è solo lettura e
+    // chiusura lezione, senza esercizi inutili.
+    const needsReading = Boolean(lesson && mode === "lesson" && !lesson.criteria.confirmed);
+    const missingOnlyConfirmation = Boolean(needsReading
+      && lesson.criteria.coverage && lesson.criteria.correctEvidence
+      && lesson.criteria.cases && !lesson.fragileExcess);
+    if (needsReading) {
+      items.push({ kind: "reading", lessonId: lesson.lessonId, subject: lesson.subject, role: "lettura" });
+      if (missingOnlyConfirmation) {
+        return {
+          preset: { ...preset }, minutes, mode,
+          lessonId: lesson.lessonId, subject: lesson.subject,
+          items, composition: { lettura: 1 },
+          dueTotal: dueQueue.totalDue, deferredReviews: dueQueue.deferred.length,
+          reviewCap: preset.reviews, reviewLikeCount: 0,
+          hasDueReviews: dueQueue.totalDue > 0,
+          needsReading: true, missingOnlyConfirmation: true
+        };
+      }
+    }
     let reviewLikeCount = 0;
     const questionCount = () => items.filter((i) => i.kind === "question").length;
     const addQuestion = (question, role) => {
@@ -2659,42 +2760,131 @@ const CagliariGPGCore = (() => {
       deferredReviews: dueQueue.deferred.length,
       reviewCap: preset.reviews,
       reviewLikeCount,
-      hasDueReviews: dueQueue.totalDue > 0
+      hasDueReviews: dueQueue.totalDue > 0,
+      needsReading,
+      missingOnlyConfirmation: false
     };
   }
 
   function resumeAlternatives(state, lessons, questions = [], cases = []) {
     const safeState = isPlainObject(state) ? state : {};
-    const actives = [
-      safeState.activeMission?.status === "in-progress" && safeState.activeMission.index < (safeState.activeMission.items || []).length
-        && { kind: "session", label: "Riprendi la sessione interrotta", startedAt: safeState.activeMission.startedAt, lessonId: safeState.activeMission.lessonId || null },
-      safeState.activeDiagnosis && safeState.activeDiagnosis.index < (safeState.activeDiagnosis.items || []).length
-        && { kind: "diagnosis", label: "Riprendi la diagnosi interrotta", startedAt: safeState.activeDiagnosis.startedAt, lessonId: null },
-      safeState.activeSimulation?.status === "in-progress"
-        && { kind: "simulation", label: "Riprendi la simulazione interrotta", startedAt: safeState.activeSimulation.startedAt, lessonId: null },
-      safeState.activeOral && safeState.activeOral.phase !== "done"
-        && { kind: "oral", label: "Riprendi l'attività orale interrotta", startedAt: safeState.activeOral.startedAt, lessonId: null },
-      safeState.activeOralSimulation && safeState.activeOralSimulation.index < (safeState.activeOralSimulation.sections || []).length
-        && { kind: "oral-simulation", label: "Riprendi la simulazione orale interrotta", startedAt: safeState.activeOralSimulation.startedAt, lessonId: null },
-      safeState.activeBranchingCase?.status === "in-progress" && safeState.activeBranchingCase.currentNodeId
-        && { kind: "branching", label: "Riprendi il caso a bivi interrotto", startedAt: safeState.activeBranchingCase.startedAt, lessonId: null }
-    ].filter(Boolean).sort((a, b) => String(b.startedAt || "").localeCompare(String(a.startedAt || "")));
     const rows = computeLessonProgress(safeState, lessons, questions, cases);
+    const lessonById = new Map(rows.map((row) => [row.lessonId, row]));
+    const actives = [];
+    const mission = safeState.activeMission;
+    if (mission?.status === "in-progress" && mission.index < (mission.items || []).length) {
+      const total = (mission.items || []).length;
+      const index = Math.min(mission.index || 0, Math.max(0, total - 1));
+      actives.push({
+        kind: "session", label: "CONTINUA", startedAt: mission.startedAt,
+        lastActivityAt: mission.startedAt, lessonId: mission.lessonId || null,
+        lesson: mission.lessonId ? lessonById.get(mission.lessonId) || null : null,
+        minutes: mission.minutes || null, index, total,
+        progressText: `attività ${index + 1} di ${total}`
+      });
+    }
+    const diagnosis = safeState.activeDiagnosis;
+    if (diagnosis && diagnosis.index < (diagnosis.items || []).length) {
+      const total = (diagnosis.items || []).length;
+      const index = Math.min(diagnosis.index || 0, Math.max(0, total - 1));
+      actives.push({
+        kind: "diagnosis", label: "CONTINUA LA PROVA INIZIALE",
+        startedAt: diagnosis.startedAt, lastActivityAt: diagnosis.startedAt,
+        lessonId: null, lesson: null, index, total,
+        progressText: `attività ${index + 1} di ${total}`
+      });
+    }
+    const simulation = safeState.activeSimulation;
+    if (simulation?.status === "in-progress") {
+      const total = (simulation.questionIds || []).length;
+      const index = Math.min(simulation.currentIndex || 0, Math.max(0, total - 1));
+      actives.push({
+        kind: "simulation", label: "CONTINUA LA PROVA SCRITTA",
+        startedAt: simulation.startedAt, lastActivityAt: simulation.startedAt,
+        lessonId: null, lesson: null, index, total,
+        answered: Object.keys(simulation.answers || {}).length,
+        progressText: total ? `domanda ${index + 1} di ${total}` : "prova a tempo in corso"
+      });
+    }
+    if (safeState.activeOral && safeState.activeOral.phase !== "done") {
+      actives.push({
+        kind: "oral", label: "CONTINUA LA PROVA ORALE",
+        startedAt: safeState.activeOral.startedAt,
+        lastActivityAt: safeState.activeOral.startedAt,
+        lessonId: null, lesson: null,
+        phase: safeState.activeOral.phase || null,
+        progressText: safeState.activeOral.phase === "exposure"
+          ? "esposizione in corso" : "preparazione in corso"
+      });
+    }
+    const oralSim = safeState.activeOralSimulation;
+    if (oralSim && oralSim.index < (oralSim.sections || []).length) {
+      const total = (oralSim.sections || []).length;
+      const index = Math.min(oralSim.index || 0, Math.max(0, total - 1));
+      actives.push({
+        kind: "oral-simulation", label: "CONTINUA LA PROVA ORALE COMPLETA",
+        startedAt: oralSim.startedAt, lastActivityAt: oralSim.startedAt,
+        lessonId: null, lesson: null, index, total,
+        progressText: `sezione ${index + 1} di ${total}`
+      });
+    }
+    const branching = safeState.activeBranchingCase;
+    if (branching?.status === "in-progress" && branching.currentNodeId) {
+      const steps = (branching.steps || []).length;
+      actives.push({
+        kind: "branching", label: "CONTINUA IL CASO PRATICO",
+        startedAt: branching.startedAt, lastActivityAt: branching.startedAt,
+        lessonId: null, lesson: null, caseId: branching.caseId || null,
+        caseTitle: branching.title || null, steps,
+        progressText: steps ? `scelte fatte: ${steps}` : "caso appena iniziato"
+      });
+    }
     const lastId = safeState.course && safeState.course.lastLessonId;
     const last = rows.find((l) => l.lessonId === lastId && l.status !== "completata");
     const inProgress = rows.filter((l) => l.status === "in-corso" || l.status === "da-consolidare")
       .sort((a, b) => String(b.lastActivityAt || "").localeCompare(String(a.lastActivityAt || "")))[0];
     const lessonTarget = last || inProgress;
-    if (lessonTarget) actives.push({ kind: "lesson", label: "Riprendi da dove eri rimasto", lessonId: lessonTarget.lessonId, lesson: lessonTarget, startedAt: lessonTarget.lastActivityAt || null });
-    return actives;
+    // Niente doppione: se la sessione interrotta è già di questa lezione,
+    // la ripresa sessione è l'unica voce per quella lezione.
+    const sessionLessonId = actives.find((a) => a.kind === "session")?.lessonId;
+    if (lessonTarget && lessonTarget.lessonId !== sessionLessonId) {
+      const missingOnlyConfirmation = Boolean(!lessonTarget.criteria.confirmed
+        && lessonTarget.criteria.coverage && lessonTarget.criteria.correctEvidence
+        && lessonTarget.criteria.cases && !lessonTarget.fragileExcess);
+      actives.push({
+        kind: "lesson",
+        label: missingOnlyConfirmation
+          ? "LEGGI E CONFERMA: CHIUDI LA LEZIONE" : "CONTINUA LA LEZIONE",
+        startedAt: lessonTarget.lastActivityAt || null,
+        lastActivityAt: lessonTarget.lastActivityAt || null,
+        lessonId: lessonTarget.lessonId, lesson: lessonTarget,
+        missingOnlyConfirmation,
+        needsReading: !lessonTarget.criteria.confirmed,
+        progressText: missingOnlyConfirmation
+          ? "manca solo leggere e confermare" : "lezione in corso"
+      });
+    }
+    // Priorità per recenza vera, lezione inclusa; a parità, attività già
+    // iniziata prima della lezione da riprendere con una nuova sessione.
+    const priority = { session: 0, simulation: 1, "oral-simulation": 2, oral: 3, diagnosis: 4, branching: 5, lesson: 6 };
+    return actives.sort((a, b) =>
+      String(b.lastActivityAt || b.startedAt || "").localeCompare(String(a.lastActivityAt || a.startedAt || ""))
+      || (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
   }
   function resumeTarget(state, lessons, questions = [], cases = []) {
     const alternatives = resumeAlternatives(state, lessons, questions, cases);
     if (alternatives.length) return { ...alternatives[0], alternatives };
     const rows = computeLessonProgress(isPlainObject(state) ? state : {}, lessons, questions, cases);
     const next = rows.find((l) => l.status === "da-iniziare");
-    if (next) return { kind: "next-lesson", label: "Inizia la prossima lezione", lessonId: next.lessonId, lesson: next, alternatives: [] };
-    return { kind: "complete", label: "Percorso completato: rivedi una lezione", lessonId: rows[0]?.lessonId || null, lesson: rows[0] || null, alternatives: [] };
+    if (next) return {
+      kind: "next-lesson", label: "INIZIA", lessonId: next.lessonId, lesson: next,
+      needsReading: !next.criteria.confirmed, missingOnlyConfirmation: false,
+      progressText: "nuova lezione", alternatives: []
+    };
+    return {
+      kind: "complete", label: "RIVEDI UNA LEZIONE", lessonId: rows[0]?.lessonId || null,
+      lesson: rows[0] || null, progressText: "tutte le lezioni completate", alternatives: []
+    };
   }
 
   /* ================= P2: profili esame, orale, casi a bivi, gamification =================
@@ -3084,24 +3274,24 @@ const CagliariGPGCore = (() => {
     const dateKey = romeDateKey(nowIso); // mai fidarsi di dateKey del chiamante/import
     const sourceKey = cleanString(input.sourceKey || input.conceptId || input.caseId || input.promptId || input.sessionId || type, 160);
     const deny = (reason) => ({ state, awarded: 0, reason, event: null, rank: rankForXp(state.gamification.xp) });
-    if (!(type in XP_BASE) && type !== "weekly-mission") return deny("Tipo di attività non riconosciuto: nessun XP.");
-    if (input.immediateRetry) return deny("Ripasso immediato dopo la soluzione: nessun XP (anti-abuso).");
-    if (input.revealedBeforeAnswer) return deny("Soluzione vista prima della risposta: nessun XP.");
+    if (!(type in XP_BASE) && type !== "weekly-mission") return deny("Tipo di attività non riconosciuto: nessun punto.");
+    if (input.immediateRetry) return deny("Ripasso immediato dopo la soluzione: nessun punto.");
+    if (input.revealedBeforeAnswer) return deny("Soluzione vista prima della risposta: nessun punto.");
     if (type === "question" && input.durationMs != null && Number(input.durationMs) < 1200) {
-      return deny("Risposta troppo rapida per assegnare XP in modo affidabile.");
+      return deny("Risposta troppo rapida per assegnare punti in modo affidabile.");
     }
     if (type === "oral" && input.exposureUsedSeconds != null && Number(input.exposureUsedSeconds) < 30) {
-      return deny("Esposizione orale troppo breve per assegnare XP: prova a rispondere per almeno 30 secondi.");
+      return deny("Prova orale troppo breve per assegnare punti: prova a rispondere per almeno 30 secondi.");
     }
     if (type === "branching" && input.durationMs != null && Number(input.durationMs) < 15000) {
-      return deny("Caso a bivi completato troppo in fretta per assegnare XP: rileggi scenario e scelte.");
+      return deny("Caso pratico completato troppo in fretta per assegnare punti: rileggi scenario e scelte.");
     }
     if (type === "case" && input.durationMs != null && Number(input.durationMs) < 5000) {
-      return deny("Mini-caso troppo rapido per assegnare XP in modo affidabile.");
+      return deny("Caso troppo rapido per assegnare punti in modo affidabile.");
     }
     if (type === "simulation" && input.durationMs != null && Number(input.questionCount) > 0
         && Number(input.durationMs) < Number(input.questionCount) * 3000) {
-      return deny("Simulazione consegnata troppo in fretta per assegnare XP in modo affidabile.");
+      return deny("Prova scritta consegnata troppo in fretta per assegnare punti in modo affidabile.");
     }
     const events = state.gamification.xpEvents;
     // Diagnosi: XP pieno solo la prima volta, poi solo dopo 14 giorni e ridotto.
@@ -3112,12 +3302,12 @@ const CagliariGPGCore = (() => {
         const diff = diffDateKeys(e.dateKey, dateKey);
         return diff !== null && diff >= 0 && diff < 14;
       });
-      if (recent) return deny("Diagnosi già premiata di recente: ripeterla serve a orientarsi, non ad accumulare XP.");
+      if (recent) return deny("Prova iniziale già premiata di recente: ripeterla serve a orientarsi, non ad accumulare punti.");
       diagnosisBase = prior.length ? 5 : XP_BASE.diagnosis;
     }
     // Missione: una sola ricompensa al giorno, anche per missioni extra.
     if (type === "mission" && events.some((e) => e.type === "mission" && e.dateKey === dateKey)) {
-      return deny("Bonus sessione già assegnato oggi: le sessioni extra restano studio valido senza XP aggiuntivi.");
+      return deny("Punti sessione già assegnati oggi: le sessioni extra restano studio valido senza punti aggiuntivi.");
     }
     let base = XP_BASE[type] ?? 0;
     if (type === "question") base = input.correct ? 10 + (input.trap ? 2 : 0) + (input.wasDue ? 3 : 0) : 2;
@@ -3127,7 +3317,7 @@ const CagliariGPGCore = (() => {
       if (type === "simulation" && input.passed) base += 10;
     }
     if (type === "weekly-mission") base = cleanInt(input.baseXp, 0, 30);
-    if (base <= 0) return deny("Attività registrata, ma XP pari a zero per punteggio o regole anti-abuso.");
+    if (base <= 0) return deny("Attività registrata, ma punti pari a zero per punteggio o regole anti-abuso.");
     const sameDay = events.filter((e) => e.dateKey === dateKey && e.type !== "migration");
     const nowMs = Date.parse(nowIso);
     const diminishingExempt = ["weekly-mission", "mission", "diagnosis"].includes(type);
@@ -3135,17 +3325,17 @@ const CagliariGPGCore = (() => {
       const recentSame = sameDay.filter((e) => e.sourceKey === sourceKey && e.type === type
         && Number.isFinite(nowMs) && Math.abs(nowMs - Date.parse(e.at)) < 10 * 60000);
       if (recentSame.length && ["question", "case", "oral", "branching"].includes(type)) {
-        return deny("Ripetizione immediata della stessa attività: XP già assegnato di recente.");
+        return deny("Ripetizione immediata della stessa attività: punti già assegnati di recente.");
       }
     }
     const sameSourceCount = diminishingExempt ? 0
       : sameDay.filter((e) => e.sourceKey === sourceKey && e.type === type).length;
     const factor = sameSourceCount === 0 ? 1 : sameSourceCount === 1 ? 0.5 : sameSourceCount === 2 ? 0.25 : 0;
-    if (factor === 0) return deny("Stessa attività già premiata 3 volte oggi: diminishing returns esaurito.");
+    if (factor === 0) return deny("Stessa attività già premiata 3 volte oggi: punti ridotti esauriti per oggi.");
     let amount = Math.max(1, Math.floor(base * factor));
     const dailyEarned = sameDay.reduce((sum, e) => sum + e.amount, 0);
     if (dailyEarned >= XP_DAILY_CAP) {
-      return deny(`Tetto giornaliero XP raggiunto (${XP_DAILY_CAP}): lo studio resta valido, gli XP riprendono domani.`);
+      return deny(`Tetto giornaliero punti raggiunto (${XP_DAILY_CAP}): lo studio resta valido, i punti riprendono domani.`);
     }
     amount = Math.min(amount, XP_DAILY_CAP - dailyEarned);
     // Sottotetti per attività autovalutate/ripetibili: l'orale non puo' da solo
@@ -3153,22 +3343,29 @@ const CagliariGPGCore = (() => {
     if (XP_TYPE_DAILY_CAP[type]) {
       const typeEarned = sameDay.filter((e) => e.type === type).reduce((sum, e) => sum + e.amount, 0);
       const remaining = XP_TYPE_DAILY_CAP[type] - typeEarned;
-      if (remaining <= 0) return deny(`Tetto giornaliero XP per questa attività raggiunto (${XP_TYPE_DAILY_CAP[type]}): continua pure a studiare, gli XP riprendono domani.`);
+      if (remaining <= 0) return deny(`Tetto giornaliero punti per questa attività raggiunto (${XP_TYPE_DAILY_CAP[type]}): continua pure a studiare, i punti riprendono domani.`);
       amount = Math.min(amount, remaining);
     }
     if (type === "oral" || type === "oral-simulation") {
       const oralEarned = sameDay.filter((e) => e.type === "oral" || e.type === "oral-simulation")
         .reduce((sum, e) => sum + e.amount, 0);
       const remaining = 40 - oralEarned;
-      if (remaining <= 0) return deny("Tetto giornaliero XP orale raggiunto (40): l'autovalutazione resta registrata, gli XP riprendono domani.");
+      if (remaining <= 0) return deny("Tetto giornaliero punti orale raggiunto (40): l'autovalutazione resta registrata, i punti riprendono domani.");
       amount = Math.min(amount, remaining);
     }
     const event = {
       id: cleanId(input.id) || `xp-${type}-${fnv1a(`${sourceKey}|${nowIso}|${events.length}`)}`,
       type, sourceKey, amount, baseXp: base, factor, dateKey, at: nowIso,
-      reason: cleanString(input.reason, 300) || `XP per ${type}`
+      reason: cleanString(input.reason, 300) || ({
+        question: "Punti per la risposta", "question-wrong": "Punti per il tentativo",
+        mission: "Punti per la sessione", diagnosis: "Punti per la prova iniziale",
+        case: "Punti per il caso pratico", branching: "Punti per il caso con scelte",
+        oral: "Punti per la prova orale", "oral-simulation": "Punti per la prova orale completa",
+        simulation: "Punti per la prova scritta", "weekly-mission": "Punti per l’obiettivo settimanale",
+        challenge: "Punti per la sfida personale"
+      }[type] || "Punti personali")
     };
-    if (events.some((e) => e.id === event.id)) return deny("Evento XP già registrato (idempotenza).");
+    if (events.some((e) => e.id === event.id)) return deny("Punti già registrati per questa attività.");
     const rankBefore = rankForXp(state.gamification.xp).current.id;
     state.gamification.xpEvents.push(event);
     state.gamification.xp += amount;
@@ -3870,7 +4067,12 @@ const CagliariGPGCore = (() => {
   return {
     APP_VERSION,
     SCHEMA_VERSION,
+    MIN_SUPPORTED_SCHEMA_VERSION,
     SUPPORTED_SCHEMA_VERSIONS,
+    CLEAN_START_VERSION,
+    STORAGE_KEYS,
+    OLD_STORAGE_KEYS,
+    SCHEMA_MIGRATIONS,
     TIME_ZONE,
     MASTERY_STATES,
     MISSION_PRESETS,
@@ -3884,16 +4086,10 @@ const CagliariGPGCore = (() => {
     sanitizeState,
     summarizeState,
     previewBackupMerge,
-    minimizeLegacyPayload,
-    detectLegacyStorage,
     normalizeChallenge,
     createOrderingActivity,
     scoreOrderingActivity,
     createEmptyState,
-    validateLegacyPayload,
-    legacyFingerprint,
-    analyzeLegacyImport,
-    applyLegacyImport,
     validateStateShape,
     mergeBackupState,
     updateConceptAfterAttempt,
@@ -3913,6 +4109,11 @@ const CagliariGPGCore = (() => {
     deriveConceptState,
     seedConceptSrs,
     migrateState,
+    initializeStoredState,
+    finalizeStoredCleanup,
+    resetStoredState,
+    schemaVersionOf,
+    assertNotFutureSchema,
     dueConcepts,
     planReviewQueue,
     selectDiagnosisQuestions,
@@ -3946,13 +4147,10 @@ if (typeof window !== "undefined") window.CagliariGPGCore = CagliariGPGCore;
 /* Browser UI */
 if (typeof document !== "undefined") {
   const Core = CagliariGPGCore;
-  const STORAGE_KEY = "cagliari_gpg_p221_state_v5";
-  const SNAPSHOT_KEYS = ["cagliari_gpg_p221_snapshot_a", "cagliari_gpg_p221_snapshot_b"];
-  const SNAPSHOT_META_KEY = "cagliari_gpg_p221_snapshot_meta";
-  const UNDO_KEY = "cagliari_gpg_p221_import_undo_v5";
-  const OLD_STATE_KEYS = ["cagliari_gpg_p2_state_v4", "cagliari_gpg_p1_state_v3", "cagliari_gpg_p0_state_v2"];
-  const OLD_UNDO_KEYS = ["cagliari_gpg_p2_import_undo_v4", "cagliari_gpg_p1_import_undo_v3", "cagliari_gpg_p0_import_undo_v2"];
-  const LEGACY_STATE_KEYS = ["cagliari_gpg_quiz_v1", "cagliari_gpg_quiz_avanzato_v1", "cagliari_gpg_hub_links_v1"];
+  const STORAGE_KEY = Core.STORAGE_KEYS.main;
+  const SNAPSHOT_KEYS = Core.STORAGE_KEYS.snapshots;
+  const SNAPSHOT_META_KEY = Core.STORAGE_KEYS.snapshotMeta;
+  const UNDO_KEY = Core.STORAGE_KEYS.undo;
   const SUBJECT_LABELS = {
     tulps: "TULPS e vigilanza privata",
     penale: "Diritto e procedura penale",
@@ -3963,25 +4161,28 @@ if (typeof document !== "undefined") {
     informatica: "Informatica e sicurezza digitale"
   };
 
-  let data = { questions: [], cases: [], lessons: null, legacyMap: [], examProfile: null, examPresets: [] };
+  let data = { questions: [], cases: [], lessons: null, examProfile: null, examPresets: [] };
   let pendingStorageNotice = null;
   let lastSavedHash = null;
   let lastPersistedRawHash = null;
   let storageWarning = null;
   let multiTabConflictState = null;
   let saveFailureNotified = false;
-  let detectedLegacyEntries = [];
+  let persistenceBlocked = false;
+  let dataProblem = null;
+  let pendingCleanup = null;
+  let settingsDirty = false;
+  let informaticaDirty = false;
+  let updateDeferred = false;
   let selectedLessonId = null;
   let state = loadState();
   let currentView = "home";
   let quizSession = null;
   let simulationTimer = null;
-  let pendingLegacy = [];
-  let pendingLegacyAnalysis = null;
-  let replaceBackupDownloaded = false;
   let pendingBackup = null;
   let backupReplaceDownloaded = false;
   let materialTab = "cases";
+  let lastSessionLabel = "";
   let toastTimer = null;
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -3997,32 +4198,6 @@ if (typeof document !== "undefined") {
   }
 
 
-  function tryLoadStoredState(key) {
-    let raw = null;
-    try { raw = localStorage.getItem(key); } catch (_) { return { status: "unavailable" }; }
-    if (!raw) return { status: "empty" };
-    try {
-      const parsed = JSON.parse(raw);
-      const validation = Core.validateStateShape(parsed);
-      if (!validation.ok) throw new Error(validation.errors.join(" "));
-      const { report } = Core.sanitizeState(parsed);
-      return {
-        status: "ok",
-        state: Core.migrateState(parsed),
-        fromVersion: parsed.schemaVersion,
-        dropped: report.dropped
-      };
-    } catch (error) {
-      // Copia diagnostica della chiave danneggiata: mai cancellata in automatico.
-      try {
-        const corruptKey = `${key}_corrupt_backup`;
-        const previous = localStorage.getItem(corruptKey);
-        if (previous && previous !== raw) localStorage.setItem(`${corruptKey}_prev`, previous);
-        localStorage.setItem(corruptKey, raw);
-      } catch (_) { /* storage non disponibile */ }
-      return { status: "corrupt", error };
-    }
-  }
   function progressBarHtml(percent) {
     const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
     return `<div class="progress-track" aria-hidden="true"><div class="progress-fill progress-fill--${value}" data-progress="${value}"></div></div>`;
@@ -4051,29 +4226,129 @@ if (typeof document !== "undefined") {
   function readMainRaw() {
     try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; }
   }
-  function readExternalState() {
+  function readExternalInfo() {
     const raw = readMainRaw();
     if (!raw || rawHash(raw) === lastPersistedRawHash) return null;
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (_) {
+      return { kind: "corrupt", raw };
+    }
+    const version = Core.schemaVersionOf(parsed);
+    if (version !== null && version > Core.SCHEMA_VERSION) {
+      return { kind: "future", schemaVersion: version, raw };
+    }
+    if (!Core.validateStateShape(parsed).ok) return { kind: "corrupt", raw };
     try {
-      const parsed = JSON.parse(raw);
-      if (!Core.validateStateShape(parsed).ok) return null;
       const external = Core.migrateState(parsed);
-      return stateHash(external) === lastSavedHash ? null : external;
-    } catch (_) { return null; }
+      return stateHash(external) === lastSavedHash
+        ? null : { kind: "state", state: external, raw };
+    } catch (_) { return { kind: "corrupt", raw }; }
+  }
+  function readExternalState() {
+    const info = readExternalInfo();
+    return info && info.kind === "state" ? info.state : null;
+  }
+  function blockForExternalProblem(info) {
+    if (!info || (info.kind !== "future" && info.kind !== "corrupt")) return false;
+    persistenceBlocked = true;
+    dataProblem = info.kind === "future"
+      ? { kind: "future", schemaVersion: info.schemaVersion }
+      : { kind: "corrupt", keys: [STORAGE_KEY], rawPreserved: true };
+    pendingStorageNotice = info.kind === "future"
+      ? "I tuoi progressi sono stati salvati da una versione più recente dell’app: qui non vengono modificati né declassati. Apri l’app aggiornata per continuare."
+      : "I progressi salvati su questo tablet non si riescono a leggere. Non ho cancellato né sovrascritto niente: fai uno screenshot e chiedi aiuto, oppure ripristina una copia dei progressi.";
+    renderDataProblem();
+    showToast(pendingStorageNotice);
+    return true;
+  }
+  function announce(message) {
+    const announcer = $("#sr-announcer");
+    if (announcer) announcer.textContent = message;
+  }
+  function renderDataProblem() {
+    const area = $("#data-problem");
+    if (!area) return;
+    if (!dataProblem) { area.hidden = true; area.innerHTML = ""; return; }
+    const titles = {
+      corrupt: "Progressi non leggibili: non ho cancellato niente",
+      future: "Progressi di una versione più recente",
+      "migration-deferred": "Aggiornamento dei progressi rimandato",
+      "migration-incomplete": "Aggiornamento dei progressi non completato"
+    };
+    area.hidden = false;
+    area.innerHTML = `<h2 id="data-problem-title" tabindex="-1">${escapeHtml(titles[dataProblem.kind] || "Problema con i progressi salvati")}</h2>
+      <p>${escapeHtml(pendingStorageNotice || "")}</p>
+      ${dataProblem.kind === "corrupt" ? `<p>Puoi ripristinare una copia dei progressi salvata fuori dal tablet, scaricare i dati illeggibili per chiedere aiuto, oppure — solo se lo scegli tu — ricominciare da zero. Finché non scegli, non salvo nuovi progressi sopra quelli illeggibili.</p>
+      <div class="action-row">
+        <button class="button primary" type="button" id="data-problem-restore">Ripristina da una copia</button>
+        <button class="button" type="button" id="data-problem-download-raw">Scarica i dati illeggibili</button>
+        <button class="button danger" type="button" id="data-problem-reset">Ricomincia da zero</button>
+      </div>` : ""}
+      ${dataProblem.kind === "future" ? "<p>Chiudi questa scheda vecchia e apri l’app aggiornata: i progressi nuovi restano intatti.</p>" : ""}`;
+    const restore = $("#data-problem-restore", area);
+    if (restore) restore.addEventListener("click", () => {
+      showView("progress");
+      const input = $("#backup-file");
+      if (input) input.focus();
+    });
+    const downloadRaw = $("#data-problem-download-raw", area);
+    if (downloadRaw) downloadRaw.addEventListener("click", () => {
+      const raw = readMainRaw() || "";
+      const blob = new Blob([raw], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `cagliari-gpg-dati-illeggibili-${todayKey()}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Dati illeggibili scaricati: conservali e chiedi aiuto, non cancellare i dati del browser.");
+    });
+    const reset = $("#data-problem-reset", area);
+    if (reset) reset.addEventListener("click", resetProgress);
+  }
+  function finalizeCleanupAfterVerifiedRender() {
+    if (!pendingCleanup) return true;
+    const result = Core.finalizeStoredCleanup(localStorage, pendingCleanup);
+    if (result.ok) {
+      pendingCleanup = null;
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "CLEAN_OLD_CACHES" });
+      }
+      return true;
+    }
+    // Vecchie chiavi ancora presenti: restano finché il nuovo archivio non
+    // è verificato; alla prossima apertura riuscita si riprova.
+    return false;
   }
   function isFreshResetState(candidate, reference) {
-    return Boolean(candidate?.settings?.freshStartConfirmedAt
-      && String(candidate.settings.freshStartConfirmedAt) > String(reference?.updatedAt || "")
+    return Boolean(candidate?.settings?.cleanStartAt
+      && String(candidate.settings.cleanStartAt) > String(reference?.updatedAt || "")
       && !(candidate.attempts || []).length && !Object.keys(candidate.concepts || {}).length);
   }
   function writeStateToStorage(nextState, options = {}) {
     const trimmed = Core.trimStateToBudget(nextState);
     const toWrite = trimmed.state;
-    if (trimmed.trimmed) storageWarning = `Storico locale ridotto di ${trimmed.trimmed} elementi vecchi per restare entro la quota del browser; progressi e lezioni conservati. Esporta un backup.`;
+    if (trimmed.trimmed) storageWarning = `Cronologia vecchia ridotta di ${trimmed.trimmed} elementi per spazio: progressi e lezioni conservati. Salva una copia dei progressi.`;
     const serialized = JSON.stringify(toWrite);
     const bytes = Core.estimateStateBytes(toWrite);
-    if (bytes > Core.LIMITS.stateBudgetBytes) storageWarning = `Dati locali molto grandi (${Math.ceil(bytes / 1024)} KB): esporta un backup fuori dal tablet e valuta l'azzeramento dello storico.`;
+    if (bytes > Core.LIMITS.stateBudgetBytes) storageWarning = `Dati molto grandi (${Math.ceil(bytes / 1024)} KB): salva una copia dei progressi fuori dal tablet.`;
     const previousRaw = readMainRaw();
+    if (previousRaw && previousRaw !== serialized && !options.allowOverwriteProblem) {
+      // Ultima linea di difesa: mai sovrascrivere/declassare dati futuri o
+      // illeggibili comparsi in un'altra scheda.
+      let previousParsed = null;
+      try { previousParsed = JSON.parse(previousRaw); } catch (_) { previousParsed = null; }
+      const previousVersion = Core.schemaVersionOf(previousParsed);
+      if (previousVersion !== null && previousVersion > Core.SCHEMA_VERSION) {
+        throw new Error("Progressi di una versione più recente: salvataggio bloccato per non declassarli.");
+      }
+      if (rawHash(previousRaw) !== lastPersistedRawHash
+          && (!previousParsed || !Core.validateStateShape(previousParsed).ok)) {
+        throw new Error("Progressi illeggibili in archivio: salvataggio bloccato per non sovrascriverli.");
+      }
+    }
     if (options.snapshot !== false && previousRaw && previousRaw !== serialized) {
       try {
         JSON.parse(previousRaw);
@@ -4083,8 +4358,8 @@ if (typeof document !== "undefined") {
         localStorage.setItem(SNAPSHOT_KEYS[slot], previousRaw);
         localStorage.setItem(SNAPSHOT_META_KEY, JSON.stringify({ nextSlot: 1 - slot, updatedAt: new Date().toISOString(), hash: rawHash(previousRaw) }));
       } catch (error) {
-        storageWarning = "Copia locale di sicurezza non aggiornata (spazio insufficiente?): esporta un backup fuori dal tablet.";
-        console.warn("Snapshot locale non salvato", error);
+        storageWarning = "Copia interna non aggiornata (spazio insufficiente?): salva una copia dei progressi fuori dal tablet.";
+        console.warn("Copia interna non salvata", error);
       }
     }
     localStorage.setItem(STORAGE_KEY, serialized);
@@ -4094,56 +4369,36 @@ if (typeof document !== "undefined") {
     return toWrite;
   }
   function loadState() {
-    const main = tryLoadStoredState(STORAGE_KEY);
-    if (main.status === "ok") {
-      if (main.dropped) pendingStorageNotice = `Stato P2.2.1 ripulito in sicurezza: ${main.dropped} elementi non validi scartati; copia originale conservata negli snapshot/corrupt backup.`;
-      lastSavedHash = stateHash(main.state);
+    try {
+      const result = Core.initializeStoredState(localStorage);
+      persistenceBlocked = Boolean(result.blockSave);
+      dataProblem = result.problem || null;
+      pendingCleanup = result.pendingCleanup || null;
+      if (result.notice) pendingStorageNotice = result.notice;
+      lastSavedHash = stateHash(result.state);
       lastPersistedRawHash = rawHash(readMainRaw());
-      return main.state;
-    }
-    const snapshots = SNAPSHOT_KEYS.map((key) => ({ key, result: tryLoadStoredState(key) }))
-      .filter((entry) => entry.result.status === "ok")
-      .sort((a, b) => String(b.result.state.updatedAt || "").localeCompare(String(a.result.state.updatedAt || "")));
-    if (snapshots.length) {
-      const recovered = snapshots[0].result.state;
-      pendingStorageNotice = "Dati principali P2.2.1 non leggibili: recuperata la copia locale di sicurezza più recente. Esporta un backup appena puoi.";
-      try {
-        const written = writeStateToStorage(recovered, { snapshot: false });
-        return written;
-      } catch (_) {
-        lastSavedHash = stateHash(recovered);
-        return recovered;
-      }
-    }
-    const empty = Core.createEmptyState();
-    let preexisting = false;
-    try {
-      preexisting = [...OLD_STATE_KEYS, ...OLD_UNDO_KEYS, ...LEGACY_STATE_KEYS, ...LEGACY_STATE_KEYS]
-        .some((key) => localStorage.getItem(key) !== null);
-    } catch (_) { /* storage non disponibile */ }
-    empty.settings.preexistingStateDetected = preexisting;
-    empty.settings.freshStartVersion = "p2.2.1";
-    if (main.status === "corrupt") {
-      pendingStorageNotice = "Dati P2.2.1 non leggibili e nessuna copia di sicurezza valida: avvio da zero. La copia danneggiata è conservata per diagnosi; importa un backup P2.2.1 se lo hai.";
-    } else if (preexisting) {
-      pendingStorageNotice = "Trovati dati di una versione precedente sullo stesso sito: non sono stati caricati né cancellati. La P2.2.1 parte da zero; conferma la ripartenza in Home.";
-    }
-    try {
-      return writeStateToStorage(empty, { snapshot: false });
-    } catch (_) {
+      return result.state;
+    } catch (error) {
+      console.error(error);
+      pendingStorageNotice = "Archivio del browser non disponibile: i progressi di questa apertura potrebbero non restare salvati. Usa Chrome sul tablet e salva una copia dei progressi.";
+      const empty = Core.createEmptyState();
       lastSavedHash = stateHash(empty);
       return empty;
     }
   }
 
   function saveState(showError = true) {
+    if (persistenceBlocked) return false;
     try {
-      let external = multiTabConflictState || readExternalState();
+      const info = multiTabConflictState
+        ? { kind: "state", state: multiTabConflictState } : readExternalInfo();
       multiTabConflictState = null;
+      if (blockForExternalProblem(info)) return false;
+      let external = info && info.kind === "state" ? info.state : null;
       if (external) {
         if (isFreshResetState(external, state)) {
           state = external;
-          showToast("Azzeramento rilevato in un'altra scheda: questa scheda riparte da zero.");
+          showToast("Ripartenza da zero rilevata in un'altra scheda.");
         } else {
           state = Core.mergeBackupState(state, external);
           showToast("Progressi di un'altra scheda uniti ai tuoi per non perdere dati.");
@@ -4157,16 +4412,25 @@ if (typeof document !== "undefined") {
     } catch (error) {
       console.error(error);
       if (showError || !saveFailureNotified) {
-        showToast("Salvataggio non riuscito: esporta un backup e libera spazio nel browser. Le ultime modifiche potrebbero non essere salvate.");
+        showToast("Salvataggio non riuscito: salva una copia dei progressi e libera spazio nel browser.");
       }
       saveFailureNotified = true;
       return false;
     }
   }
   function commitState(nextState, options = {}) {
+    const resolvingCorrupt = Boolean(options.resolveDataProblem
+      && dataProblem && dataProblem.kind === "corrupt");
+    if (persistenceBlocked && !resolvingCorrupt) {
+      showToast(pendingStorageNotice || "Salvataggio bloccato per proteggere i progressi salvati.");
+      return false;
+    }
     try {
-      const external = multiTabConflictState || readExternalState();
+      const info = multiTabConflictState
+        ? { kind: "state", state: multiTabConflictState } : readExternalInfo();
       multiTabConflictState = null;
+      if (!resolvingCorrupt && blockForExternalProblem(info)) return false;
+      const external = !resolvingCorrupt && info && info.kind === "state" ? info.state : null;
       if (external && options.mode !== "reset") {
         if (options.mode === "merge") {
           nextState = Core.mergeBackupState(nextState, external);
@@ -4177,10 +4441,19 @@ if (typeof document !== "undefined") {
         }
       }
       nextState.updatedAt = new Date().toISOString();
-      state = writeStateToStorage(nextState, { snapshot: options.snapshot !== false });
+      state = writeStateToStorage(nextState, {
+        snapshot: options.snapshot !== false,
+        allowOverwriteProblem: resolvingCorrupt
+      });
+      if (resolvingCorrupt) {
+        dataProblem = null;
+        persistenceBlocked = false;
+        pendingStorageNotice = null;
+        renderDataProblem();
+      }
     } catch (error) {
       console.error(error);
-      showToast("Salvataggio non riuscito: nessun dato modificato. Esporta un backup e libera spazio nel browser.");
+      showToast("Salvataggio non riuscito: nessun dato modificato. Salva una copia dei progressi e libera spazio.");
       return false;
     }
     saveFailureNotified = false;
@@ -4213,7 +4486,7 @@ if (typeof document !== "undefined") {
       });
       if (!valid) {
         state.activeSimulation = null;
-        pendingStorageNotice = `${pendingStorageNotice ? `${pendingStorageNotice} ` : ""}Simulazione attiva non coerente con la banca dati attuale: scartata senza toccare i progressi.`;
+        pendingStorageNotice = `${pendingStorageNotice ? `${pendingStorageNotice} ` : ""}Prova scritta interrotta non più utilizzabile: rimossa senza toccare i progressi.`;
         saveState(false);
       }
     }
@@ -4233,7 +4506,7 @@ if (typeof document !== "undefined") {
     toast.textContent = message;
     toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 8000);
   }
 
   async function fetchJson(path) {
@@ -4248,27 +4521,39 @@ if (typeof document !== "undefined") {
     applyAccessibility();
     registerPwa();
     try {
-      const [questions, cases, lessons, legacyMap, examProfile, examProfiles] = await Promise.all([
+      const [questions, cases, lessons, examProfile, examProfiles] = await Promise.all([
         fetchJson("data/questions.json"),
         fetchJson("data/cases.json"),
         fetchJson("data/lessons.json"),
-        fetchJson("data/legacy-map.json"),
         fetchJson("data/exam-profile.json"),
-        fetchJson("data/exam-profiles.json").catch(() => null) // fallback ai preset core
+        fetchJson("data/exam-profiles.json").catch(() => null)
       ]);
       data = {
         questions: questions.questions || [],
         cases: cases.cases || [],
         lessons,
-        legacyMap: legacyMap.entries || [],
         examProfile,
         examPresets: examProfiles && Array.isArray(examProfiles.presets) ? examProfiles.presets : []
       };
+      // Contenuti verificati prima di rimuovere vecchie chiavi/cache e
+      // prima di mostrare la Home: un caricamento a metà non distrugge
+      // la possibilità di tornare alla vecchia app funzionante.
+      const coursePath = Core.buildCoursePath(data.lessons, data.questions, data.cases);
+      if (!data.questions.length || !data.cases.length || !coursePath.length
+          || !data.examProfile) {
+        throw new Error("Contenuti incompleti o illeggibili.");
+      }
       $("#loading").hidden = true;
       populateSubjects();
       validateActiveSessionsAgainstData();
       renderAll();
-      if (pendingStorageNotice) showToast(pendingStorageNotice);
+      showView("home");
+      renderDataProblem();
+      finalizeCleanupAfterVerifiedRender();
+      if (dataProblem) {
+        const title = $("#data-problem-title");
+        if (title) title.focus({ preventScroll: true });
+      } else if (pendingStorageNotice) showToast(pendingStorageNotice);
       if (state.activeSimulation && state.activeSimulation.status === "in-progress") {
         checkSimulationDeadline();
       }
@@ -4276,7 +4561,10 @@ if (typeof document !== "undefined") {
       $("#loading").hidden = true;
       const box = $("#fatal-error");
       box.hidden = false;
-      box.innerHTML = `<h2>Contenuti non caricati</h2><p>${escapeHtml(error.message)}</p><p>Apri l’app tramite GitHub Pages o un server locale: i file JSON non possono essere letti in modo affidabile aprendo soltanto index.html da file locale.</p>`;
+      box.innerHTML = `<h2>Contenuti non caricati</h2><p>Controlla la connessione e riprova. Se hai già aperto l’app online una volta, dovrebbe funzionare anche senza internet. I tuoi progressi e i vecchi dati non sono stati cancellati.</p><div class="action-row"><button class="button primary" type="button" id="fatal-retry">Riprova</button></div>`;
+      const retry = $("#fatal-retry", box);
+      if (retry) retry.addEventListener("click", () => window.location.reload());
+      renderDataProblem();
       console.error(error);
     }
   }
@@ -4284,25 +4572,45 @@ if (typeof document !== "undefined") {
   function bindStaticEvents() {
     $$("[data-nav]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.nav)));
     $$("[data-go]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.go)));
+    $$("[data-scroll-to]").forEach((button) => button.addEventListener("click", () => {
+      const target = document.getElementById(button.dataset.scrollTo);
+      if (!target) return;
+      target.scrollIntoView({ behavior: state.settings.reduceMotion ? "auto" : "smooth", block: "start" });
+      const heading = target.querySelector("h3, h2") || target;
+      if (heading && typeof heading.focus === "function") {
+        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+      }
+    }));
+    $("#session-pause").addEventListener("click", pauseSession);
     $("#study-form").addEventListener("submit", startQuizSession);
     $("#study-mode").addEventListener("change", updateStudyAvailability);
     $("#study-subject").addEventListener("change", updateStudyAvailability);
-    $("#legacy-files").addEventListener("change", handleLegacyFiles);
-    $("#legacy-preview-button").addEventListener("click", previewLegacyImport);
-    $("#legacy-clear-button").addEventListener("click", clearLegacySelection);
     $("#export-backup").addEventListener("click", async () => {
       const envelope = await downloadBackup({ warn: true });
-      if (envelope) showToast("Backup generato: verifica il download e custodiscilo, contiene dati personali in chiaro (audio escluso).");
+      if (envelope) showToast("Copia dei progressi salvata: verifica il download e conservala fuori dal tablet.");
     });
     $$("[data-action]").forEach((button) => button.addEventListener("click", () => handleDataAction(button.dataset.action, button)));
     $("#backup-file").addEventListener("change", handleBackupFile);
-    $$("[data-material-tab]").forEach((button) => button.addEventListener("click", () => {
-      materialTab = button.dataset.materialTab;
-      $$("[data-material-tab]").forEach((b) => b.setAttribute("aria-selected", String(b === button)));
-      renderMaterials();
-    }));
+    $$("[data-material-tab]").forEach((button, index, buttons) => {
+      button.addEventListener("click", () => selectMaterialTab(button.dataset.materialTab));
+      button.addEventListener("keydown", (event) => {
+        let nextIndex = null;
+        if (event.key === "ArrowRight") nextIndex = (index + 1) % buttons.length;
+        else if (event.key === "ArrowLeft") nextIndex = (index - 1 + buttons.length) % buttons.length;
+        else if (event.key === "Home") nextIndex = 0;
+        else if (event.key === "End") nextIndex = buttons.length - 1;
+        if (nextIndex === null) return;
+        event.preventDefault();
+        selectMaterialTab(buttons[nextIndex].dataset.materialTab, { focus: true });
+      });
+    });
     $("#materials-search").addEventListener("input", renderMaterials);
     $("#settings-form").addEventListener("submit", saveSettings);
+    $$("#settings-form input, #settings-form select").forEach((input) => {
+      input.addEventListener("input", () => { settingsDirty = true; });
+      input.addEventListener("change", () => { settingsDirty = true; });
+    });
     $("#hero-resume").addEventListener("click", resumeFreePath);
     $("#hero-new-lesson").addEventListener("click", startNewLesson);
     $("#hero-review").addEventListener("click", () => startFreeSession("review"));
@@ -4312,7 +4620,6 @@ if (typeof document !== "undefined") {
       state.profile.dailyGoalMinutes = Number(radio.value);
       saveState(false);
       renderHome();
-      renderDashboard();
     }));
     $("#lesson-subject-filter").addEventListener("change", renderLessons);
     $("#diagnosis-start").addEventListener("click", startDiagnosis);
@@ -4324,7 +4631,7 @@ if (typeof document !== "undefined") {
       state.settings.diagnosisSkippedAt = new Date().toISOString();
       const saved = saveState();
       renderAll();
-      if (saved) showToast("Diagnosi saltata: puoi farla quando vuoi.");
+      if (saved) showToast("Prova iniziale saltata: puoi farla quando vuoi da Altro.");
     });
     $("#error-notes-copy").addEventListener("click", async () => {
       const text = state.errorNotes.map((n) => `[${n.createdAt}] ${n.subject} · ${n.topic} (${n.questionId})
@@ -4338,15 +4645,6 @@ Nota: ${n.note}`).join("\n\n");
       showToast("Note generate: contengono le tue annotazioni in chiaro, custodiscile.");
     });
     $("#reset-progress").addEventListener("click", resetProgress);
-    const freshConfirm = $("#fresh-start-confirm");
-    if (freshConfirm) freshConfirm.addEventListener("click", () => {
-      state.settings.freshStartConfirmedAt = new Date().toISOString();
-      state.settings.onboardingSeenAt = state.settings.freshStartConfirmedAt;
-      const saved = saveState();
-      renderAll();
-      const course = courseProgress();
-      showToast(saved ? `Ripartenza da zero confermata: ${fmtPercent(course.percent)}%, ${course.lessonsCompleted}/${course.lessonsTotal} lezioni, ${course.lessonsNotStarted} da iniziare.` : "Conferma non salvata: spazio insufficiente nel browser.");
-    });
     $("#oral-form").addEventListener("submit", startOralDraw);
     $("#oral-simulation-start").addEventListener("click", startOralSimulation);
     document.addEventListener("visibilitychange", () => {
@@ -4358,7 +4656,7 @@ Nota: ${n.note}`).join("\n\n");
         // Ritorno in foreground: scadenza simulazione e fasi orale controllate
         // subito, senza aspettare il prossimo tick del timer.
         checkSimulationDeadline();
-        if (state.activeSimulation && state.activeSimulation.status === "in-progress" && currentView === "simulation") {
+        if (state.activeSimulation && state.activeSimulation.status === "in-progress" && currentView === "prove") {
           renderSimulation();
         }
         oralForegroundCheck();
@@ -4372,16 +4670,28 @@ Nota: ${n.note}`).join("\n\n");
     });
     window.addEventListener("storage", (event) => {
       if (event.key !== STORAGE_KEY || !event.newValue) return;
+      let parsed = null;
+      try { parsed = JSON.parse(event.newValue); } catch (_) {
+        blockForExternalProblem({ kind: "corrupt" });
+        return;
+      }
+      const externalVersion = Core.schemaVersionOf(parsed);
+      if (externalVersion !== null && externalVersion > Core.SCHEMA_VERSION) {
+        // Scheda vecchia: mai unire/declassare dati di schema futuro.
+        blockForExternalProblem({ kind: "future", schemaVersion: externalVersion });
+        return;
+      }
+      if (!Core.validateStateShape(parsed).ok) {
+        blockForExternalProblem({ kind: "corrupt" });
+        return;
+      }
       let external = null;
-      try {
-        const parsed = JSON.parse(event.newValue);
-        if (!Core.validateStateShape(parsed).ok) return;
-        external = Core.migrateState(parsed);
-      } catch (_) { return; }
+      try { external = Core.migrateState(parsed); } catch (_) {
+        blockForExternalProblem({ kind: "corrupt" });
+        return;
+      }
       if (stateHash(external) === lastSavedHash) return;
-      const busy = (state.activeSimulation && state.activeSimulation.status === "in-progress")
-        || quizSession || oralSession || state.activeMission || state.activeDiagnosis || state.activeBranchingCase;
-      if (busy) {
+      if (isSessionBusy()) {
         multiTabConflictState = external;
         showToast("Progressi aggiornati in un'altra scheda: verranno uniti al prossimo salvataggio per non perdere l'attività in corso.");
         return;
@@ -4394,12 +4704,65 @@ Nota: ${n.note}`).join("\n\n");
     });
   }
 
-  function showView(view) {
-    if (view !== "oral") stopAudioRecording(false);
-    if (view !== "study" && view !== "oral") stopSpeech();
+  const VIEW_ALIASES = { study: "lessons", simulation: "prove", oral: "prove", materials: "lessons" };
+  function selectMaterialTab(tab, options = {}) {
+    materialTab = ["cases", "manual", "dispense"].includes(tab) ? tab : "cases";
+    $$("[data-material-tab]").forEach((button) => {
+      const selected = button.dataset.materialTab === materialTab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      if (selected && options.focus) button.focus();
+    });
+    const panel = $("#materials-area");
+    if (panel) panel.setAttribute("aria-labelledby", `tab-${materialTab}`);
+    renderMaterials();
+  }
+  function isSessionBusy() {
+    // Completo e indipendente dalla vista: un aggiornamento non deve mai
+    // ricaricare sopra attività in corso o lavoro non salvato.
+    const reportNote = $("#report-note");
+    return Boolean(
+      (quizSession && quizSession.index < quizSession.items.length)
+      || (state.activeMission && state.activeMission.status === "in-progress"
+        && state.activeMission.index < (state.activeMission.items || []).length)
+      || (state.activeDiagnosis
+        && state.activeDiagnosis.index < (state.activeDiagnosis.items || []).length)
+      || (state.activeSimulation && state.activeSimulation.status === "in-progress")
+      || oralSession
+      || oralSimSession
+      || state.activeOral
+      || state.activeOralSimulation
+      || (state.activeBranchingCase && state.activeBranchingCase.status === "in-progress")
+      || editorDirty
+      || settingsDirty
+      || informaticaDirty
+      || pendingBackup
+      || (reportNote && reportNote.value && reportNote.value.trim())
+      || (typeof audioState !== "undefined" && (audioState.recorder || audioState.starting))
+      || ("speechSynthesis" in window
+        && (window.speechSynthesis.speaking || window.speechSynthesis.paused))
+    );
+  }
+  function pauseSession() {
+    persistSessionProgress();
+    // Onestà sul salvataggio: se è bloccato (dati da proteggere) o fallisce
+    // (spazio), non dire «è tutto salvato». Il secondo saveState scrive
+    // l'intero stato, quindi il suo esito è quello che conta.
+    const saved = saveState(false);
+    showView("home");
+    showToast(saved
+      ? "Pausa: è tutto salvato. Premi CONTINUA quando vuoi riprendere."
+      : "Pausa: salvataggio non riuscito o bloccato per proteggere i progressi. Non chiudere l’app: risolvi l’avviso sui dati o salva una copia dei progressi, poi riprova.");
+  }
+  function showView(viewInput) {
+    const view = VIEW_ALIASES[viewInput] || viewInput;
+    if (view !== "prove") stopAudioRecording(false);
+    if (view !== "session" && view !== "prove") stopSpeech();
     currentView = view;
-    ["home", "study", "simulation", "oral", "materials", "progress", "settings"].forEach((name) => {
-      $(`#view-${name}`).hidden = name !== view;
+    document.body.dataset.view = view;
+    ["home", "session", "lessons", "prove", "progress", "settings"].forEach((name) => {
+      const el = $(`#view-${name}`);
+      if (el) el.hidden = name !== view;
     });
     $$("[data-nav]").forEach((button) => {
       if (button.dataset.nav === view) button.setAttribute("aria-current", "page");
@@ -4408,7 +4771,8 @@ Nota: ${n.note}`).join("\n\n");
     renderAll();
     const heading = $(`#view-${view} h2`);
     if (heading) heading.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: state.settings.reduceMotion ? "auto" : "smooth" });
+    maybeShowDeferredUpdate();
   }
 
   function publishedQuestions() {
@@ -4434,19 +4798,27 @@ Nota: ${n.note}`).join("\n\n");
   }
 
   function statCards() {
-    const s = stats();
     const course = courseProgress();
+    const remaining = course.lessonsTotal - course.lessonsCompleted;
     return `
-      <div class="stat"><strong>${fmtPercent(course.percent)}%</strong><span>avanzamento ponderato</span></div>
-      <div class="stat"><strong>${course.lessonsCompleted}/${course.lessonsTotal}</strong><span>lezioni completate</span></div>
-      <div class="stat"><strong>${course.conceptsConsolidated}/${course.conceptsTotal}</strong><span>concetti consolidati</span></div>
-      <div class="stat"><strong>${course.casesDone}/${course.casesTotal}</strong><span>casi svolti con esito sufficiente</span></div>`;
+      <p class="progress-big"><strong>${course.lessonsCompleted}/${course.lessonsTotal} lezioni fatte</strong> · ${remaining} rimaste</p>
+      ${progressBarHtml(course.percent)}
+      <div class="stat-grid">
+        <div class="stat"><strong>${course.lessonsCompleted}/${course.lessonsTotal}</strong><span>lezioni fatte</span></div>
+        <div class="stat"><strong>${remaining}</strong><span>lezioni rimaste</span></div>
+        <div class="stat"><strong>${course.casesDone}/${course.casesTotal}</strong><span>casi riusciti</span></div>
+        <div class="stat"><strong>${course.conceptsConsolidated}/${course.conceptsTotal}</strong><span>domande sicure</span></div>
+      </div>`;
   }
 
   function renderAll() {
     if (!data.questions.length) return;
     refreshBadges();
     renderHome();
+    renderLessons();
+    renderReviewHome();
+    renderDiagnosisHome();
+    renderReadinessHome();
     renderDashboard();
     renderProgress();
     renderGamification();
@@ -4456,8 +4828,10 @@ Nota: ${n.note}`).join("\n\n");
     renderBranching();
     renderSettings();
     renderPwaStatus();
+    updateSessionBar();
     updateStudyAvailability();
     applyProgressBars();
+    maybeShowDeferredUpdate();
   }
 
   function preferredMinutes() {
@@ -4478,84 +4852,112 @@ Nota: ${n.note}`).join("\n\n");
   }
   function estimateText(course) {
     const estimate = course.estimate;
-    if (!estimate || estimate.maxSessions === 0) return "Percorso completato secondo i criteri dell’app.";
+    if (!estimate || estimate.maxSessions === 0) return "Tutte le lezioni sono completate secondo i criteri dell’app.";
     const range = estimate.minSessions === estimate.maxSessions
       ? `circa ${estimate.minSessions} sessioni`
       : `circa ${estimate.minSessions}–${estimate.maxSessions} sessioni`;
-    return `${range} da ${estimate.minutes} minuti (${estimate.basis}). È una stima di lavoro restante, non una data.`;
+    return `Quanto manca, a grandi linee: ${range} da ${estimate.minutes} minuti. È una stima del lavoro rimasto, non una data né una promessa.`;
   }
   function renderHome() {
-    const s = stats();
     const course = courseProgress();
     const resume = Core.resumeTarget(state, data.lessons, data.questions, data.cases);
     const name = state.profile.displayName ? `, ${state.profile.displayName}` : "";
-    $("#home-title").textContent = course.percent > 0 || s.seen
-      ? `Riprendi quando puoi${name}`
-      : `Inizia quando puoi${name}`;
-    $("#home-summary").textContent = resume.lesson
-      ? `${resume.kind === "next-lesson" ? "Prossima lezione consigliata" : "Punto di ripresa"}: ${SUBJECT_LABELS[resume.lesson.subject] || resume.lesson.subject} · ${resume.lesson.title}. Nessun programma regolare da rispettare.`
-      : "Nessun programma regolare: inizia, interrompi e riprendi in qualunque momento.";
-    $("#course-progress-summary").innerHTML = `
-      <div><span class="course-percent">${fmtPercent(course.percent)}%</span> <strong>avanzamento ponderato del percorso</strong></div>
-      ${progressBarHtml(course.percent)}
-      <p>Lezioni completate ${course.lessonsCompleted}/${course.lessonsTotal} · in corso ${course.lessonsInProgress} · da consolidare ${course.lessonsToConsolidate} · da iniziare ${course.lessonsNotStarted}<br>
-      Concetti consolidati ${course.conceptsConsolidated}/${course.conceptsTotal} · in consolidamento ${course.conceptsInConsolidation} · fragili ${course.conceptsFragile} · mai incontrati ${course.conceptsNeverSeen}<br>
-      Casi svolti con esito sufficiente ${course.casesDone}/${course.casesTotal} · tentati ${course.casesAttempted} · da ripassare ${course.casesReview}</p>
-      <p>${escapeHtml(estimateText(course))}</p>`;
+    const remaining = course.lessonsTotal - course.lessonsCompleted;
+    const started = course.lessonsCompleted > 0 || state.attempts.length > 0 || resume.kind !== "next-lesson";
+    $("#home-title").textContent = started ? `Riprendi quando puoi${name}` : `Inizia quando puoi${name}`;
+    $("#home-summary").textContent = `${course.lessonsCompleted}/${course.lessonsTotal} lezioni fatte · ${remaining} rimaste`;
+    $("#course-progress-summary").innerHTML = progressBarHtml(course.percent);
     $$('input[name="session-minutes"]').forEach((radio) => { radio.checked = Number(radio.value) === preferredMinutes(); });
-    const resumeButton = $("#hero-resume");
-    resumeButton.textContent = resume.label;
+    const minutes = preferredMinutes();
+    const primary = $("#hero-resume");
+    const lesson = resume.lesson
+      || (resume.lessonId ? course.lessons.find((l) => l.lessonId === resume.lessonId) : null)
+      || null;
+    const storedResume = ["session", "diagnosis", "simulation", "oral", "oral-simulation", "branching"].includes(resume.kind);
+    const legend = $("#duration-legend");
+    if (legend) {
+      legend.textContent = storedResume || resume.missingOnlyConfirmation
+        ? "Durata per la prossima sessione nuova"
+        : "Quanto tempo hai adesso?";
+    }
+    // Minuti veri: solo per una sessione nuova. Una ripresa mostra il punto
+    // esatto (attività/domanda/sezione), non una durata che non verrà usata.
+    if (resume.kind === "next-lesson") {
+      primary.textContent = `INIZIA LA ${course.lessonsCompleted === 0 && !state.attempts.length ? "PRIMA " : ""}LEZIONE · ${minutes} MINUTI`;
+    } else if (resume.kind === "lesson" && resume.missingOnlyConfirmation) {
+      primary.textContent = "LEGGI E CONFERMA: CHIUDI LA LEZIONE";
+    } else if (resume.kind === "lesson" || resume.kind === "complete") {
+      primary.textContent = `${resume.label} · ${minutes} MINUTI`;
+    } else {
+      primary.textContent = resume.progressText
+        ? `${resume.label} · ${resume.progressText.toUpperCase()}`
+        : resume.label;
+    }
+    const lessonName = lesson
+      ? `${SUBJECT_LABELS[lesson.subject] || lesson.subject} — ${lesson.title}` : "";
+    let detail = "";
+    if (resume.kind === "session") {
+      detail = `${lesson ? `Lezione: ${lessonName}. ` : ""}Sessione interrotta: eri all’${resume.progressText}. Riprendi dal punto esatto; la durata scelta qui vale per la prossima sessione nuova. Puoi fermarti: è salvato.`;
+    } else if (resume.kind === "diagnosis") {
+      detail = `Prova iniziale interrotta: eri all’${resume.progressText}. Riprendi dal punto esatto. Puoi fermarti: è salvato.`;
+    } else if (resume.kind === "simulation") {
+      detail = `Prova scritta a tempo in corso: ${resume.progressText}, ${resume.answered || 0} risposte date. Allenamento indicativo, non una misura definitiva.`;
+    } else if (resume.kind === "oral") {
+      detail = `Prova orale interrotta: ${resume.progressText}. Riprendi da lì.`;
+    } else if (resume.kind === "oral-simulation") {
+      detail = `Prova orale completa interrotta: ${resume.progressText}. Riprendi da lì.`;
+    } else if (resume.kind === "branching") {
+      detail = `Caso pratico con scelte in corso${resume.caseTitle ? `: ${resume.caseTitle}` : ""}. ${resume.progressText}. Riprendi dal punto esatto.`;
+    } else if (resume.kind === "lesson" && resume.missingOnlyConfirmation) {
+      detail = `Lezione: ${lessonName}. Ti manca solo leggere il riassunto e confermare lo studio per chiudere la lezione.`;
+    } else if (resume.kind === "lesson") {
+      detail = `Lezione in corso: ${lessonName}. ${resume.needsReading
+        ? "Prima leggi il riassunto e premi «Ho letto: fai gli esercizi», poi rispondi."
+        : "Studio già confermato: fai gli esercizi per chiudere la lezione."} Puoi interrompere quando vuoi: resta salvato.`;
+    } else if (resume.kind === "next-lesson" && lesson) {
+      detail = `${course.lessonsCompleted === 0 && !state.attempts.length ? "Prima lezione" : "Prossima lezione"}: ${lessonName}. Prima leggi il riassunto e premi «Ho letto: fai gli esercizi», poi rispondi ad alcune domande. Puoi interrompere quando vuoi: resta salvato.`;
+    } else if (resume.kind === "complete") {
+      detail = "Tutte le lezioni sono completate secondo i criteri dell’app. Puoi rivedere una lezione quando vuoi.";
+    } else {
+      detail = "Puoi fermarti quando vuoi: è salvato.";
+    }
+    $("#home-primary-detail").textContent = detail;
     const alternatives = (resume.alternatives || []).slice(1);
     const altArea = $("#resume-alternatives");
     if (altArea) {
+      const hasSession = (resume.alternatives || []).some((item) => item.kind === "session");
       altArea.innerHTML = alternatives.length
-        ? `<span class="muted">Altre attività riprendibili:</span> ${alternatives.map((item, index) => `<button class="button" type="button" data-resume-alt="${index + 1}">${escapeHtml(item.label)}${item.lesson ? ` · ${escapeHtml(item.lesson.title)}` : ""}</button>`).join("")}`
+        ? `<span class="muted">Altre attività da riprendere:</span> ${alternatives.map((item, index) => `<button class="button" type="button" data-resume-alt="${index + 1}">${escapeHtml(item.label)}${item.lesson ? ` · ${escapeHtml(item.lesson.title)}` : ""}${item.progressText ? ` · ${escapeHtml(item.progressText)}` : ""}</button>`).join("")}${hasSession ? '<span class="muted">Se scegli un’altra attività, ti chiedo conferma prima di mettere da parte la sessione interrotta: le risposte già date restano.</span>' : ""}`
         : "";
       $$("[data-resume-alt]", altArea).forEach((button) => button.addEventListener("click", () => {
         const item = resume.alternatives[Number(button.dataset.resumeAlt)];
         if (item) resumeTargetAction(item);
       }));
     }
-    $("#hero-new-lesson").textContent = course.nextLesson && course.nextLesson.status === "da-iniziare"
-      ? "Nuova lezione" : "Scegli una lezione";
-    $("#home-stats").innerHTML = statCards();
-    $("#subject-stats").innerHTML = course.bySubject.map((item) => `
-      <div class="subject-row">
-        <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br>
-        <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · concetti consolidati ${item.conceptsConsolidated}/${item.conceptsTotal} · casi ${item.casesDone}/${item.casesTotal}</span></span>
-        <span aria-label="${fmtPercent(item.percent)} per cento">${fmtPercent(item.percent)}%</span>
-        ${progressBarHtml(item.percent)}
-      </div>`).join("");
-    renderLessons(course);
-    renderReviewHome();
-    renderDiagnosisHome();
-    renderReadinessHome();
-    renderOnboarding();
+    // Niente doppione: se il pulsante grande inizia già la prossima lezione,
+    // "Nuova lezione" sparisce; resta "Scegli materia".
+    $("#hero-new-lesson").hidden = resume.kind === "next-lesson" || resume.kind === "complete";
     const steps = [...(data.examProfile.nextSteps || [])];
     if (state.settings.customNextStep) steps.unshift({ title: "Promemoria personale", detail: state.settings.customNextStep, date: null });
-    $("#next-steps").innerHTML = steps.map((step) => `
+    const nextSteps = $("#next-steps");
+    if (nextSteps) nextSteps.innerHTML = steps.map((step) => `
       <article class="history-item">
         <strong>${escapeHtml(step.title)}</strong>
         ${step.date ? `<span class="pill">${escapeHtml(step.date)}</span>` : ""}
         <p>${escapeHtml(step.detail)}</p>
       </article>`).join("");
-    renderFreshStart();
+    const subjectStats = $("#subject-stats");
+    if (subjectStats) subjectStats.innerHTML = course.bySubject.map((item) => `
+      <div class="subject-row">
+        <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br>
+        <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · domande sicure ${item.conceptsConsolidated}/${item.conceptsTotal} · casi riusciti ${item.casesDone}/${item.casesTotal}</span></span>
+        <span aria-label="${fmtPercent(item.percent)} per cento del corso">${fmtPercent(item.percent)}%</span>
+        ${progressBarHtml(item.percent)}
+      </div>`).join("");
+    const homeStats = $("#home-stats");
+    if (homeStats) homeStats.innerHTML = statCards();
     applyProgressBars();
   }
-  function renderOnboarding() {
-    const box = $("#onboarding");
-    if (box) box.hidden = Boolean(state.settings.onboardingSeenAt);
-  }
-  function renderFreshStart() {
-    const card = $("#fresh-start-card");
-    if (!card) return;
-    card.hidden = !(state.settings.preexistingStateDetected && !state.settings.freshStartConfirmedAt);
-  }
-  function renderLegacyDetection() {
-    // P2.2.1: nessuna promozione del recupero vecchi progressi in Home.
-    detectedLegacyEntries = [];
-  }
-
   function populateSubjects() {
     const entries = Object.entries(SUBJECT_LABELS)
       .filter(([subject]) => publishedQuestions().some((q) => q.subject === subject));
@@ -4598,8 +5000,8 @@ Nota: ${n.note}`).join("\n\n");
     const subject = $("#study-subject").value;
     const count = quizPool(mode, subject).length;
     $("#study-availability").textContent = count
-      ? `${count} concetti disponibili in questa modalità.`
-      : "Nessun concetto disponibile in questa modalità: completa prima qualche domanda o cambia filtro.";
+      ? `${count} domande disponibili.`
+      : "Nessuna domanda disponibile qui: prova un’altra scelta.";
   }
 
   function startQuizSession(event) {
@@ -4609,20 +5011,27 @@ Nota: ${n.note}`).join("\n\n");
     const requested = Number($("#study-count").value);
     const pool = Core.shuffle(quizPool(mode, subject));
     if (!pool.length) {
-      showToast("Nessuna domanda disponibile in questa modalità.");
+      showToast("Nessuna domanda disponibile qui: prova un’altra scelta.");
       return;
     }
+    if (state.activeMission && state.activeMission.status === "in-progress") {
+      if (!confirm("Hai una sessione interrotta. Le risposte già date restano salvate. Metterla da parte e iniziare questo allenamento?")) {
+        resumeStoredSession("mission");
+        return;
+      }
+      archiveActiveSession();
+    }
     const chosen = pool.slice(0, Math.min(requested, pool.length));
-    quizSession = {
-      id: `quiz-${Date.now()}`, type: "quiz", mode, subject,
-      items: chosen.map((q) => ({ kind: "question", question: q, questionId: q.id, conceptId: q.conceptId, subject: q.subject, role: "studio" })),
-      index: 0, answered: 0, correct: 0,
-      startedAt: Date.now(), questionStartedAt: Date.now(), feedback: null, optionOrder: null, optionQuestionId: null
+    const nowIso = new Date().toISOString();
+    state.activeMission = {
+      id: `session-${Date.now()}`, dateKey: todayKey(), minutes: preferredMinutes(),
+      sessionKind: "free-quiz", lessonId: null, subject: subject || null, status: "in-progress",
+      items: chosen.map((q) => ({ kind: "question", questionId: q.id, conceptId: q.conceptId, subject: q.subject, role: "studio" })),
+      index: 0, results: {}, startedAt: nowIso, composition: {}, dueTotal: 0, deferredReviews: 0
     };
-    renderQuizQuestion();
-    $("#quiz-area").scrollIntoView({ behavior: "smooth", block: "start" });
+    saveState();
+    resumeStoredSession("mission");
   }
-
 
   function sourceList(question) {
     if (!question.sources || !question.sources.length) return "";
@@ -4635,13 +5044,35 @@ Nota: ${n.note}`).join("\n\n");
     }).join(" · ")}${question.verifiedAt ? ` <span class="muted">(verificata ${escapeHtml(question.verifiedAt)})</span>` : ""}</div>`;
   }
   function sessionTitle() {
-    if (quizSession.type === "mission") return quizSession.lessonTitle ? `Lezione · ${quizSession.lessonTitle}` : "Sessione libera";
-    if (quizSession.type === "diagnosis") return "Diagnosi breve";
-    return "Sessione di studio";
+    if (!quizSession) return "Stai studiando";
+    if (quizSession.type === "diagnosis") return "Prova iniziale facoltativa";
+    if (quizSession.sessionKind === "free-review") return "Ripassi";
+    if (quizSession.sessionKind === "free-quiz") return "Allenamento libero";
+    return quizSession.lessonTitle ? `Lezione · ${quizSession.lessonTitle}` : "Stai studiando";
   }
-  function renderQuizQuestion() {
+  function updateSessionBar() {
+    const title = $("#session-title");
+    const label = $("#session-progress-label");
+    if (!title || !label) return;
+    title.textContent = sessionTitle();
+    label.textContent = quizSession
+      ? `Attività ${Math.min(quizSession.index + 1, quizSession.items.length)} di ${quizSession.items.length} · puoi fermarti quando vuoi`
+      : "";
+    // L'etichetta «è salvato» vale solo se il salvataggio funziona davvero:
+    // se è bloccato o è fallito, il pulsante lo dice prima del tocco.
+    const pause = $("#session-pause");
+    if (pause) {
+      pause.textContent = persistenceBlocked
+        ? "Pausa ed esci — salvataggio bloccato"
+        : saveFailureNotified
+          ? "Pausa ed esci — salvataggio non riuscito"
+          : "Pausa ed esci — è salvato";
+    }
+  }
+  function renderQuizQuestion(options = {}) {
     const area = $("#quiz-area");
-    if (!quizSession) { area.innerHTML = ""; return; }
+    if (!quizSession) { area.innerHTML = ""; updateSessionBar(); return; }
+    updateSessionBar();
     if (quizSession.index >= quizSession.items.length) {
       const wasMission = quizSession.type === "mission";
       const wasDiagnosis = quizSession.type === "diagnosis";
@@ -4649,15 +5080,15 @@ Nota: ${n.note}`).join("\n\n");
       let extra = "";
       if (wasDiagnosis) {
         const last = (state.diagnostics || []).slice(-1)[0];
-        if (last) extra = `<p>${escapeHtml(last.summary.note)}</p><ul>${last.summary.bySubject.map((r) => `<li><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}:</strong> ${r.correct}/${r.total} · ${escapeHtml(r.label)}</li>`).join("")}</ul><p>I ripassi sono stati impostati in modo prudente e compariranno tra i suggerimenti quando rientrerai.</p>`;
+        if (last) extra = `<p>${escapeHtml(last.summary.note)}</p><ul>${last.summary.bySubject.map((r) => `<li><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}:</strong> ${r.correct}/${r.total} · ${escapeHtml(r.label)}</li>`).join("")}</ul><p>I ripassi sono stati impostati con prudenza e compariranno quando saranno pronti.</p>`;
       }
-      if (wasMission) extra = `<p>Sessione registrata. Puoi fermarti, farne subito un’altra o riprendere in un altro momento: nessun debito si accumula.</p>`;
+      if (wasMission) extra = `<p>Fatto. Puoi fermarti, farne subito un’altra o riprendere in un altro momento: nessun recupero da fare.</p>`;
       area.innerHTML = `<section class="card quiz-card" aria-labelledby="quiz-done-title">
-        <p class="eyebrow">${sessionTitle()} completata</p>
+        <p class="eyebrow">${sessionTitle()} · finita</p>
         <h3 id="quiz-done-title" tabindex="-1">${quizSession.correct}/${quizSession.answered} risposte corrette</h3>
         ${extra}
-        <div class="action-row"><button class="button primary" type="button" data-go="home">Torna al percorso</button>
-        <button class="button" type="button" id="quiz-again">Nuova sessione libera</button></div>
+        <div class="action-row"><button class="button primary" type="button" data-go="home">Torna a Inizia</button>
+        <button class="button" type="button" id="quiz-again">Ancora ${preferredMinutes()} minuti</button></div>
       </section>`;
       $("#quiz-again").addEventListener("click", () => startFreeSession(quizSession.sessionKind === "free-review" ? "review" : "lesson", quizSession.lessonId || null));
       $$("[data-go]", area).forEach((b) => b.addEventListener("click", () => showView(b.dataset.go)));
@@ -4666,6 +5097,7 @@ Nota: ${n.note}`).join("\n\n");
       return;
     }
     const item = quizSession.items[quizSession.index];
+    if (item.kind === "reading") { renderReadingItem(area, item); return; }
     if (item.kind === "case") { renderCaseItem(area, item); return; }
     const question = item.question;
     if (!quizSession.optionOrder || quizSession.optionQuestionId !== question.id + ":" + quizSession.index) {
@@ -4679,11 +5111,8 @@ Nota: ${n.note}`).join("\n\n");
     const concept = state.concepts[question.conceptId];
     area.innerHTML = `<section class="card quiz-card" aria-labelledby="quiz-question-title">
       <div class="meta-row">
-        <span class="pill">${escapeHtml(sessionTitle())}</span>
         <span class="pill">${escapeHtml(SUBJECT_LABELS[question.subject] || question.subjectLabel)}</span>
-        <span>${quizSession.index + 1} di ${quizSession.items.length}</span>
-        <span class="pill">${escapeHtml(ROLE_LABELS[item.role] || item.role || "Studio")}</span>
-        ${question.trap ? '<span class="pill warning">Trabocchetto</span>' : ""}
+        <span>Domanda ${quizSession.index + 1} di ${quizSession.items.length}</span>
         <button class="text-button" type="button" id="bookmark-toggle" aria-pressed="${bookmarked}">${bookmarked ? "★ Segnalibro attivo" : "☆ Segnalibro"}</button>
       </div>
       ${progressBarHtml((quizSession.index / quizSession.items.length) * 100)}
@@ -4710,19 +5139,23 @@ Nota: ${n.note}`).join("\n\n");
               <label><input type="radio" name="confidence" value="${value}" ${feedback ? "disabled" : ""} ${feedback && feedback.confidence === value ? "checked" : ""}>${label}</label>`).join("")}
           </div>
         </fieldset>
-        ${feedback ? "" : '<button class="button primary" type="submit">Conferma risposta</button>'}
+        ${feedback ? "" : '<p class="muted">Tocca risposta e sicurezza, in qualsiasi ordine: l’invio parte da solo. Puoi correggere finché non hai toccato entrambi.</p><button class="button primary" type="submit">Conferma risposta</button>'}
       </form>
       ${feedback ? `<div class="feedback ${feedback.correct ? "success" : "error"}" role="status">
-        <h3>${feedback.correct ? "✓ Risposta corretta" : "✕ Risposta non corretta"}</h3>
-        <p>${escapeHtml(question.explanation)}</p>
-        ${!feedback.correct && question.distractorExplanations && question.distractorExplanations[feedback.selectedOptionId]
-          ? `<p><strong>Perché la tua scelta non va bene:</strong> ${escapeHtml(question.distractorExplanations[feedback.selectedOptionId])}</p>` : ""}
-        ${sourceList(question)}
-        ${lessonLinkHtml(question)}
-        ${concept && concept.srs && concept.srs.dueDate ? `<p class="muted"><strong>Prossimo ripasso:</strong> ${fmtDateKey(concept.srs.dueDate)} · ${escapeHtml(concept.srs.reason || "")}</p>` : ""}
-        ${feedback.xpAwarded !== undefined ? `<p class="muted"><strong>XP:</strong> +${feedback.xpAwarded}${feedback.xpAwarded ? "" : ` · ${escapeHtml(feedback.xpReason || "")}`}</p>` : ""}
-        ${reportErrorHtml(question)}
-        <div class="action-row"><button class="button primary" type="button" id="quiz-next">${quizSession.index + 1 === quizSession.items.length ? "Vedi riepilogo" : "Continua"}</button></div>
+        <h3>${feedback.correct ? "✓ Giusto" : "✕ Non è questa"}</h3>
+        <p>${escapeHtml(String(question.explanation || "").split(/(?<=[.!?])\s+/)[0] || question.explanation || "")}</p>
+        ${question.trap ? '<p class="muted">Era una domanda insidiosa.</p>' : ""}
+        <div class="action-row"><button class="button primary large-action" type="button" id="quiz-next">${quizSession.index + 1 === quizSession.items.length ? "Vedi riepilogo" : "Continua"}</button></div>
+        <details class="advanced-details">
+          <summary>Spiegazione completa e fonte</summary>
+          <p>${escapeHtml(question.explanation)}</p>
+          ${!feedback.correct && question.distractorExplanations && question.distractorExplanations[feedback.selectedOptionId]
+            ? `<p><strong>Perché la tua scelta non va bene:</strong> ${escapeHtml(question.distractorExplanations[feedback.selectedOptionId])}</p>` : ""}
+          ${sourceList(question)}
+          ${lessonLinkHtml(question)}
+          ${concept && concept.srs && concept.srs.dueDate ? `<p class="muted"><strong>Prossimo ripasso:</strong> ${fmtDateKey(concept.srs.dueDate)}</p>` : ""}
+          ${reportErrorHtml(question)}
+        </details>
       </div>` : ""}
     </section>`;
     $("#bookmark-toggle").addEventListener("click", () => {
@@ -4731,16 +5164,88 @@ Nota: ${n.note}`).join("\n\n");
       saveState();
       renderQuizQuestion();
       updateStudyAvailability();
+      const bookmark = $("#bookmark-toggle");
+      if (bookmark) bookmark.focus();
     });
     applyProgressBars(area);
     const quizTts = $("#quiz-tts", area);
     if (quizTts) quizTts.addEventListener("click", () => speakText(Core.englishStemInfo(question).ttsText, "en-GB"));
     const form = $("#quiz-answer-form");
-    if (!feedback) form.addEventListener("submit", answerQuizQuestion);
+    if (!feedback) {
+      form.addEventListener("submit", answerQuizQuestion);
+      const maybeAutoSubmit = () => {
+        if (form.querySelector('input[name="answer"]:checked')
+            && form.querySelector('input[name="confidence"]:checked')) form.requestSubmit();
+      };
+      $$('input[name="confidence"]', form).forEach((radio) => radio.addEventListener("change", maybeAutoSubmit));
+      $$('input[name="answer"]', form).forEach((radio) => radio.addEventListener("change", maybeAutoSubmit));
+    }
     bindLessonLinks(area);
     if (feedback) bindReportError(area, question);
     const next = $("#quiz-next");
     if (next) next.addEventListener("click", advanceSession);
+    if (options.focusFeedback && next) {
+      next.scrollIntoView({ behavior: state.settings.reduceMotion ? "auto" : "smooth", block: "center" });
+      next.focus({ preventScroll: true });
+    }
+  }
+
+  function renderReadingItem(area, item) {
+    const course = courseProgress();
+    const lesson = course.lessons.find((row) => row.lessonId === item.lessonId)
+      || Core.buildCoursePath(data.lessons, data.questions, data.cases)
+        .find((row) => row.lessonId === item.lessonId);
+    if (!lesson) { advanceSession(); return; }
+    const confirmed = Boolean(lesson.criteria && lesson.criteria.confirmed);
+    const isLast = quizSession.index + 1 >= quizSession.items.length;
+    const paragraphs = String(lesson.body || lesson.summary || "")
+      .split(/\n+/).map((part) => part.trim()).filter(Boolean).slice(0, 80);
+    const buttonLabel = confirmed
+      ? (isLast ? "Studio già confermato: chiudi" : "Studio già confermato: continua")
+      : (isLast ? "Ho studiato: chiudi la lezione" : "Ho letto: fai gli esercizi");
+    area.innerHTML = `<section class="card quiz-card" aria-labelledby="reading-title">
+      <div class="meta-row">
+        <span class="pill">${escapeHtml(SUBJECT_LABELS[lesson.subject] || lesson.subject)}</span>
+        <span>Attività ${quizSession.index + 1} di ${quizSession.items.length} · Leggi il riassunto</span>
+      </div>
+      ${progressBarHtml((quizSession.index / quizSession.items.length) * 100)}
+      <h3 id="reading-title" class="question-text" tabindex="-1">${escapeHtml(lesson.title)}</h3>
+      ${lesson.summary ? `<h4>Che cosa devi sapere</h4><p>${escapeHtml(lesson.summary)}</p>` : ""}
+      <div class="lesson-body">${paragraphs.length ? paragraphs.map((part) => `<p>${escapeHtml(part)}</p>`).join("") : "<p>Testo non disponibile: usa la dispensa PDF in Lezioni.</p>"}</div>
+      <p class="muted">${isLast
+        ? "Se hai letto e studiato il riassunto, conferma: è l’ultimo passo per chiudere questa lezione."
+        : "Quando hai letto, conferma lo studio e passa agli esercizi. Puoi fermarti prima con Pausa: riprendi da questa lettura."}</p>
+      <div class="action-row">
+        <button class="button primary large-action" type="button" id="reading-confirm">${buttonLabel}</button>
+        ${lesson.href ? `<a class="button" href="${escapeHtml(Core.safeUrl(lesson.href) || "#")}" target="_blank" rel="noopener noreferrer">Apri dispensa PDF${lesson.page ? ` pag. ${lesson.page}` : ""}</a>` : ""}
+      </div>
+    </section>`;
+    applyProgressBars(area);
+    $("#reading-confirm", area).addEventListener("click", () => {
+      const nowIso = new Date().toISOString();
+      if (!confirmed) {
+        state = Core.markLessonActivity(state, lesson.lessonId, "confirmed", nowIso);
+        const synced = Core.syncLessonCompletions(state, data.lessons, data.questions, data.cases, nowIso);
+        state = synced.state;
+        if (synced.newlyCompleted.includes(lesson.lessonId)) {
+          showToast("Lezione completata.");
+          announce("Lezione completata.");
+        } else {
+          announce("Studio confermato.");
+        }
+      }
+      const stored = quizSession.type === "mission" ? state.activeMission : state.activeDiagnosis;
+      if (stored) {
+        stored.results = stored.results || {};
+        stored.results[quizSession.index] = {
+          kind: "reading", lessonId: lesson.lessonId, confirmed: true
+        };
+        stored.items = storedItems(quizSession.items);
+        stored.index = quizSession.index;
+      }
+      saveState();
+      advanceSession();
+    });
   }
 
   function advanceSession() {
@@ -4753,7 +5258,8 @@ Nota: ${n.note}`).join("\n\n");
     quizSession.caseAttempted = false;
     persistSessionProgress();
     renderQuizQuestion();
-    const title = $("#quiz-question-title") || $("#quiz-done-title") || $("#case-title");
+    const title = $("#quiz-question-title") || $("#quiz-done-title")
+      || $("#case-title") || $("#reading-title");
     if (title) title.focus();
   }
 
@@ -4773,15 +5279,13 @@ Nota: ${n.note}`).join("\n\n");
     const revealed = Boolean(quizSession.caseRevealed || quizSession.caseRated);
     area.innerHTML = `<section class="card quiz-card" aria-labelledby="case-title">
       <div class="meta-row">
-        <span class="pill">${escapeHtml(sessionTitle())}</span>
         <span class="pill">${escapeHtml(SUBJECT_LABELS[caseItem.subject] || caseItem.subject || "Operativo")}</span>
-        <span>${quizSession.index + 1} di ${quizSession.items.length}</span>
-        <span class="pill">Mini-caso</span>
+        <span>Caso pratico · ${quizSession.index + 1} di ${quizSession.items.length}</span>
       </div>
       ${progressBarHtml((quizSession.index / quizSession.items.length) * 100)}
       <h3 id="case-title" class="question-text" tabindex="-1">${escapeHtml(caseItem.title)}</h3>
       <p>${escapeHtml(caseItem.scenario)}</p>
-      <p class="muted">Prova a rispondere a voce o mentalmente, poi confronta con la soluzione ragionata. “Da ripassare” e la sola lettura della soluzione non contano come caso svolto.</p>
+      <p class="muted">Prova a rispondere a voce o mentalmente, poi confronta con la soluzione. Leggere solo la soluzione non conta come caso riuscito.</p>
       ${revealed ? `<div class="feedback success"><h3>Soluzione ragionata</h3><p>${escapeHtml(caseItem.solution)}</p></div>
         ${caseItem.keyPoints && caseItem.keyPoints.length ? `<div class="key-points"><strong>Punti indispensabili</strong><ul>${caseItem.keyPoints.map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}</ul></div>` : ""}
         ${caseItem.criticalErrors && caseItem.criticalErrors.length ? `<div class="key-points"><strong>Errori da evitare</strong><ul>${caseItem.criticalErrors.map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}</ul></div>` : ""}
@@ -4791,12 +5295,23 @@ Nota: ${n.note}`).join("\n\n");
         : `<fieldset class="confidence"><legend>Come è andata?</legend><div class="confidence-grid">
             ${["Da ripassare", "Quasi: punti mancanti", "Sicuro, so spiegarlo"].map((label) => `<button class="button" type="button" data-case-rate="${escapeHtml(label)}">${escapeHtml(label)}</button>`).join("")}
           </div></fieldset>`}`
-      : '<div class="action-row"><button class="button primary" type="button" id="case-attempted">Ho provato a rispondere: mostra soluzione</button><button class="button" type="button" id="case-reveal">Mostra soluzione senza provare (niente XP)</button></div>'}
+      : '<div class="action-row"><button class="button primary" type="button" id="case-attempted">Ho provato: mostra la soluzione</button><button class="button" type="button" id="case-reveal">Mostra la soluzione senza provare</button></div>'}
     </section>`;
     const reveal = $("#case-reveal", area);
-    if (reveal) reveal.addEventListener("click", () => { quizSession.caseRevealed = true; renderQuizQuestion(); });
+    if (reveal) reveal.addEventListener("click", () => {
+      quizSession.caseRevealed = true;
+      renderQuizQuestion();
+      const first = $("[data-case-rate]") || $("#quiz-next");
+      if (first) first.focus();
+    });
     const attempted = $("#case-attempted", area);
-    if (attempted) attempted.addEventListener("click", () => { quizSession.caseAttempted = true; quizSession.caseRevealed = true; renderQuizQuestion(); });
+    if (attempted) attempted.addEventListener("click", () => {
+      quizSession.caseAttempted = true;
+      quizSession.caseRevealed = true;
+      renderQuizQuestion();
+      const first = $("[data-case-rate]") || $("#quiz-next");
+      if (first) first.focus();
+    });
     $$("[data-case-rate]", area).forEach((button) => button.addEventListener("click", () => {
       const rating = button.dataset.caseRate;
       const outcome = !quizSession.caseAttempted ? "seen" : rating === "Da ripassare" ? "review" : "completed";
@@ -4816,7 +5331,7 @@ Nota: ${n.note}`).join("\n\n");
         type: "case", sourceKey: caseItem.id,
         revealedBeforeAnswer: !quizSession.caseAttempted,
         durationMs: quizSession.caseStartedAt ? Date.now() - quizSession.caseStartedAt : null,
-        reason: `Mini-caso: ${caseItem.title}`
+        reason: `Caso pratico: ${caseItem.title}`
       });
       quizSession.answered += 1;
       if (outcome === "completed" && rating === "Sicuro, so spiegarlo") quizSession.correct += 1;
@@ -4824,6 +5339,9 @@ Nota: ${n.note}`).join("\n\n");
       if (stored) { stored.results = stored.results || {}; stored.results[quizSession.index] = { caseId: caseItem.id, rating, correct: outcome === "completed" && rating === "Sicuro, so spiegarlo" }; }
       saveState();
       renderQuizQuestion();
+      announce(`Autovalutazione registrata: ${rating}.`);
+      const nextButton = $("#quiz-next");
+      if (nextButton) nextButton.focus();
     }));
     const next = $("#quiz-next", area);
     if (next) next.addEventListener("click", advanceSession);
@@ -4842,7 +5360,7 @@ Nota: ${n.note}`).join("\n\n");
       return;
     }
     if (![1, 2, 3, 4].includes(confidence)) {
-      showToast("Indica quanto eri sicuro: serve a programmare il ripasso senza dati inventati.");
+      showToast("Indica quanto eri sicuro: serve per i ripassi.");
       return;
     }
     const now = new Date();
@@ -4889,7 +5407,10 @@ Nota: ${n.note}`).join("\n\n");
       stored.index = quizSession.index;
     }
     saveState();
-    renderQuizQuestion();
+    renderQuizQuestion({ focusFeedback: true });
+    announce(attempt.correct
+      ? "Giusto. Premi Continua per la prossima attività."
+      : "Non è questa. Leggi la spiegazione, poi premi Continua.");
     renderHome();
     renderProgress();
   }
@@ -4907,33 +5428,34 @@ Nota: ${n.note}`).join("\n\n");
     const profile = currentExamProfile();
     const validation = Core.validateExamProfile(profile, data.questions);
     $("#simulation-profile").innerHTML = `
-      <p><span class="pill ${profile.status === "ufficiale" && !profile.officialDeclared ? "" : "warning"}">${escapeHtml(profile.label)} · ${profile.status === "ufficiale" ? (profile.officialDeclared ? "UFFICIALE DICHIARATO DALL'UTENTE — verifica fonte e data" : "UFFICIALE") : "IPOTESI"}</span></p>
-      <p><strong>${profile.questionCount} domande · ${profile.durationMinutes} minuti · soglia ${profile.passingScore}/${validation.maxScore}</strong></p>
-      <p>Punti: corretta <strong>${profile.pointsCorrect}</strong> · errata <strong>${profile.pointsWrong}</strong>${profile.pointsWrong < 0 ? " (penalità attiva)" : ""} · vuota <strong>${profile.pointsBlank}</strong>.</p>
-      <p class="muted">${escapeHtml(profile.source || "Nessuna fonte indicata")}${profile.sourceDate ? ` · fonte del ${fmtDateKey(profile.sourceDate)}` : ""}. Distribuzione: ${escapeHtml(distributionLabel(profile))}. Nessun concetto viene ripetuto.</p>
+      <p><strong>Prova di allenamento: ${profile.questionCount} domande, ${profile.durationMinutes} minuti</strong></p>
+      <p class="muted">${profile.status === "ufficiale"
+        ? (profile.officialDeclared ? "Formato dichiarato ufficiale da chi lo ha inserito: verifica fonte e data nelle impostazioni avanzate." : "Formato ufficiale.")
+        : "Non è ancora il formato ufficiale: le modalità ufficiali non sono note. Allenamento indicativo: finché non è fatta la Fase 3 di validità, il punteggio non è una misura definitiva."}
+      Punti: corretta ${profile.pointsCorrect} · errata ${profile.pointsWrong} · vuota ${profile.pointsBlank} · soglia ${profile.passingScore}/${validation.maxScore}.</p>
       ${profile.instructions ? `<p class="muted"><strong>Istruzioni:</strong> ${escapeHtml(profile.instructions)}</p>` : ""}
       ${validation.ok ? "" : examValidationHtml(validation)}`;
     const actions = $("#simulation-actions");
     const active = state.activeSimulation;
     if (active && active.status === "in-progress") {
-      actions.innerHTML = `<button class="button primary" type="button" id="resume-simulation">Riprendi simulazione</button>
+      actions.innerHTML = `<button class="button primary" type="button" id="resume-simulation">Continua la prova scritta</button>
         <button class="button" type="button" id="discard-simulation">Scarta e ricomincia</button>`;
       $("#resume-simulation").addEventListener("click", () => renderSimulation());
       $("#discard-simulation").addEventListener("click", () => {
-        if (confirm("Scartare la simulazione in corso? I progressi di studio non saranno modificati.")) {
+        if (confirm("Scartare la prova scritta in corso? I progressi di studio non saranno modificati.")) {
           state.activeSimulation = null;
           saveState();
           renderSimulationIntro();
           $("#simulation-area").innerHTML = "";
         }
       });
-      if (currentView === "simulation") renderSimulation();
+      if (currentView === "prove") renderSimulation();
     } else if (active && active.status === "submitted") {
-      actions.innerHTML = `<button class="button primary" type="button" id="start-simulation" ${validation.ok ? "" : "disabled"}>Avvia nuova simulazione</button>`;
+      actions.innerHTML = `<button class="button primary" type="button" id="start-simulation" ${validation.ok ? "" : "disabled"}>Inizia la prova scritta</button>`;
       $("#start-simulation").addEventListener("click", startSimulation);
-      if (currentView === "simulation" && !$("#simulation-area").innerHTML) renderSimulationReport(active);
+      if (currentView === "prove" && !$("#simulation-area").innerHTML) renderSimulationReport(active);
     } else {
-      actions.innerHTML = `<button class="button primary" type="button" id="start-simulation" ${validation.ok ? "" : "disabled"}>Avvia nuova simulazione</button>`;
+      actions.innerHTML = `<button class="button primary" type="button" id="start-simulation" ${validation.ok ? "" : "disabled"}>Inizia la prova scritta</button>`;
       $("#start-simulation").addEventListener("click", startSimulation);
     }
     renderExamProfileEditor(false);
@@ -5009,7 +5531,7 @@ Nota: ${n.note}`).join("\n\n");
         <span id="sim-answered-count">${answeredCount} risposte date</span>
         <span class="timer" id="sim-timer" aria-label="Tempo rimanente">${formatTime(remaining)}</span>
       </div>
-      <nav class="simulation-nav" aria-label="Navigazione domande simulazione">
+      <nav class="simulation-nav" aria-label="Domande della prova scritta">
         ${sim.questionIds.map((id, index) => `<button type="button" data-sim-index="${index}" class="${sim.answers[id] ? "answered" : ""} ${index === sim.currentIndex ? "current" : ""} ${sim.flags.includes(id) ? "flagged" : ""}" aria-label="Domanda ${index + 1}${sim.answers[id] ? ", risposta data" : ", senza risposta"}${sim.flags.includes(id) ? ", da rivedere" : ""}">${index + 1}</button>`).join("")}
       </nav>
       <h3 id="sim-question-title" class="question-text" tabindex="-1">${escapeHtml(question.stem)}</h3>
@@ -5026,7 +5548,7 @@ Nota: ${n.note}`).join("\n\n");
         <button class="button" type="button" id="sim-next" ${sim.currentIndex === sim.questionIds.length - 1 ? "disabled" : ""}>Successiva</button>
         <button class="button primary" type="button" id="sim-submit">Consegna</button>
       </div>
-      <p class="muted">La simulazione viene salvata automaticamente. Le spiegazioni saranno disponibili solo dopo la consegna.</p>
+      <p class="muted">La prova viene salvata automaticamente: puoi fermarti e riprenderla. Le spiegazioni arrivano dopo la consegna.</p>
     </section>`;
     $$("[data-sim-index]", area).forEach((button) => button.addEventListener("click", () => goSimulationIndex(Number(button.dataset.simIndex))));
     $$('input[name="sim-answer"]', area).forEach((input) => input.addEventListener("change", () => {
@@ -5071,12 +5593,12 @@ Nota: ${n.note}`).join("\n\n");
       if (left <= 60000 && !simNow.warned1Min) {
         simNow.warned1Min = true;
         timer.dataset.warning = "1min";
-        showToast("Simulazione: manca 1 minuto alla consegna automatica.");
+        showToast("Prova scritta: manca 1 minuto.");
         saveState(false);
       } else if (left <= 5 * 60000 && !simNow.warned5Min) {
         simNow.warned5Min = true;
         timer.dataset.warning = "5min";
-        showToast("Simulazione: mancano 5 minuti. Controlla le domande contrassegnate.");
+        showToast("Prova scritta: mancano 5 minuti. Controlla le domande contrassegnate.");
         saveState(false);
       }
       if (Math.floor(left / 1000) % 15 === 0) saveState(false);
@@ -5147,7 +5669,7 @@ Nota: ${n.note}`).join("\n\n");
       scorePercent: sim.result.percentOfMax, passed: sim.result.passed,
       durationMs: Object.values(sim.durationsMs || {}).reduce((sum, value) => sum + (Number(value) || 0), 0),
       questionCount: sim.questionIds.length,
-      reason: `Simulazione ${sim.profile.label}: ${sim.result.score}/${sim.result.maxScore}`
+      reason: `Prova scritta: ${sim.result.score}/${sim.result.maxScore}`
     });
     renderSimulationIntro();
     renderSimulationReport(sim);
@@ -5155,7 +5677,7 @@ Nota: ${n.note}`).join("\n\n");
     renderDashboard();
     renderProgress();
     renderGamification();
-    showToast(`${auto ? "Tempo scaduto: simulazione consegnata." : "Simulazione consegnata."} +${xp.awarded} XP`);
+    showToast(auto ? "Tempo scaduto: prova consegnata." : "Prova consegnata.");
   }
 
   function renderSimulationReport(sim) {
@@ -5164,25 +5686,26 @@ Nota: ${n.note}`).join("\n\n");
     const totalDuration = Object.values(sim.durationsMs || {}).reduce((sum, value) => sum + value, 0);
     const errors = sim.questionIds.map((id) => data.questions.find((q) => q.id === id)).filter((q) => q && sim.answers[q.id] !== q.correctOptionId);
     area.innerHTML = `<section class="card simulation-card" aria-labelledby="sim-report-title">
-      <p class="eyebrow">Report simulazione ${sim.autoSubmitted ? "· consegna automatica" : ""}</p>
+      <p class="eyebrow">Risultato della prova scritta${sim.autoSubmitted ? " · consegnata a tempo scaduto" : ""}</p>
       <h3 id="sim-report-title" tabindex="-1">${result.score}/${result.maxScore} · ${result.passed ? "sopra la soglia" : "sotto la soglia"} (${result.passingScore})</h3>
       <p>${result.correct} corrette · ${result.wrong} errate · ${result.blank} senza risposta · tempo sulle domande ${formatTime(totalDuration)}.</p>
       <p>Punti applicati: corretta ${result.pointsCorrect}, errata ${result.pointsWrong}, vuota ${result.pointsBlank}${result.penaltyTotal ? ` · totale penalità/vuote ${result.penaltyTotal}` : ""}.</p>
-      <p class="muted">Profilo usato (snapshot): ${escapeHtml(sim.profile.label)} (${escapeHtml(sim.profile.status)}${sim.profile.officialDeclared ? " dichiarato dall'utente, non verificato dall'app" : ""})${sim.profile.source ? ` · fonte: ${escapeHtml(sim.profile.source)}` : ""}${sim.profile.sourceDate ? ` del ${fmtDateKey(sim.profile.sourceDate)}` : ""}. Il risultato è un allenamento, non una previsione ufficiale.</p>
+      <p class="muted"><strong>Allenamento indicativo:</strong> finché non è fatta la Fase 3 di validità delle prove, questo punteggio non è una misura definitiva di preparazione.</p>
+      <p class="muted">Impostazioni usate in questa prova: ${escapeHtml(sim.profile.label)}${sim.profile.source ? ` · fonte: ${escapeHtml(sim.profile.source)}` : ""}${sim.profile.sourceDate ? ` del ${fmtDateKey(sim.profile.sourceDate)}` : ""}. È un allenamento, non una previsione ufficiale.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Materia</th><th>Corrette</th><th>Errate</th><th>Vuote</th><th>Totale</th><th>Punti</th></tr></thead>
         <tbody>${result.bySubject.map((row) => `<tr><td>${escapeHtml(SUBJECT_LABELS[row.subject] || row.subject)}</td><td>${row.correct}</td><td>${row.wrong}</td><td>${row.blank}</td><td>${row.total}</td><td>${row.score}/${row.maxScore}</td></tr>`).join("")}</tbody>
       </table></div>
-      <h4>Concetti da ripassare (${errors.length})</h4>
+      <h4>Domande da ripassare (${errors.length})</h4>
       ${errors.length ? errors.map((question) => `<details class="history-item">
         <summary><strong>${escapeHtml(SUBJECT_LABELS[question.subject] || question.subjectLabel)}:</strong> ${escapeHtml(question.stem)}</summary>
         <p><strong>Risposta corretta:</strong> ${escapeHtml((question.options.find((o) => o.id === question.correctOptionId) || {}).text || "")}</p>
         <p>${escapeHtml(question.explanation)}</p>
         ${sourceList(question)}
         ${lessonLinkHtml(question)}
-      </details>`).join("") : "<p>Nessun errore in questa simulazione.</p>"}
-      <div class="action-row"><button class="button primary" type="button" id="sim-new-after-report">Nuova simulazione</button>
-      <button class="button" type="button" id="sim-study-errors">Studia errori e fragili</button></div>
+      </details>`).join("") : "<p>Nessun errore in questa prova.</p>"}
+      <div class="action-row"><button class="button primary" type="button" id="sim-new-after-report">Nuova prova scritta</button>
+      <button class="button" type="button" id="sim-study-errors">Ripassa gli errori</button></div>
     </section>`;
     $("#sim-new-after-report").addEventListener("click", () => {
       state.activeSimulation = null;
@@ -5191,7 +5714,7 @@ Nota: ${n.note}`).join("\n\n");
     });
     bindLessonLinks(area);
     $("#sim-study-errors").addEventListener("click", () => {
-      showView("study");
+      showView("lessons");
       $("#study-mode").value = "fragile";
       updateStudyAvailability();
     });
@@ -5201,18 +5724,21 @@ Nota: ${n.note}`).join("\n\n");
     if (!data.lessons) return;
     const norm = Core.normalizeLessons(data.lessons);
     const query = ($("#materials-search").value || "").trim().toLowerCase();
-    $("#materials-summary").textContent = `${data.cases.length} casi pratici distinti, prontuario unico e ${norm.dispense.length} dispense PDF. Le sezioni collegate a concetti/domande compaiono anche nel feedback.`;
+    const statuses = Core.caseStatusById(state);
+    const statusLabel = { seen: "solo letto", attempted: "provato", review: "da rifare", completed: "riuscito" };
+    $("#materials-summary").textContent = `${data.cases.length} casi pratici, riassunti rapidi e ${norm.dispense.length} dispense PDF. Tocca un caso per aprirlo.`;
     const area = $("#materials-area");
     if (materialTab === "cases") {
       const cases = data.cases.filter((item) => !query || `${item.title} ${item.scenario} ${item.solution}`.toLowerCase().includes(query));
       area.innerHTML = cases.length ? cases.map((item) => {
         const branching = Core.normalizeBranchingCase(item);
-        return `<article class="card material-card">
-        <div class="meta-row"><span class="pill">${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject || "Operativo")}</span><span>Difficoltà ${item.difficulty || 1}/3</span>${branching ? `<span class="pill">${branching.synthesized ? "Bivi dalla rubrica" : "Bivi nativi"}</span>` : '<span class="pill">Solo rubrica</span>'}</div>
-        <h3>${escapeHtml(item.title)}</h3>
+        const status = statuses.get(item.id);
+        return `<details class="card material-card compact-card">
+        <summary><strong>${escapeHtml(item.title)}</strong>
+          <span class="muted"> · ${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject || "Operativo")}${status ? ` · ${statusLabel[status]}` : " · mai aperto"}</span></summary>
         <p>${escapeHtml(item.scenario)}</p>
         <div class="action-row">
-          ${branching && branching.valid ? `<button class="button primary" type="button" data-branching-case="${escapeHtml(item.id)}">Svolgi caso a bivi</button>` : ""}
+          ${branching && branching.valid ? `<button class="button primary" type="button" data-branching-case="${escapeHtml(item.id)}">Svolgi il caso con scelte</button>` : ""}
           <button class="button" type="button" data-case-toggle="${escapeHtml(item.id)}" aria-expanded="false">Mostra soluzione</button>
         </div>
         <div id="case-${CSS.escape(item.id)}" hidden>
@@ -5221,7 +5747,7 @@ Nota: ${n.note}`).join("\n\n");
           ${item.criticalErrors && item.criticalErrors.length ? `<div class="key-points"><strong>Errori da evitare</strong><ul>${item.criticalErrors.map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}</ul></div>` : ""}
           ${sourceList(item)}
         </div>
-      </article>`; }).join("") : '<div class="card">Nessun caso corrisponde alla ricerca.</div>';
+      </details>`; }).join("") : '<div class="card">Nessun caso corrisponde alla ricerca.</div>';
       $$("[data-branching-case]", area).forEach((button) => button.addEventListener("click", () => startBranching(button.dataset.branchingCase)));
       $$("[data-case-toggle]", area).forEach((button) => button.addEventListener("click", () => {
         const panel = document.getElementById(`case-${button.dataset.caseToggle}`);
@@ -5229,6 +5755,10 @@ Nota: ${n.note}`).join("\n\n");
         panel.hidden = !open;
         button.setAttribute("aria-expanded", String(open));
         button.textContent = open ? "Nascondi soluzione" : "Mostra soluzione";
+        if (open && !state.caseReviews.some((r) => r.caseId === button.dataset.caseToggle)) {
+          state.caseReviews.push({ id: `case-seen-${Date.now()}`, caseId: button.dataset.caseToggle, rating: "Solo letto", reviewedAt: new Date().toISOString(), mode: "materials", outcome: "seen", attempted: false, revealedBeforeAttempt: true });
+          saveState(false);
+        }
       }));
       return;
     }
@@ -5237,23 +5767,20 @@ Nota: ${n.note}`).join("\n\n");
         ...section,
         items: section.items.filter((item) => !query || `${section.title} ${item}`.toLowerCase().includes(query))
       })).filter((section) => section.items.length || (query && section.title.toLowerCase().includes(query)));
-      area.innerHTML = sections.length ? sections.map((section) => `<article class="card material-card" id="manual-${escapeHtml(section.anchor)}" tabindex="-1">
-        <h3>${escapeHtml(section.title)}</h3>
-        ${section.subject ? `<p><span class="pill">${escapeHtml(SUBJECT_LABELS[section.subject] || section.subject)}</span></p>` : ""}
+      area.innerHTML = sections.length ? sections.map((section) => `<details class="card material-card compact-card" id="manual-${escapeHtml(section.anchor)}">
+        <summary><strong>${escapeHtml(section.title)}</strong>${section.subject ? ` <span class="muted">· ${escapeHtml(SUBJECT_LABELS[section.subject] || section.subject)}</span>` : ""}</summary>
         <ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
-        ${section.conceptIds.length ? `<p class="muted">Concetti collegati: ${section.conceptIds.length}</p>` : ""}
-      </article>`).join("") : '<div class="card">Nessuna voce del prontuario corrisponde alla ricerca.</div>';
+      </details>`).join("") : '<div class="card">Nessun riassunto corrisponde alla ricerca.</div>';
       return;
     }
     const allDispense = [...norm.dispense, ...norm.lessons];
     const dispense = allDispense.filter((item) => !query || `${item.title} ${item.description} ${item.sections.map((x) => x.title).join(" ")}`.toLowerCase().includes(query));
-    area.innerHTML = dispense.length ? dispense.map((item) => `<article class="card material-card">
-      <h3>${escapeHtml(item.title)}</h3>
-      ${item.subject ? `<p><span class="pill">${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</span></p>` : ""}
-      ${item.description ? `<p>${escapeHtml(item.description)}</p>` : '<p class="muted">PDF di ripasso rapido, incluso nella cache offline PWA dopo la prima apertura online.</p>'}
+    area.innerHTML = dispense.length ? dispense.map((item) => `<details class="card material-card compact-card">
+      <summary><strong>${escapeHtml(item.title)}</strong>${item.subject ? ` <span class="muted">· ${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</span>` : ""}</summary>
+      ${item.description ? `<p>${escapeHtml(item.description)}</p>` : '<p class="muted">Dispensa PDF, disponibile anche senza internet dopo la prima apertura online.</p>'}
       ${Core.safeUrl(item.file) ? `<a class="button" href="${escapeHtml(Core.safeUrl(item.file))}" target="_blank" rel="noopener noreferrer">Apri dispensa PDF</a>` : ""}
-      ${item.sections.length ? `<h4>Sezioni</h4><ul>${item.sections.map((section) => `<li>${Core.safeUrl(item.file) ? `<a href="${escapeHtml(Core.safeUrl(item.file) + (section.page ? "#page=" + section.page : ""))}" target="_blank" rel="noopener noreferrer">${escapeHtml(section.title)}</a>` : escapeHtml(section.title)}${section.page ? ` <span class="muted">pag. ${section.page}</span>` : ""}${section.summary ? `<br><span class="muted">${escapeHtml(section.summary)}</span>` : ""}${section.conceptIds.length || section.questionIds.length || section.caseIds.length ? `<br><span class="muted">Collegata a ${section.conceptIds.length} concetti, ${section.questionIds.length} domande, ${section.caseIds.length} casi</span>` : ""}</li>`).join("")}</ul>` : ""}
-    </article>`).join("") : '<div class="card">Nessuna dispensa corrisponde alla ricerca.</div>';
+      ${item.sections.length ? `<h4>Sezioni</h4><ul>${item.sections.map((section) => `<li>${Core.safeUrl(item.file) ? `<a href="${escapeHtml(Core.safeUrl(item.file) + (section.page ? "#page=" + section.page : ""))}" target="_blank" rel="noopener noreferrer">${escapeHtml(section.title)}</a>` : escapeHtml(section.title)}${section.page ? ` <span class="muted">pag. ${section.page}</span>` : ""}${section.summary ? `<br><span class="muted">${escapeHtml(section.summary)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+    </details>`).join("") : '<div class="card">Nessuna dispensa corrisponde alla ricerca.</div>';
   }
 
   function renderProgress() {
@@ -5262,187 +5789,32 @@ Nota: ${n.note}`).join("\n\n");
     renderMasteryDetail();
     const undo = readUndoSnapshot();
     const canUndo = undo && undo.afterHash && undo.afterHash === stateHash(state);
-    $("#migration-status").innerHTML = `${pendingStorageNotice ? `<div class="preview-box warning" role="alert"><strong>Recupero dati:</strong> ${escapeHtml(pendingStorageNotice)}</div>` : ""}${state.migrations.length
-      ? `<p><strong>Migrazioni registrate:</strong> ${state.migrations.length}. I payload legacy validi sono conservati in forma minimizzata nel backup nuovo formato.</p>
-         ${canUndo ? '<button class="button" type="button" id="undo-import">Annulla ultima importazione</button>' : ""}`
-      : '<p class="muted">Ripartenza P2.2.1 da zero: nessuna importazione vecchi progressi registrata.</p>'}`;
+    $("#migration-status").innerHTML = `${pendingStorageNotice ? `<div class="preview-box warning" role="alert">${escapeHtml(pendingStorageNotice)}</div>` : ""}${canUndo ? '<button class="button" type="button" id="undo-import">Annulla ultimo ripristino</button>' : ""}`;
     const undoButton = $("#undo-import");
     if (undoButton) undoButton.addEventListener("click", undoLastImport);
     const backupSize = $("#backup-size");
-    if (backupSize) backupSize.textContent = `Dimensione attuale stimata dei dati locali: ${Math.ceil(Core.estimateStateBytes(state) / 1024)} KB. Copie locali di sicurezza a rotazione attive; esporta comunque un backup fuori dal tablet.`;
-
+    if (backupSize) backupSize.textContent = `Dati sul tablet: circa ${Math.ceil(Core.estimateStateBytes(state) / 1024)} KB. L’app conserva anche copie interne, ma non sostituiscono la copia fuori dal tablet.`;
     const recentAttempts = [...state.attempts].slice(-10).reverse();
     const recentSimulations = [...state.simulations].slice(-5).reverse();
     const recentMissions = [...(state.missions || [])].slice(-5).reverse();
     const recentDiagnostics = [...(state.diagnostics || [])].slice(-3).reverse();
     $("#history-list").innerHTML = `
-      ${recentMissions.length ? `<h4>Sessioni libere e storiche</h4>${recentMissions.map((m) => `<div class="history-item"><strong>${fmtDateKey(m.dateKey)}</strong> · ${escapeHtml(m.status === "completed" ? "completata" : "interrotta")} · ${escapeHtml(m.minutes || "")} min${m.correct !== undefined ? ` · ${escapeHtml(m.correct)}/${escapeHtml(m.answered)} corrette` : ""}</div>`).join("")}` : ""}
-      ${recentDiagnostics.length ? `<h4>Diagnosi</h4>${recentDiagnostics.map((d) => `<div class="history-item">${escapeHtml(new Date(d.completedAt).toLocaleString("it-IT"))} · ${d.skipped ? "saltata/interrotta" : `${escapeHtml(d.summary.correct)}/${escapeHtml(d.summary.total)} corrette`} <span class="muted">(orientativa)</span></div>`).join("")}` : ""}
-      ${recentSimulations.length ? `<h4>Simulazioni</h4>${recentSimulations.map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result ? sim.result.score : "—")}/${escapeHtml(sim.result && sim.result.maxScore != null ? sim.result.maxScore : sim.questionIds.length)}</strong> · ${escapeHtml(new Date(sim.submittedAt).toLocaleString("it-IT"))} · profilo ${escapeHtml(sim.profile ? `${sim.profile.label} (${sim.profile.status}${sim.profile.officialDeclared ? " dichiarato" : ""})` : sim.profileStatus)}</div>`).join("")}` : ""}
-      ${(state.oralSimulations || []).length ? `<h4>Simulazioni orali complete</h4>${[...state.oralSimulations].slice(-3).reverse().map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result.mainReferenceScore30)}/30</strong> materie+caso · inglese +${escapeHtml(sim.result.increments.inglese)}/1,5 · informatica +${escapeHtml(sim.result.increments.informatica)}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}</div>`).join("")}` : ""}
-      ${(state.oralSessions || []).length ? `<h4>Urna orale</h4>${[...state.oralSessions].slice(-5).reverse().map((o) => `<div class="history-item"><strong>${Math.round((o.result.percent || 0) * 100)}%</strong> · ${escapeHtml(o.prompt.title || o.kind)} · ripasso ${fmtDateKey(o.nextReviewDate)}</div>`).join("")}` : ""}
-      ${(state.branchingCaseRuns || []).length ? `<h4>Casi a bivi</h4>${[...state.branchingCaseRuns].slice(-5).reverse().map((r) => `<div class="history-item"><strong>${Math.round(((r.result && r.result.percent) || 0) * 100)}%</strong> · ${escapeHtml(r.title)} · critici ${escapeHtml(r.result ? r.result.criticalCount : 0)}</div>`).join("")}` : ""}
-      ${recentAttempts.length ? `<h4>Ultimi tentativi</h4>${recentAttempts.map((attempt) => {
+      ${recentMissions.length ? `<h4>Sessioni</h4>${recentMissions.map((m) => `<div class="history-item"><strong>${fmtDateKey(m.dateKey)}</strong> · ${escapeHtml(m.status === "completed" ? "finita" : "messa da parte")} · ${escapeHtml(m.minutes || "")} min${m.correct !== undefined ? ` · ${escapeHtml(m.correct)}/${escapeHtml(m.answered)} corrette` : ""}</div>`).join("")}` : ""}
+      ${recentDiagnostics.length ? `<h4>Prova iniziale</h4>${recentDiagnostics.map((d) => `<div class="history-item">${escapeHtml(new Date(d.completedAt).toLocaleString("it-IT"))} · ${d.skipped ? "saltata" : `${escapeHtml(d.summary.correct)}/${escapeHtml(d.summary.total)} corrette`}</div>`).join("")}` : ""}
+      ${recentSimulations.length ? `<h4>Prove scritte</h4>${recentSimulations.map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result ? sim.result.score : "—")}/${escapeHtml(sim.result && sim.result.maxScore != null ? sim.result.maxScore : sim.questionIds.length)}</strong> · ${escapeHtml(new Date(sim.submittedAt).toLocaleString("it-IT"))}</div>`).join("")}` : ""}
+      ${(state.oralSimulations || []).length ? `<h4>Prove orali complete</h4>${[...state.oralSimulations].slice(-3).reverse().map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result.mainReferenceScore30)}/30</strong> materie e caso · inglese +${escapeHtml(sim.result.increments.inglese)}/1,5 · informatica +${escapeHtml(sim.result.increments.informatica)}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}</div>`).join("")}` : ""}
+      ${(state.oralSessions || []).length ? `<h4>Prove orali</h4>${[...state.oralSessions].slice(-5).reverse().map((o) => `<div class="history-item"><strong>${Math.round((o.result.percent || 0) * 100)}%</strong> · ${escapeHtml(o.prompt.title || o.kind)} · ripasso ${fmtDateKey(o.nextReviewDate)}</div>`).join("")}` : ""}
+      ${(state.branchingCaseRuns || []).length ? `<h4>Casi pratici con scelte</h4>${[...state.branchingCaseRuns].slice(-5).reverse().map((r) => `<div class="history-item"><strong>${Math.round(((r.result && r.result.percent) || 0) * 100)}%</strong> · ${escapeHtml(r.title)}</div>`).join("")}` : ""}
+      ${recentAttempts.length ? `<h4>Ultime risposte</h4>${recentAttempts.map((attempt) => {
         const q = data.questions.find((item) => item.id === attempt.questionId);
-        return `<div class="history-item">${attempt.correct ? "✓" : "✕"} <strong>${escapeHtml(q ? SUBJECT_LABELS[q.subject] : "Domanda")}</strong> · ${escapeHtml(q ? q.stem : attempt.questionId)}<br><span class="muted">${escapeHtml(new Date(attempt.answeredAt).toLocaleString("it-IT"))} · sicurezza ${escapeHtml(attempt.confidence)}/4 · ${Math.round((attempt.durationMs || 0) / 1000)} s · ${escapeHtml(attempt.mode || "studio")}</span></div>`;
-      }).join("")}` : '<p class="muted">Nessun tentativo registrato.</p>'}`;
-  }
-
-  function suggestedEdition(fileName) {
-    const name = fileName.toLowerCase();
-    if (name.includes("avanzato") || name.includes("advanced")) return "advanced";
-    if (name.includes("base")) return "base";
-    return "";
+        return `<div class="history-item">${attempt.correct ? "✓" : "✕"} <strong>${escapeHtml(q ? SUBJECT_LABELS[q.subject] : "Domanda")}</strong> · ${escapeHtml(q ? q.stem : attempt.questionId)}<br><span class="muted">${escapeHtml(new Date(attempt.answeredAt).toLocaleString("it-IT"))}</span></div>`;
+      }).join("")}` : '<p class="muted">Nessuna risposta registrata.</p>'}`;
   }
 
   function stateLossesHtml() {
     const s = Core.summarizeState(state);
-    return `<p><strong>Con la sostituzione perderesti:</strong> ${s.concepts} concetti con progressi, ${s.attempts} tentativi, ${s.simulations} simulazioni, ${s.missions} sessioni, ${s.diagnostics} diagnosi, ${s.oralSessions + s.oralSimulations} attività orali, ${s.branchingCaseRuns} casi a bivi, ${s.caseReviews} revisioni casi, ${s.bookmarks} segnalibri, ${s.errorNotes} note, ${s.xp} XP, ${s.badges} badge e ${s.challenges} sfide. Profilo, impostazioni e profili esame personalizzati restano.</p>`;
+    return `<p><strong>Con la sostituzione perderesti i progressi attuali:</strong> ${s.attempts} risposte, ${s.missions} sessioni, ${s.simulations} prove scritte, ${s.oralSessions + s.oralSimulations} prove orali, ${s.caseReviews} casi, ${s.bookmarks} segnalibri e ${s.errorNotes} note. Impostazioni e impostazioni della prova restano.</p>`;
   }
-  async function handleLegacyFiles(event) {
-    const files = [...event.target.files].slice(0, 2);
-    pendingLegacy = [];
-    pendingLegacyAnalysis = null;
-    replaceBackupDownloaded = false;
-    $("#legacy-preview").innerHTML = "";
-    if (event.target.files.length > 2) showToast("Puoi importare al massimo due file legacy alla volta: Base e Avanzata.");
-    for (const file of files) {
-      let payload = null;
-      let parseError = null;
-      try {
-        if (file.size > Core.LIMITS.legacyFileBytes) throw new Error("File superiore a 2 MB.");
-        payload = JSON.parse(await file.text());
-      } catch (error) {
-        parseError = error.message;
-      }
-      pendingLegacy.push({
-        fileName: file.name,
-        size: file.size,
-        payload,
-        parseError,
-        edition: suggestedEdition(file.name),
-        confirmed: false
-      });
-    }
-    renderLegacyFileList();
-  }
-
-  function renderLegacyFileList() {
-    const area = $("#legacy-file-list");
-    if (!pendingLegacy.length) {
-      area.innerHTML = "";
-      $("#legacy-preview-button").disabled = true;
-      return;
-    }
-    area.innerHTML = pendingLegacy.map((item, index) => `<div class="preview-box ${item.parseError ? "warning" : ""}">
-      <strong>${escapeHtml(item.fileName)}</strong> <span class="muted">(${Math.ceil(item.size / 1024)} KB)</span>
-      ${item.parseError ? `<p role="alert">File non leggibile: ${escapeHtml(item.parseError)} Non verrà applicato alcun dato.</p>` : `
-      <label>Edizione del file
-        <select data-legacy-edition="${index}">
-          <option value="" ${!item.edition ? "selected" : ""}>Seleziona edizione</option>
-          <option value="base" ${item.edition === "base" ? "selected" : ""}>Base</option>
-          <option value="advanced" ${item.edition === "advanced" ? "selected" : ""}>Avanzata</option>
-        </select>
-      </label>
-      ${item.edition ? '<p class="muted">Edizione suggerita dal nome file: conferma comunque la scelta.</p>' : '<p class="muted">Il nome file non permette di suggerire l’edizione.</p>'}
-      <label class="check-line"><input type="checkbox" data-legacy-confirm="${index}" ${item.confirmed ? "checked" : ""}><span>Confermo che questo file proviene dall’edizione selezionata.</span></label>`}
-    </div>`).join("");
-    $$("[data-legacy-edition]", area).forEach((select) => select.addEventListener("change", () => {
-      pendingLegacy[Number(select.dataset.legacyEdition)].edition = select.value;
-      pendingLegacy[Number(select.dataset.legacyEdition)].confirmed = false;
-      renderLegacyFileList();
-    }));
-    $$("[data-legacy-confirm]", area).forEach((checkbox) => checkbox.addEventListener("change", () => {
-      pendingLegacy[Number(checkbox.dataset.legacyConfirm)].confirmed = checkbox.checked;
-      updateLegacyPreviewButton();
-    }));
-    updateLegacyPreviewButton();
-  }
-
-  function updateLegacyPreviewButton() {
-    $("#legacy-preview-button").disabled = !pendingLegacy.length || pendingLegacy.some((item) => item.parseError || !item.edition || !item.confirmed);
-  }
-
-  function clearLegacySelection() {
-    pendingLegacy = [];
-    pendingLegacyAnalysis = null;
-    replaceBackupDownloaded = false;
-    $("#legacy-files").value = "";
-    $("#legacy-preview").innerHTML = "";
-    renderLegacyFileList();
-  }
-
-  function previewLegacyImport() {
-    const editions = pendingLegacy.map((item) => item.edition);
-    if (new Set(editions).size !== editions.length) {
-      showToast("Hai selezionato due volte la stessa edizione: controlla Base e Avanzata.");
-      return;
-    }
-    pendingLegacyAnalysis = Core.analyzeLegacyImport(pendingLegacy, data.legacyMap, data.questions, state);
-    replaceBackupDownloaded = false;
-    const analysis = pendingLegacyAnalysis;
-    const area = $("#legacy-preview");
-    if (!analysis.ok) {
-      area.innerHTML = `<div class="preview-box warning" role="alert"><h4>Importazione non possibile</h4>
-        ${analysis.files.map((file) => `<p><strong>${escapeHtml(file.fileName)}:</strong> ${escapeHtml(file.errors.join(" ") || "Errore sconosciuto")}</p>`).join("")}
-        <p>Nessun progresso è stato modificato.</p></div>`;
-      return;
-    }
-    const t = analysis.totals;
-    area.innerHTML = `<div class="preview-box">
-      <h4>Anteprima importazione</h4>
-      <ul>
-        <li>${t.validAnswers} risposte legacy valide; ${t.invalidAnswers} scartate.</li>
-        <li>${t.concepts} concetti distinti coinvolti.</li>
-        <li>${t.correctConcepts} concetti con sole risposte corrette.</li>
-        <li>${t.wrongConcepts} concetti con sole risposte errate.</li>
-        <li>${t.unstableConcepts} concetti instabili, con risposte corrette ed errate sulle copie: saranno marcati da ripassare.</li>
-        ${t.duplicateFiles ? `<li><strong>${t.duplicateFiles} file già importato:</strong> verrà saltato senza duplicazioni${t.newFiles ? ", l'altro file nuovo verrà importato normalmente" : " e non resta nulla da importare"}.</li>` : ""}
-        ${t.samePayloadDifferentEdition ? "<li><strong>Attenzione:</strong> i due file hanno contenuto identico ma edizioni diverse: verifica di non aver selezionato lo stesso file due volte.</li>" : ""}
-        ${t.extraFieldsIgnored ? `<li>${t.extraFieldsIgnored} campi extra nei file verranno ignorati: vengono conservate solo le risposte valide.</li>` : ""}
-      </ul>
-      ${analysis.files.map((file) => `<p><strong>${escapeHtml(file.fileName)}</strong> · ${file.edition === "base" ? "Base" : "Avanzata"} · ${file.validCount} valide · ${file.conceptCount} concetti${file.invalidEntries.length ? ` · scartate: ${file.invalidEntries.map((e) => `${escapeHtml(e.legacyId)} (${escapeHtml(e.reason)})`).join(", ")}` : ""}</p>`).join("")}
-      <label class="radio-card"><input type="radio" name="legacy-mode" value="merge" checked><span><strong>Unisci ai progressi attuali</strong><br><span class="muted">Scelta consigliata. Tentativi e simulazioni esistenti restano.</span></span></label>
-      <label class="radio-card"><input type="radio" name="legacy-mode" value="replace"><span><strong>Sostituisci i progressi attuali</strong><br><span class="muted">Richiede backup preventivo e conferma esplicita.</span></span></label>
-      <div id="legacy-replace-safeguards" hidden>
-        ${stateLossesHtml()}
-        <p class="muted">Scarica prima il backup completo attuale. Potrai comunque annullare subito dopo l’importazione se non avrai svolto nuove attività.</p>
-        <button class="button" type="button" id="legacy-download-before-replace">Scarica backup preventivo</button>
-        <label class="check-line"><input type="checkbox" id="legacy-replace-confirm"><span>Confermo la sostituzione dei progressi attuali.</span></label>
-      </div>
-      <div class="action-row">
-        <button class="button primary" type="button" id="legacy-apply" ${t.newFiles ? "" : "disabled"}>Applica importazione</button>
-        <button class="button" type="button" id="legacy-cancel-preview">Annulla</button>
-      </div>
-    </div>`;
-    $$('input[name="legacy-mode"]', area).forEach((radio) => radio.addEventListener("change", updateLegacyApplyState));
-    $("#legacy-download-before-replace").addEventListener("click", async () => {
-      const envelope = await downloadBackup();
-      replaceBackupDownloaded = Boolean(envelope);
-      updateLegacyApplyState();
-      if (envelope) showToast("Backup preventivo generato: verifica il download prima di sostituire.");
-    });
-    $("#legacy-replace-confirm").addEventListener("change", updateLegacyApplyState);
-    $("#legacy-cancel-preview").addEventListener("click", () => {
-      pendingLegacyAnalysis = null;
-      area.innerHTML = '<p class="muted">Importazione annullata: nessun dato modificato.</p>';
-    });
-    $("#legacy-apply").addEventListener("click", applyLegacyPreview);
-    updateLegacyApplyState();
-  }
-
-  function updateLegacyApplyState() {
-    const mode = document.querySelector('input[name="legacy-mode"]:checked')?.value || "merge";
-    const safeguards = $("#legacy-replace-safeguards");
-    const apply = $("#legacy-apply");
-    if (!safeguards || !apply) return;
-    safeguards.hidden = mode !== "replace";
-    const confirmed = $("#legacy-replace-confirm")?.checked;
-    apply.disabled = !pendingLegacyAnalysis || !pendingLegacyAnalysis.totals.newFiles
-      || (mode === "replace" && !(replaceBackupDownloaded && confirmed));
-  }
-
-
   function saveUndoSnapshot() {
     try {
       localStorage.setItem(UNDO_KEY, JSON.stringify({
@@ -5454,7 +5826,7 @@ Nota: ${n.note}`).join("\n\n");
       }));
       return true;
     } catch (error) {
-      console.warn("Snapshot annullamento non salvato", error);
+      console.warn("Copia di annullamento non salvata", error);
       return false;
     }
   }
@@ -5493,49 +5865,16 @@ Nota: ${n.note}`).join("\n\n");
     const undo = readUndoSnapshot();
     if (!undo) return;
     if (!undo.afterHash || undo.afterHash !== stateHash(state)) {
-      showToast("Annullamento non più disponibile dopo nuove attività: usa un backup esportato.");
+      showToast("Annullamento non più disponibile dopo nuove attività: usa una copia salvata.");
       return;
     }
-    if (!confirm("Annullare l’ultima importazione e ripristinare lo stato precedente?")) return;
+    if (!confirm("Annullare l’ultimo ripristino e tornare ai progressi precedenti?")) return;
     if (!commitState(Core.migrateState(undo.state), { mode: "replace" })) return;
     try { localStorage.removeItem(UNDO_KEY); } catch (_) { /* undo già rimosso */ }
     clearTransientSessions();
-    pendingLegacyAnalysis = null;
     pendingBackup = null;
     renderAll();
-    showToast("Importazione annullata e stato precedente ripristinato.");
-  }
-
-  function applyLegacyPreview() {
-    if (!pendingLegacyAnalysis) return;
-    const mode = document.querySelector('input[name="legacy-mode"]:checked')?.value || "merge";
-    const result = Core.applyLegacyImport(state, pendingLegacyAnalysis, mode);
-    if (!result.applied) {
-      showToast("File già importato: nessun dato duplicato.");
-      return;
-    }
-    if (!saveUndoSnapshot()) {
-      if (mode === "replace") {
-        showToast("Snapshot di annullamento non salvato (spazio insufficiente?): sostituzione annullata per sicurezza. Libera spazio o usa Unisci.");
-        return;
-      }
-      if (!confirm("Snapshot di annullamento non salvato (spazio insufficiente?): procedere con l'unione senza possibilità di annullamento immediato?")) return;
-    }
-    if (!commitState(result.state, { mode })) return;
-    const undoReady = markUndoAfterHash();
-    const totals = pendingLegacyAnalysis.totals;
-    pendingLegacyAnalysis = null;
-    pendingLegacy = [];
-    const legacyInput = $("#legacy-files");
-    if (legacyInput) legacyInput.value = "";
-    renderLegacyFileList();
-    $("#legacy-preview").innerHTML = `<div class="preview-box"><h4>Progressi recuperati</h4>
-      <p>${totals.concepts} concetti distinti importati in modalità ${mode === "merge" ? "unione" : "sostituzione"}${result.skippedDuplicates ? `; ${result.skippedDuplicates} file duplicato saltato` : ""}. Le copie ripetute non sono state conteggiate come nuovi concetti.</p>
-      ${undoReady ? '<button class="button" type="button" id="legacy-undo-now">Annulla importazione</button>' : '<p class="muted">Annullamento immediato non disponibile: conserva il backup preventivo.</p>'}</div>`;
-    const undoButton = $("#legacy-undo-now");
-    if (undoButton) undoButton.addEventListener("click", undoLastImport);
-    renderAll();
-    showToast("Importazione legacy completata e salvata.");
+    showToast("Ripristino annullato: progressi precedenti recuperati.");
   }
 
   async function sha256Hex(text) {
@@ -5575,15 +5914,15 @@ Nota: ${n.note}`).join("\n\n");
     const envelope = await makeBackupEnvelope();
     const bytes = Core.estimateStateBytes(envelope);
     const kb = Math.ceil(bytes / 1024);
-    if (options.warn && !confirm(`Il backup (${kb} KB) contiene in chiaro nome, note, cronologia, sfide e progressi (le registrazioni audio sono escluse). Custodiscilo in un luogo sicuro fuori dal tablet e non condividerlo con terzi. Scaricare il backup?`)) {
+    if (options.warn && !confirm(`La copia (${kb} KB) contiene nome, note, cronologia e progressi leggibili da chi apre il file (audio escluso). Conservala fuori dal tablet in un posto sicuro. Salvarla?`)) {
       return null;
     }
     if (bytes > Core.LIMITS.backupWarnBytes
-        && !confirm(`Attenzione: il backup è molto grande (${kb} KB) e potrebbe essere lento o non reimportabile su alcuni dispositivi. Scaricarlo comunque?`)) {
+        && !confirm(`Attenzione: la copia è molto grande (${kb} KB) e potrebbe essere lenta da ripristinare. Salvarla comunque?`)) {
       return null;
     }
-    downloadJson(`cagliari-gpg-backup-${todayKey()}.json`, envelope);
-    showToast(`Backup generato (${kb} KB): verifica il download e custodiscilo fuori dal tablet.`);
+    downloadJson(`cagliari-gpg-progressi-${todayKey()}.json`, envelope);
+    showToast(`Copia salvata (${kb} KB): verifica il download e conservala fuori dal tablet.`);
     return envelope;
   }
 
@@ -5594,14 +5933,19 @@ Nota: ${n.note}`).join("\n\n");
     const area = $("#backup-preview");
     if (!file) { area.innerHTML = ""; return; }
     try {
-      if (file.size > Core.LIMITS.backupFileBytes) throw new Error("Backup superiore a 10 MB.");
+      if (file.size > Core.LIMITS.backupFileBytes) throw new Error("File troppo grande (oltre 10 MB).");
       const envelope = JSON.parse(await file.text());
       if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)
           || envelope.format !== "cagliari-gpg-backup") {
-        throw new Error("Formato backup non riconosciuto.");
+        throw new Error("Questo file non è una copia dei progressi CagliariGPG.");
       }
-      if (!Core.SUPPORTED_SCHEMA_VERSIONS.includes(envelope.schemaVersion)) {
-        throw new Error(`Versione backup non supportata: ${String(envelope.schemaVersion).slice(0, 20)}`);
+      if (!Number.isInteger(envelope.schemaVersion) || envelope.schemaVersion < Core.MIN_SUPPORTED_SCHEMA_VERSION) {
+        throw new Error("Questa copia è di una versione precedente e non viene importata: la partenza pulita è già avvenuta. Usa una copia salvata dalla P2.3.1 o da una versione successiva compatibile.");
+      }
+      if (envelope.schemaVersion > Core.SCHEMA_VERSION
+          || (envelope.payload && Number.isInteger(envelope.payload.schemaVersion)
+            && envelope.payload.schemaVersion > Core.SCHEMA_VERSION)) {
+        throw new Error("Questa copia è stata salvata da una versione più recente dell’app e qui non viene importata, per non perdere dati nuovi. Aggiorna prima l’app, poi ripristina la copia.");
       }
       const validation = Core.validateStateShape(envelope.payload);
       if (!validation.ok) throw new Error(validation.errors.join(" "));
@@ -5612,49 +5956,48 @@ Nota: ${n.note}`).join("\n\n");
       if (algorithm === "SHA-256") {
         const hex = await sha256Hex(canonical);
         if (!hex) {
-          throw new Error("Verifica SHA-256 non disponibile in questo contesto (serve HTTPS o localhost): backup non importato per sicurezza.");
+          throw new Error("Verifica del file non disponibile qui: copia non importata per sicurezza.");
         }
         checksumOk = hex === envelope.checksum;
       } else if (String(algorithm).startsWith("FNV")) {
         checksumOk = `fnv1a-${Core.fnv1a(canonical)}` === envelope.checksum;
       } else {
-        throw new Error(`Algoritmo checksum non riconosciuto: ${String(algorithm).slice(0, 40)}`);
+        throw new Error("Verifica del file non riconosciuta: copia non importata.");
       }
-      if (!checksumOk) throw new Error("Checksum non corrispondente: file modificato o danneggiato.");
+      if (!checksumOk) throw new Error("File modificato o danneggiato: copia non importata.");
       pendingBackup = { ...envelope, payload: Core.migrateState(envelope.payload) };
       const payload = pendingBackup.payload;
       const preview = Core.previewBackupMerge(state, payload);
       const added = preview.added;
-      area.innerHTML = `<div class="preview-box"><h4>Anteprima backup</h4>
-        <p>Esportato il ${escapeHtml(new Date(envelope.exportedAt).toLocaleString("it-IT"))} · schema v${escapeHtml(envelope.schemaVersion)}${envelope.schemaVersion < Core.SCHEMA_VERSION ? ` (verrà normalizzato per P2.2.1 schema v${Core.SCHEMA_VERSION})` : ""} · checksum ${escapeHtml(algorithm)} verificato (integrità, non autenticità dell'origine).</p>
-        <p>Contiene: ${preview.incoming.concepts} concetti · ${preview.incoming.attempts} tentativi · ${preview.incoming.simulations} simulazioni · ${preview.incoming.missions} sessioni · ${preview.incoming.oralSessions} orali · ${preview.incoming.branchingCaseRuns} casi a bivi · ${preview.incoming.xp} XP · ${preview.incoming.migrations} migrazioni.</p>
-        ${validation.warnings.length ? `<p role="alert"><strong>Normalizzazione:</strong> ${validation.warnings.map(escapeHtml).join(" ")}</p>` : ""}
-        <label class="radio-card"><input type="radio" name="backup-mode" value="merge" checked><span><strong>Unisci</strong><br><span class="muted">Nuovi elementi: ${added.attempts} tentativi, ${added.simulations} simulazioni, ${added.missions} sessioni, ${added.oralSessions} orali, ${added.branchingCaseRuns} casi a bivi, ${added.caseReviews} revisioni casi, ${added.lessonRecords} schede lezione, ${added.errorNotesAdded} note, ${preview.conceptsNew} concetti nuovi e ${preview.conceptsUpdated} già presenti da aggiornare. XP dopo l'unione: ${preview.xpAfter} (ora ${preview.xpBefore}; tetti anti-abuso applicati anche agli XP importati).</span></span></label>
-        <label class="radio-card"><input type="radio" name="backup-mode" value="replace"><span><strong>Sostituisci tutto</strong><br><span class="muted">Richiede backup preventivo e conferma.</span></span></label>
-        ${preview.activeIgnored.length ? `<p class="muted">Attività attive nel backup non adottate in unione (${preview.activeIgnored.map(escapeHtml).join(", ")}): sono stato di sessione, i progressi registrati vengono comunque uniti.</p>` : ""}
+      area.innerHTML = `<div class="preview-box"><h4>Copia dei progressi trovata</h4>
+        <p>Salvata il ${escapeHtml(new Date(envelope.exportedAt).toLocaleString("it-IT"))}. File verificato: non risulta modificato o danneggiato.${envelope.schemaVersion > Core.SCHEMA_VERSION ? " " : ""}</p>
+        <p>Contiene: ${preview.incoming.attempts} risposte · ${preview.incoming.missions} sessioni · ${preview.incoming.simulations} prove scritte · ${preview.incoming.oralSessions + preview.incoming.oralSimulations} prove orali · ${preview.incoming.caseReviews} casi · ${preview.incoming.lessonRecords} lezioni con attività.</p>
+        ${validation.warnings.length ? `<p role="alert"><strong>Attenzione:</strong> ${validation.warnings.map(escapeHtml).join(" ")}</p>` : ""}
+        <label class="radio-card"><input type="radio" name="backup-mode" value="merge" checked><span><strong>Unisci ai progressi attuali</strong><br><span class="muted">Scelta consigliata. Aggiunge ${added.attempts} risposte, ${added.missions} sessioni, ${added.simulations} prove scritte, ${added.caseReviews} casi e ${added.lessonRecords} lezioni nuove, senza cancellare il resto.</span></span></label>
+        <label class="radio-card"><input type="radio" name="backup-mode" value="replace"><span><strong>Sostituisci tutto</strong><br><span class="muted">Richiede prima una copia dei progressi attuali e una conferma.</span></span></label>
         <div id="backup-replace-safeguards" hidden>
           ${stateLossesHtml()}
-          <button class="button" type="button" id="backup-download-before-replace">Scarica backup preventivo</button>
+          <button class="button" type="button" id="backup-download-before-replace">Salva prima una copia attuale</button>
           <label class="check-line"><input type="checkbox" id="backup-replace-confirm"><span>Confermo la sostituzione completa.</span></label>
         </div>
-        <div class="action-row"><button class="button primary" type="button" id="backup-apply">Applica backup</button>
+        <div class="action-row"><button class="button primary" type="button" id="backup-apply">Applica</button>
         <button class="button" type="button" id="backup-cancel">Annulla</button></div></div>`;
       $$('input[name="backup-mode"]', area).forEach((radio) => radio.addEventListener("change", updateBackupApplyState));
       $("#backup-download-before-replace").addEventListener("click", async () => {
         const downloaded = await downloadBackup();
         backupReplaceDownloaded = Boolean(downloaded);
         updateBackupApplyState();
-        if (downloaded) showToast("Backup preventivo generato: verifica il download prima di sostituire.");
+        if (downloaded) showToast("Copia attuale salvata: verifica il download prima di sostituire.");
       });
       $("#backup-replace-confirm").addEventListener("change", updateBackupApplyState);
       $("#backup-cancel").addEventListener("click", () => {
         pendingBackup = null;
-        area.innerHTML = '<p class="muted">Importazione backup annullata: nessun dato modificato.</p>';
+        area.innerHTML = '<p class="muted">Ripristino annullato: nessun dato modificato.</p>';
         event.target.value = "";
       });
       $("#backup-apply").addEventListener("click", applyBackupPreview);
     } catch (error) {
-      area.innerHTML = `<div class="preview-box warning" role="alert"><strong>Backup non importato:</strong> ${escapeHtml(error.message)} Nessun dato è stato modificato.</div>`;
+      area.innerHTML = `<div class="preview-box warning" role="alert"><strong>Copia non importata:</strong> ${escapeHtml(error.message)} Nessun dato è stato modificato.</div>`;
     }
   }
   function updateBackupApplyState() {
@@ -5675,22 +6018,24 @@ Nota: ${n.note}`).join("\n\n");
       : Core.mergeBackupState(state, pendingBackup.payload);
     if (!saveUndoSnapshot()) {
       if (mode === "replace") {
-        showToast("Snapshot di annullamento non salvato (spazio insufficiente?): sostituzione annullata per sicurezza.");
+        showToast("Copia di sicurezza interna non salvata (spazio insufficiente?): sostituzione annullata.");
         return;
       }
-      if (!confirm("Snapshot di annullamento non salvato (spazio insufficiente?): procedere con l'unione senza annullamento immediato?")) return;
+      if (!confirm("Copia interna di annullamento non salvata (spazio insufficiente?): unire comunque, senza annullamento immediato?")) return;
     }
-    if (!commitState(nextState, { mode })) return;
+    if (!commitState(nextState, { mode, resolveDataProblem: true })) return;
+    finalizeCleanupAfterVerifiedRender();
     const undoReady = markUndoAfterHash();
     pendingBackup = null;
     const backupInput = $("#backup-file");
     if (backupInput) backupInput.value = "";
     clearTransientSessions();
-    $("#backup-preview").innerHTML = `<div class="preview-box"><strong>Backup applicato e salvato</strong> in modalità ${mode === "replace" ? "sostituzione" : "unione"}.${undoReady ? " Puoi annullare dalla sezione migrazioni se non svolgi nuove attività." : " Annullamento immediato non disponibile: conserva il backup preventivo."}</div>`;
+    $("#backup-preview").innerHTML = `<div class="preview-box"><strong>Progressi ripristinati e salvati</strong> (${mode === "replace" ? "sostituzione" : "unione"}).${undoReady ? " Puoi annullare qui sopra se non svolgi nuove attività." : ""}</div>`;
     renderAll();
-    showToast("Backup importato e salvato.");
+    showToast("Progressi ripristinati e salvati.");
   }
   function renderSettings() {
+    if (settingsDirty) return;
     $("#setting-name").value = state.profile.displayName || "";
     $("#setting-goal").value = String(preferredMinutes());
     $("#setting-text-size").value = state.settings.textSize || "normal";
@@ -5730,6 +6075,7 @@ Nota: ${n.note}`).join("\n\n");
     if (ttsCheckbox) state.settings.ttsEnabled = ttsCheckbox.checked;
     applyAccessibility();
     const saved = saveState();
+    if (saved) settingsDirty = false;
     $("#settings-message").textContent = saved
       ? "Impostazioni salvate sul dispositivo."
       : "Impostazioni non salvate: spazio insufficiente nel browser.";
@@ -5738,48 +6084,66 @@ Nota: ${n.note}`).join("\n\n");
 
 
   async function resetProgress() {
-    if (!confirm("Azzerare i dati CagliariGPG su questo tablet e ripartire da zero? Verranno rimossi solo i dati noti di questa app e delle versioni P0/P1/P2/P2.1 sullo stesso sito; non verranno cancellati dati di altre app sullo stesso origin GitHub Pages. Prima verrà scaricato un backup dei dati P2.2.1 attuali.")) return;
-    const envelope = await downloadBackup();
-    if (!envelope) return;
-    if (!confirm("Backup generato: verifica che il download sia riuscito. Confermi l'azzeramento e la ripartenza da zero (0%, 0/43 lezioni, 43 da iniziare)?")) return;
-    const external = readExternalState();
+    if (dataProblem && dataProblem.kind === "future") {
+      showToast("Progressi di una versione più recente: da questa scheda vecchia non vengono cancellati. Apri l’app aggiornata.");
+      return;
+    }
+    const corrupt = Boolean(dataProblem && dataProblem.kind === "corrupt");
+    if (corrupt) {
+      if (!confirm("I progressi salvati non si riescono a leggere. Ricominciare da zero li cancella definitivamente, insieme ai vecchi dati CagliariGPG sullo stesso indirizzo. Se non hai una copia fuori dal tablet, prima fai uno screenshot e chiedi aiuto. Vuoi davvero ricominciare da zero?")) return;
+      if (!confirm("Conferma definitiva: dopo vedrai 0/43 lezioni fatte e 43 rimaste, e i dati illeggibili non saranno recuperabili dall’app. Ricominciare da zero?")) return;
+    } else {
+      if (!confirm("Ricominciare da zero su questo tablet? Prima viene salvata una copia dei progressi attuali. Vengono cancellati i dati CagliariGPG su questo indirizzo, inclusi eventuali vecchi dati della vecchia app concorso nello stesso browser; dati di altri siti o app non CagliariGPG non vengono toccati.")) return;
+      const envelope = await downloadBackup();
+      if (!envelope) return;
+      if (!confirm("Copia salvata: verifica che il download sia riuscito. Confermi di ricominciare da zero (0/43 lezioni fatte, 43 rimaste)?")) return;
+    }
+    const info = readExternalInfo();
+    if (!corrupt && info && info.kind === "future") {
+      blockForExternalProblem(info);
+      return;
+    }
+    if (!corrupt && info && info.kind === "corrupt") {
+      blockForExternalProblem(info);
+      return;
+    }
+    const external = info && info.kind === "state" ? info.state : null;
     if (external && !isFreshResetState(external, state)) {
-      showToast("Dati aggiornati in un'altra scheda: azzeramento annullato per non perdere lavoro. Chiudi le altre schede, ricarica e riprova.");
+      showToast("Progressi aggiornati in un’altra scheda: ricominciare annullato per non perdere lavoro. Chiudi le altre schede, riapri e riprova.");
+      return;
+    }
+    // Atomico: prima nuovo stato vuoto scritto e verificato, poi rimozioni;
+    // a qualsiasi fallimento rollback allo stato precedente.
+    const result = Core.resetStoredState(localStorage);
+    if (!result.ok) {
+      showToast(result.rolledBack
+        ? "Ricominciare da zero non riuscito: nessun dato è stato cancellato e i progressi precedenti sono stati ripristinati. Libera spazio e riprova."
+        : "Ricominciare da zero non riuscito e ripristino incompleto: fai uno screenshot e chiedi aiuto, senza cancellare i dati del browser.");
+      renderDataProblem();
+      renderAll();
       return;
     }
     clearTransientSessions();
-    try {
-      const keys = [STORAGE_KEY, ...SNAPSHOT_KEYS, SNAPSHOT_META_KEY, UNDO_KEY,
-        `${STORAGE_KEY}_corrupt_backup`, `${STORAGE_KEY}_corrupt_backup_prev`,
-        ...OLD_STATE_KEYS, ...OLD_UNDO_KEYS, ...LEGACY_STATE_KEYS,
-        ...OLD_STATE_KEYS.flatMap((key) => [`${key}_corrupt_backup`, `${key}_corrupt_backup_prev`])];
-      keys.forEach((key) => localStorage.removeItem(key));
-    } catch (error) {
-      console.error(error);
-      showToast("Cancellazione non riuscita: controlla le impostazioni del browser.");
-      return;
-    }
-    const empty = Core.createEmptyState();
-    empty.settings.freshStartVersion = "p2.2.1";
-    empty.settings.freshStartConfirmedAt = new Date().toISOString();
-    empty.settings.onboardingSeenAt = empty.settings.freshStartConfirmedAt;
-    empty.gamification.migratedXpAt = empty.settings.freshStartConfirmedAt;
-    pendingLegacy = [];
-    pendingLegacyAnalysis = null;
-    pendingBackup = null;
-    detectedLegacyEntries = [];
+    state = result.state;
     editorDirty = false;
-    lastPersistedRawHash = null;
-    if (!commitState(empty, { mode: "reset", snapshot: false })) return;
+    settingsDirty = false;
+    informaticaDirty = false;
+    pendingBackup = null;
+    backupReplaceDownloaded = false;
+    dataProblem = null;
+    persistenceBlocked = false;
+    pendingCleanup = null;
+    pendingStorageNotice = null;
+    multiTabConflictState = null;
+    lastSavedHash = stateHash(state);
+    lastPersistedRawHash = rawHash(readMainRaw());
+    renderDataProblem();
     applyAccessibility();
-    renderLegacyFileList();
-    const legacyPreview = $("#legacy-preview");
-    if (legacyPreview) legacyPreview.innerHTML = "";
     const backupPreview = $("#backup-preview");
     if (backupPreview) backupPreview.innerHTML = "";
     renderAll();
-    const course = courseProgress();
-    showToast(`Ripartenza da zero completata: ${course.percent}%, ${course.lessonsCompleted}/${course.lessonsTotal} lezioni, ${course.lessonsNotStarted} da iniziare.`);
+    showView("home");
+    showToast("Fatto: 0/43 lezioni fatte, 43 rimaste.");
   }
   /* ---- P1 UI: missione, diagnosi, piano, padronanza, note errore ---- */
   function todayKey() { return Core.romeDateKey(new Date()); }
@@ -5789,8 +6153,8 @@ Nota: ${n.note}`).join("\n\n");
     const [y, m, d] = key.split("-");
     return `${d}/${m}/${y}`;
   }
-  const STATE_LABELS = { nuovo: "Nuovi", visto: "Visti", fragile: "Fragili", "in-consolidamento": "In consolidamento", consolidato: "Consolidati", padroneggiato: "Padroneggiati", "da-verificare": "Da verificare" };
-  const ROLE_LABELS = { lezione: "Lezione", ripasso: "Ripasso suggerito", "nuovo-fragile": "Nuovo/fragile", trabocchetto: "Trabocchetto", "mini-caso": "Mini-caso", inglese: "Micro-inglese", completamento: "Completamento", "completamento-materia": "Completamento stessa materia", "completamento-caso": "Caso di completamento", retry: "Ripasso breve dopo errore", diagnosi: "Diagnosi" };
+  const STATE_LABELS = { nuovo: "Mai viste", visto: "Viste", fragile: "Da rivedere", "in-consolidamento": "Da rinforzare", consolidato: "Sicure", padroneggiato: "Sicure", "da-verificare": "Da verificare" };
+  const ROLE_LABELS = { lezione: "Lezione", ripasso: "Ripasso", "nuovo-fragile": "Nuova domanda", trabocchetto: "Domanda insidiosa", "mini-caso": "Caso pratico", inglese: "Inglese", completamento: "Lezione", "completamento-materia": "Stessa materia", "completamento-caso": "Caso pratico", retry: "Riprova", diagnosi: "Prova iniziale", studio: "Allenamento" };
 
   function lessonLinkHtml(question) {
     const lesson = Core.findLessonForQuestion(question, data.lessons);
@@ -5803,10 +6167,8 @@ Nota: ${n.note}`).join("\n\n");
   function bindLessonLinks(root) {
     $$("[data-open-manual]", root).forEach((button) => button.addEventListener("click", () => {
       showView("materials");
-      materialTab = "manual";
-      $$("[data-material-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.materialTab === "manual")));
       $("#materials-search").value = "";
-      renderMaterials();
+      selectMaterialTab("manual");
       const target = document.getElementById(`manual-${button.dataset.openManual}`);
       if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); target.focus({ preventScroll: true }); }
     }));
@@ -5852,16 +6214,28 @@ Nota: ${n.note}`).join("\n\n");
   }
 
   function lessonActionLabel(lesson) {
-    if (lesson.status === "completata") return "Rivedi";
-    if (lesson.status === "in-corso" || lesson.status === "da-consolidare") return "Riprendi";
-    return "Inizia";
+    if (lesson.status === "completata") return "Rivedi questa lezione";
+    if (lesson.status === "in-corso" || lesson.status === "da-consolidare") return "Continua questa lezione";
+    return "Studia questa lezione";
+  }
+  function lessonMissingText(lesson) {
+    if (lesson.status === "completata") return "Completata.";
+    const parts = [];
+    if (!lesson.criteria.confirmed) parts.push("leggi il riassunto e conferma di averlo studiato");
+    const needQuestions = Math.max(0, lesson.requiredCoverage - lesson.attemptedConcepts);
+    if (needQuestions) parts.push(`rispondi ad altre ${needQuestions} domande`);
+    else if (!lesson.criteria.correctEvidence) parts.push("rinforza le risposte non corrette");
+    const needCases = Math.max(0, lesson.requiredCases - lesson.casesDone);
+    if (needCases) parts.push(`riesci in ${needCases} ${needCases === 1 ? "caso pratico" : "casi pratici"}`);
+    if (lesson.fragileExcess) parts.push(`rinforza ${lesson.fragileExcess} ${lesson.fragileExcess === 1 ? "argomento" : "argomenti"} da rivedere`);
+    return parts.length ? `Ti manca: ${parts.join(", ")}.` : "Quasi completata: fai ancora un ripasso.";
   }
   function renderLessons(courseInput = null) {
     const list = $("#lesson-list");
     if (!list || !data.questions.length) return;
     const course = courseInput || courseProgress();
     const filter = $("#lesson-subject-filter")?.value || "";
-    $("#lessons-badge").textContent = `${course.lessonsCompleted}/${course.lessonsTotal} completate · ${fmtPercent(course.percent)}% avanzamento`;
+    $("#lessons-badge").textContent = `${course.lessonsCompleted}/${course.lessonsTotal} lezioni fatte · ${course.lessonsTotal - course.lessonsCompleted} rimaste`;
     const subjects = Core.COURSE_SUBJECTS.filter((subject) => !filter || subject === filter);
     list.innerHTML = subjects.map((subject) => {
       const rows = course.lessons.filter((lesson) => lesson.subject === subject);
@@ -5869,19 +6243,18 @@ Nota: ${n.note}`).join("\n\n");
       const open = filter === subject || rows.some((lesson) => lesson.lessonId === selectedLessonId)
         || (course.nextLesson && course.nextLesson.subject === subject);
       return `<details class="lesson-group" ${open ? "open" : ""}>
-        <summary><span>${escapeHtml(SUBJECT_LABELS[subject] || subject)}</span><span>${summary.lessonsCompleted}/${summary.lessonsTotal} · ${fmtPercent(summary.percent)}%</span></summary>
+        <summary><span>${escapeHtml(SUBJECT_LABELS[subject] || subject)}</span><span>${summary.lessonsCompleted}/${summary.lessonsTotal} fatte</span></summary>
         <div class="lesson-rows">
           ${rows.map((lesson) => `<article class="lesson-row">
             <div>
               <span class="pill">${lesson.order}. ${escapeHtml(lesson.statusLabel)}</span>
               <h4>${escapeHtml(lesson.title)}</h4>
-              <p class="muted">${lesson.attemptedConcepts}/${lesson.totalConcepts} concetti affrontati · ${lesson.consolidatedConcepts} consolidati · ${lesson.casesDone}/${lesson.totalCases} casi svolti · ${lesson.casesReview} da ripassare<br>
-              Ultima attività: ${escapeHtml(fmtDateTime(lesson.lastActivityAt))}${lesson.missing.length ? `<br>Manca: ${escapeHtml(lesson.missing.join(" · "))}` : ""}</p>
+              <p class="muted">${escapeHtml(lessonMissingText(lesson))}</p>
               ${progressBarHtml(Math.round(lesson.progressFraction * 100))}
             </div>
             <div class="action-row">
-              <button class="button" type="button" data-open-lesson="${escapeHtml(lesson.lessonId)}">Apri lezione</button>
-              <button class="button primary" type="button" data-start-lesson="${escapeHtml(lesson.lessonId)}">${lessonActionLabel(lesson)}</button>
+              <button class="button primary" type="button" data-start-lesson="${escapeHtml(lesson.lessonId)}">${lessonActionLabel(lesson)} · ${preferredMinutes()} min</button>
+              <button class="text-button" type="button" data-open-lesson="${escapeHtml(lesson.lessonId)}">Leggi il riassunto</button>
             </div>
           </article>`).join("")}
         </div>
@@ -5903,41 +6276,44 @@ Nota: ${n.note}`).join("\n\n");
     area.innerHTML = `<article class="lesson-detail" aria-labelledby="lesson-detail-title">
       <p class="eyebrow">${escapeHtml(SUBJECT_LABELS[lesson.subject] || lesson.subject)} · Lezione ${lesson.order} di ${course.lessonsTotal}</p>
       <h4 id="lesson-detail-title" tabindex="-1">${escapeHtml(lesson.title)}</h4>
-      <p><strong class="lesson-status ${escapeHtml(lesson.status)}">${escapeHtml(lesson.statusLabel)}</strong>
-      · ${lesson.attemptedConcepts}/${lesson.totalConcepts} concetti affrontati
-      · ${lesson.correctEvidenceConcepts} con risposta corretta
-      · ${lesson.consolidatedConcepts} consolidati
-      · ${lesson.casesDone}/${lesson.totalCases} casi svolti</p>
-      ${lesson.summary ? `<p>${escapeHtml(lesson.summary)}</p>` : ""}
-      <h5>Quando è completata?</h5>
-      <ul class="lesson-criteria">
-        <li>${lesson.criteria.confirmed ? "✓" : "○"} Hai confermato di aver studiato la sezione.</li>
-        <li>${lesson.criteria.coverage ? "✓" : "○"} Hai affrontato almeno ${lesson.requiredCoverage} dei ${lesson.totalConcepts} concetti collegati (70%).</li>
-        <li>${lesson.criteria.correctEvidence ? "✓" : "○"} Almeno il 60% dei concetti affrontati ha una risposta corretta.</li>
-        <li>${lesson.criteria.cases ? "✓" : "○"} Hai svolto con esito sufficiente ${lesson.requiredCases} ${lesson.requiredCases === 1 ? "caso collegato" : "casi collegati"}${lesson.totalCases ? ` su ${lesson.totalCases}` : " (nessun caso collegato)"}. Tentati: ${lesson.casesAttempted}; da ripassare: ${lesson.casesReview}; solo visti non contano come svolti.</li>
-        <li>${lesson.fragileConcepts <= lesson.fragileThreshold ? "✓" : "○"} Concetti fragili: ${lesson.fragileConcepts}/${lesson.totalConcepts}; soglia massima per completare: ${lesson.fragileThreshold} (25%). ${lesson.fragileExcess ? `Devono rientrare almeno ${lesson.fragileExcess} concetti fragili con risposte corrette successive.` : "La soglia è rispettata."}</li>
-      </ul>
-      <p class="muted">Concetti mai incontrati: ${lesson.neverSeenConcepts} · in consolidamento: ${lesson.consolidatingConcepts} · fragili: ${lesson.fragileConcepts} · con ripasso ravvicinato programmato ma non fragili: ${lesson.shortReviewConcepts}. Una risposta corretta con sicurezza 1–3 programma un ripasso vicino, ma non blocca da sola il completamento.</p>
-      <p class="muted">Aprire il PDF o questa pagina segna solo “vista”: non completa la lezione. La conferma di studio è una tua dichiarazione esplicita dopo aver letto la sezione.</p>
+      <p><strong>${escapeHtml(lesson.statusLabel)}.</strong> ${escapeHtml(lessonMissingText(lesson))}</p>
+      ${lesson.summary ? `<h5>Che cosa devi sapere</h5><p>${escapeHtml(lesson.summary)}</p>` : ""}
+      <div class="lesson-body">${paragraphs.length ? paragraphs.map((part) => `<p>${escapeHtml(part)}</p>`).join("") : "<p>Testo non disponibile: usa la dispensa PDF.</p>"}</div>
       <div class="action-row">
+        <button class="button" type="button" id="lesson-confirm-study">${lesson.criteria.confirmed ? "Studio già confermato ✓" : "Ho letto: conferma lo studio"}</button>
+        <button class="button primary large-action" type="button" id="lesson-start-practice">Ho letto: fai gli esercizi · ${preferredMinutes()} min</button>
         ${lesson.href ? `<a class="button" href="${escapeHtml(Core.safeUrl(lesson.href) || "#")}" target="_blank" rel="noopener noreferrer">Apri dispensa PDF${lesson.page ? ` pag. ${lesson.page}` : ""}</a>` : ""}
-        <button class="button" type="button" id="lesson-confirm-study">${lesson.criteria.confirmed ? "Studio già confermato" : "Ho studiato questa sezione"}</button>
-        <button class="button primary" type="button" id="lesson-start-practice">${lessonActionLabel(lesson)} esercizi (${preferredMinutes()} min)</button>
       </div>
-      <details>
-        <summary><strong>Testo della lezione</strong></summary>
-        <div class="lesson-body">${paragraphs.length ? paragraphs.map((part) => `<p>${escapeHtml(part)}</p>`).join("") : "<p>Testo non disponibile: usa la dispensa PDF.</p>"}</div>
+      <details class="advanced-details">
+        <summary>Perché non è ancora completata?</summary>
+        <ul class="lesson-criteria">
+          <li>${lesson.criteria.confirmed ? "✓" : "○"} Hai confermato di aver studiato il riassunto.</li>
+          <li>${lesson.criteria.coverage ? "✓" : "○"} Hai risposto ad almeno ${lesson.requiredCoverage} delle ${lesson.totalConcepts} domande collegate.</li>
+          <li>${lesson.criteria.correctEvidence ? "✓" : "○"} Almeno 6 risposte corrette ogni 10 domande affrontate.</li>
+          <li>${lesson.criteria.cases ? "✓" : "○"} Casi pratici riusciti: ${lesson.casesDone} su ${lesson.requiredCases} richiesti${lesson.totalCases ? ` (${lesson.totalCases} collegati)` : ""}. Solo letti: ${lesson.casesSeenOnly || 0} · provati: ${lesson.casesAttempted} · da rifare: ${lesson.casesReview}.</li>
+          <li>${lesson.fragileConcepts <= lesson.fragileThreshold ? "✓" : "○"} Argomenti da rivedere: ${lesson.fragileConcepts} (massimo ${lesson.fragileThreshold} per completare).${lesson.fragileExcess ? ` Rinforzane almeno ${lesson.fragileExcess}.` : ""}</li>
+        </ul>
+        <p class="muted">Domande sicure ${lesson.consolidatedConcepts} · da rinforzare ${lesson.consolidatingConcepts} · da rivedere ${lesson.fragileConcepts} · mai viste ${lesson.neverSeenConcepts}. Aprire il PDF non completa la lezione.</p>
       </details>
     </article>`;
     $("#lesson-confirm-study", area).addEventListener("click", () => confirmLessonStudy(lesson.lessonId));
-    $("#lesson-start-practice", area).addEventListener("click", () => startFreeSession("lesson", lesson.lessonId));
+    $("#lesson-start-practice", area).addEventListener("click", () => {
+      // L'etichetta promette "Ho letto": conferma lo studio e poi esercizi.
+      if (!lesson.criteria.confirmed) {
+        state = Core.markLessonActivity(state, lesson.lessonId, "confirmed");
+        state = Core.syncLessonCompletions(state, data.lessons, data.questions, data.cases).state;
+        saveState();
+        announce("Studio confermato.");
+      }
+      startFreeSession("lesson", lesson.lessonId);
+    });
   }
   function openLesson(lessonId) {
     selectedLessonId = lessonId;
     state = Core.markLessonActivity(state, lessonId, "viewed");
     saveState(false);
-    renderHome();
-    renderDashboard();
+    if (currentView !== "lessons") showView("lessons");
+    renderLessons();
     const title = $("#lesson-detail-title");
     if (title) { title.scrollIntoView({ behavior: "smooth", block: "start" }); title.focus({ preventScroll: true }); }
   }
@@ -5947,39 +6323,46 @@ Nota: ${n.note}`).join("\n\n");
     state = synced.state;
     const saved = saveState();
     renderAll();
+    const practice = $("#lesson-start-practice");
+    if (practice) practice.focus({ preventScroll: true });
     showToast(saved
-      ? (synced.newlyCompleted.includes(lessonId) ? "Lezione completata secondo i criteri dell’app." : "Studio confermato. Ora completa le attività collegate per chiudere la lezione.")
+      ? (synced.newlyCompleted.includes(lessonId) ? "Lezione completata." : "Studio confermato. Ora fai gli esercizi per chiudere la lezione.")
       : "Conferma non salvata: spazio insufficiente nel browser.");
   }
   function renderReviewHome() {
-    const area = $("#review-summary");
-    if (!area) return;
     const due = Core.planReviewQueue(state, publishedQuestions(), todayKey(), Core.FREE_SESSION_PRESETS[preferredMinutes()].reviews);
-    area.innerHTML = due.totalDue
-      ? `<p><strong>${due.totalDue} concetti</strong> sono pronti per un ripasso. In questa sessione ne vedrai al massimo ${due.today.length} in totale, riempimento incluso; gli altri resteranno suggerimenti per quando rientrerai, senza accumulo punitivo.</p>`
-      : "<p>Nessun ripasso in scadenza adesso. Il pulsante è disattivato: inizia una lezione o fai una sessione libera.</p>";
-    ["#review-start", "#hero-review"].forEach((selector) => {
-      const button = $(selector);
-      if (!button) return;
-      button.disabled = due.totalDue === 0;
-      button.textContent = due.totalDue ? `Ripassi suggeriti (max ${due.today.length})` : "Nessun ripasso in scadenza";
-    });
+    const area = $("#review-summary");
+    if (area) area.innerHTML = due.totalDue
+      ? `<p><strong>${due.totalDue} ripassi pronti.</strong> Adesso ne fai ${due.today.length}; gli altri restano per quando rientri, senza accumulo.</p>`
+      : "<p>Nessun ripasso pronto adesso. Inizia una lezione: i ripassi compariranno quando serviranno.</p>";
+    const hero = $("#hero-review");
+    if (hero) {
+      hero.hidden = due.totalDue === 0;
+      hero.textContent = `Ripassi pronti: ne fai ${due.today.length} adesso`;
+    }
+    const line = $("#home-review-line");
+    if (line) line.textContent = due.totalDue ? "" : "Nessun ripasso pronto adesso.";
+    const start = $("#review-start");
+    if (start) {
+      start.disabled = due.totalDue === 0;
+      start.textContent = due.totalDue ? `Fai i ripassi pronti (${due.today.length} adesso)` : "Nessun ripasso pronto adesso";
+    }
   }
   function renderDiagnosisHome() {
     const lastDiagnosis = (state.diagnostics || []).slice(-1)[0];
     if (state.activeDiagnosis && state.activeDiagnosis.status === "in-progress") {
-      $("#diagnosis-summary").innerHTML = `<p>Diagnosi iniziata: ${state.activeDiagnosis.index} di ${state.activeDiagnosis.items.length} attività. Puoi riprenderla o saltarla.</p>`;
-      $("#diagnosis-start").textContent = "Riprendi diagnosi";
+      $("#diagnosis-summary").innerHTML = `<p>Prova iniziale iniziata: ${state.activeDiagnosis.index} di ${state.activeDiagnosis.items.length} attività. Puoi continuarla o saltarla.</p>`;
+      $("#diagnosis-start").textContent = "Continua la prova iniziale";
     } else if (lastDiagnosis) {
       const rows = (lastDiagnosis.summary.bySubject || []).map((r) => `<li><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}:</strong> ${r.correct}/${r.total} · ${escapeHtml(r.label)}</li>`).join("");
-      $("#diagnosis-summary").innerHTML = `<p>Ultima diagnosi ${escapeHtml(new Date(lastDiagnosis.completedAt).toLocaleDateString("it-IT"))}: ${lastDiagnosis.summary.correct}/${lastDiagnosis.summary.total}. ${escapeHtml(lastDiagnosis.summary.note)}</p><ul>${rows}</ul>`;
-      $("#diagnosis-start").textContent = "Ripeti diagnosi";
+      $("#diagnosis-summary").innerHTML = `<p>Ultima prova iniziale ${escapeHtml(new Date(lastDiagnosis.completedAt).toLocaleDateString("it-IT"))}: ${lastDiagnosis.summary.correct}/${lastDiagnosis.summary.total}. ${escapeHtml(lastDiagnosis.summary.note)}</p><ul>${rows}</ul>`;
+      $("#diagnosis-start").textContent = "Ripeti la prova iniziale";
     } else if (state.settings.diagnosisSkippedAt) {
-      $("#diagnosis-summary").innerHTML = "<p>Diagnosi saltata: il percorso si adatta comunque alle tue risposte. Puoi farla quando vuoi.</p>";
-      $("#diagnosis-start").textContent = "Avvia diagnosi (14 attività)";
+      $("#diagnosis-summary").innerHTML = "<p>Prova iniziale saltata: l’app si adatta comunque alle tue risposte. Puoi farla quando vuoi.</p>";
+      $("#diagnosis-start").textContent = "Inizia la prova iniziale (14 attività)";
     } else {
-      $("#diagnosis-summary").innerHTML = "<p>14 attività tra materie, inglese e informatica. Non è un esame: serve a impostare ripassi prudenti senza padronanza definitiva.</p>";
-      $("#diagnosis-start").textContent = "Avvia diagnosi (14 attività)";
+      $("#diagnosis-summary").innerHTML = "<p>14 attività tra materie, inglese e informatica. Non è un esame e non serve per iniziare: aiuta solo a impostare i ripassi.</p>";
+      $("#diagnosis-start").textContent = "Inizia la prova iniziale (14 attività)";
     }
   }
   function renderReadinessHome() {
@@ -5987,7 +6370,7 @@ Nota: ${n.note}`).join("\n\n");
     if (!area) return;
     const st = Core.computeStats(state, data.questions, data.cases, todayKey(), { profile: currentExamProfile() });
     area.innerHTML = `<p><strong>${escapeHtml(st.readiness.label)}</strong> — ${escapeHtml(st.readiness.detail)}</p>
-      <p class="muted">Simulazioni svolte: ${st.simulations.count}${st.simulations.lastScore !== null ? ` · ultima ${escapeHtml(st.simulations.lastScore)}` : ""}. Questo indicatore è separato dalla percentuale di completamento del corso.</p>`;
+      <p class="muted">Prove scritte svolte: ${st.simulations.count}${st.simulations.lastScore !== null ? ` · ultima ${escapeHtml(st.simulations.lastScore)}` : ""}. È una stima prudente, separata dalle lezioni fatte: nessuna promessa di prontezza.</p>`;
   }
 
   function sessionItemsFromStored(storedItems) {
@@ -5995,10 +6378,20 @@ Nota: ${n.note}`).join("\n\n");
       ...item,
       question: item.questionId ? data.questions.find((q) => q.id === item.questionId) : null,
       caseItem: item.caseId ? data.cases.find((c) => c.id === item.caseId) : null
-    })).filter((item) => item.question || item.caseItem);
+    })).filter((item) => item.question || item.caseItem
+      || (item.kind === "reading" && item.lessonId));
   }
   function storedItems(items) {
-    return items.map((item) => ({ kind: item.kind, questionId: item.questionId || (item.question && item.question.id) || null, caseId: item.caseId || (item.caseItem && item.caseItem.id) || null, conceptId: item.conceptId || null, subject: item.subject || null, role: item.role || "studio", immediateRetry: Boolean(item.immediateRetry) }));
+    return items.map((item) => ({
+      kind: item.kind,
+      questionId: item.questionId || (item.question && item.question.id) || null,
+      caseId: item.caseId || (item.caseItem && item.caseItem.id) || null,
+      lessonId: item.lessonId || null,
+      conceptId: item.conceptId || null,
+      subject: item.subject || null,
+      role: item.role || "studio",
+      immediateRetry: Boolean(item.immediateRetry)
+    }));
   }
   function archiveActiveSession() {
     if (!state.activeMission) return;
@@ -6011,7 +6404,7 @@ Nota: ${n.note}`).join("\n\n");
       const sameLesson = mode === "lesson" && lessonId && state.activeMission.lessonId === lessonId;
       const sameReview = mode === "review" && state.activeMission.sessionKind === "free-review";
       if (sameLesson || sameReview) { resumeStoredSession("mission"); return; }
-      if (!confirm("Hai una sessione interrotta. Le risposte già date restano salvate. Archiviarla e iniziare questa nuova sessione?")) {
+      if (!confirm("Hai una sessione interrotta. Le risposte già date restano salvate. Metterla da parte e iniziare questa?")) {
         resumeStoredSession("mission");
         return;
       }
@@ -6041,15 +6434,15 @@ Nota: ${n.note}`).join("\n\n");
       || course.lessons.find((lesson) => lesson.status === "da-consolidare")
       || course.lessons[0];
     if (!next) { showToast("Nessuna lezione disponibile."); return; }
-    openLesson(next.lessonId);
+    startFreeSession("lesson", next.lessonId);
   }
   function resumeTargetAction(target) {
     if (target.kind === "session") { resumeStoredSession("mission"); return; }
     if (target.kind === "diagnosis") { resumeStoredSession("diagnosis"); return; }
-    if (target.kind === "simulation") { showView("simulation"); return; }
-    if (target.kind === "oral" || target.kind === "oral-simulation") { showView("oral"); return; }
-    if (target.kind === "branching") { showView("materials"); return; }
-    if (target.lessonId) { openLesson(target.lessonId); return; }
+    if (target.kind === "simulation") { showView("prove"); renderSimulation(); return; }
+    if (target.kind === "oral" || target.kind === "oral-simulation") { showView("prove"); resumeOral(); return; }
+    if (target.kind === "branching") { showView("lessons"); renderBranching(); return; }
+    if (target.lessonId) { startFreeSession("lesson", target.lessonId); return; }
     startFreeSession("mixed");
   }
   function resumeFreePath() {
@@ -6058,7 +6451,7 @@ Nota: ${n.note}`).join("\n\n");
   function startMission(regenerate = false) {
     // Compatibilità interna: le vecchie "missioni" sono ora sessioni libere.
     if (regenerate && state.activeMission) {
-      if (!confirm("Archiviare la sessione interrotta? Le risposte già date restano nei progressi.")) return;
+      if (!confirm("Mettere da parte la sessione interrotta? Le risposte già date restano nei progressi.")) return;
       archiveActiveSession();
     }
     startFreeSession("mixed");
@@ -6081,7 +6474,7 @@ Nota: ${n.note}`).join("\n\n");
     const items = sessionItemsFromStored(stored.items);
     quizSession = {
       id: stored.id, type, mode: type, items, index: Math.min(stored.index || 0, items.length),
-      answered: Object.keys(stored.results || {}).length,
+      answered: Object.values(stored.results || {}).filter((r) => r.questionId || r.caseId).length,
       correct: Object.values(stored.results || {}).filter((r) => r.correct).length,
       startedAt: Date.parse(stored.startedAt) || Date.now(), questionStartedAt: Date.now(),
       feedback: null, optionOrder: null, optionQuestionId: null,
@@ -6095,9 +6488,8 @@ Nota: ${n.note}`).join("\n\n");
       if (current.kind === "question") quizSession.feedback = { ...result, restored: true };
       else quizSession.caseRated = result.rating || null;
     }
-    showView("study");
+    showView("session");
     renderQuizQuestion();
-    $("#quiz-area").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function persistSessionProgress() {
     if (!quizSession || (quizSession.type !== "mission" && quizSession.type !== "diagnosis")) return;
@@ -6117,8 +6509,8 @@ Nota: ${n.note}`).join("\n\n");
       const synced = Core.syncLessonCompletions(state, data.lessons, data.questions, data.cases, mission.completedAt);
       state = synced.state;
       saveState();
-      awardAndCelebrate({ type: "mission", sourceKey: mission.dateKey, reason: "Sessione libera completata" });
-      if (synced.newlyCompleted.length) showToast("Lezione completata secondo i criteri dell’app.");
+      awardAndCelebrate({ type: "mission", sourceKey: mission.dateKey, reason: "Sessione completata" });
+      if (synced.newlyCompleted.length) showToast("Lezione completata.");
     } else if (quizSession.type === "diagnosis" && state.activeDiagnosis) {
       const attempts = Object.values(state.activeDiagnosis.results || {}).filter((r) => r.questionId);
       const summary = Core.summarizeDiagnosis(attempts, data.questions);
@@ -6126,7 +6518,7 @@ Nota: ${n.note}`).join("\n\n");
       state.diagnostics.push({ id: diagnosisId, startedAt: state.activeDiagnosis.startedAt, completedAt: new Date().toISOString(), summary });
       state.activeDiagnosis = null;
       saveState();
-      awardAndCelebrate({ type: "diagnosis", sourceKey: diagnosisId, reason: "Diagnosi breve completata" });
+      awardAndCelebrate({ type: "diagnosis", sourceKey: diagnosisId, reason: "Prova iniziale completata" });
     }
   }
 
@@ -6136,22 +6528,22 @@ Nota: ${n.note}`).join("\n\n");
     const st = Core.computeStats(state, data.questions, data.cases, todayKey(), { profile: currentExamProfile() });
     const pct = (v) => v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`;
     el.innerHTML = `
-      <p><strong>Preparazione qualitativa:</strong> ${escapeHtml(st.readiness.label)} — <span class="muted">${escapeHtml(st.readiness.detail)}</span></p>
+      <p><strong>Prontezza all’esame (stima prudente):</strong> ${escapeHtml(st.readiness.label)} — <span class="muted">${escapeHtml(st.readiness.detail)}</span></p>
       <div class="stat-grid">
-        <div class="stat"><strong>${pct(st.accuracyRecent)}</strong><span>accuratezza recente (ultime 30)</span></div>
-        <div class="stat"><strong>${pct(st.accuracyHistorical)}</strong><span>accuratezza storica</span></div>
-        <div class="stat"><strong>${pct(st.coverage)}</strong><span>copertura concetti</span></div>
-        <div class="stat"><strong>${st.simulations.count}</strong><span>simulazioni${st.simulations.lastScore !== null ? ` · ultima ${st.simulations.lastScore}` : ""}</span></div>
+        <div class="stat"><strong>${pct(st.accuracyRecent)}</strong><span>risposte corrette recenti (ultime 30)</span></div>
+        <div class="stat"><strong>${pct(st.accuracyHistorical)}</strong><span>risposte corrette in totale</span></div>
+        <div class="stat"><strong>${pct(st.coverage)}</strong><span>domande già incontrate</span></div>
+        <div class="stat"><strong>${st.simulations.count}</strong><span>prove scritte${st.simulations.lastScore !== null ? ` · ultima ${st.simulations.lastScore}` : ""}</span></div>
         <div class="stat"><strong>${st.week.attempts}</strong><span>attività negli ultimi 7 giorni</span></div>
-        <div class="stat"><strong>${st.casesReviewed}/${st.casesTotal}</strong><span>casi affrontati</span></div>
+        <div class="stat"><strong>${st.casesReviewed}/${st.casesTotal}</strong><span>casi provati</span></div>
       </div>
-      <h4>Stati di padronanza</h4>
+      <h4>Come stanno le domande</h4>
       <p>${Core.MASTERY_STATES.map((s) => `<span class="pill">${STATE_LABELS[s]}: ${st.stateCounts[s]}</span>`).join(" ")}</p>
-      <h4>Padronanza per materia (stima spiegabile, non un voto)</h4>
-      ${st.bySubject.map((r) => `<div class="subject-row"><span><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}</strong><br><span class="muted">${r.seen}/${r.total} incontrati · ${r.fragile} fragili/da verificare · ${r.consolidated} consolidati+</span></span><span>${pct(r.mastery)}</span>${progressBarHtml(r.mastery * 100)}</div>`).join("")}
-      <h4>Argomenti deboli</h4>
-      ${st.weakTopics.length ? `<ul>${st.weakTopics.map((t) => `<li><strong>${escapeHtml(SUBJECT_LABELS[t.subject] || t.subject)} · ${escapeHtml(t.topic)}</strong> — padronanza ${pct(t.mastery)}, ${t.fragile} fragili/da verificare su ${t.total}</li>`).join("")}</ul>` : "<p>Nessun argomento critico rilevato finora.</p>"}
-      <h4>Calibrazione della sicurezza</h4>
+      <h4>Per materia (stima, non un voto)</h4>
+      ${st.bySubject.map((r) => `<div class="subject-row"><span><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}</strong><br><span class="muted">${r.seen}/${r.total} incontrate · ${r.fragile} da rivedere · ${r.consolidated} sicure</span></span><span>${pct(r.mastery)}</span>${progressBarHtml(r.mastery * 100)}</div>`).join("")}
+      <h4>Argomenti da rinforzare</h4>
+      ${st.weakTopics.length ? `<ul>${st.weakTopics.map((t) => `<li><strong>${escapeHtml(SUBJECT_LABELS[t.subject] || t.subject)} · ${escapeHtml(t.topic)}</strong> — stima ${pct(t.mastery)}, ${t.fragile} da rivedere su ${t.total}</li>`).join("")}</ul>` : "<p>Nessun argomento critico finora.</p>"}
+      <h4>Quanto eri sicuro, e quanto avevi ragione</h4>
       <p>${st.calibration.map((c) => `Sicurezza ${c.confidence}/4: ${c.total ? pct(c.accuracy) + ` su ${c.total}` : "nessun dato"}`).join(" · ")}</p>
       <p class="muted">${escapeHtml(st.calibrationNote)}</p>`;
     applyProgressBars(el);
@@ -6208,8 +6600,8 @@ Nota: ${n.note}`).join("\n\n");
     saveState(false);
     if (result.awarded > 0) playSound(result.rankUp ? "rank" : "ok");
     const celebrations = [];
-    if (result.rankUp) celebrations.push(`Nuovo grado: ${result.rank.current.label}`);
-    badgeResult.newlyUnlocked.forEach((badge) => celebrations.push(`Badge sbloccato: ${badge.label}`));
+    if (result.rankUp) celebrations.push(`Nuovo traguardo: ${result.rank.current.label}`);
+    badgeResult.newlyUnlocked.forEach((badge) => celebrations.push(`Traguardo raggiunto: ${badge.label}`));
     if (celebrations.length) setTimeout(() => showToast(celebrations.join(" · ")), 350);
     return { ...result, newBadges: badgeResult.newlyUnlocked };
   }
@@ -6233,19 +6625,19 @@ Nota: ${n.note}`).join("\n\n");
     editorProfileId = profile.profileId;
     editorDirty = false;
     const validation = Core.validateExamProfile(profile, data.questions);
-    const options = resolved.all.map((pr) => `<option value="${escapeHtml(pr.profileId)}" ${pr.profileId === profile.profileId ? "selected" : ""}>${escapeHtml(pr.label)} · ${escapeHtml(pr.status)}${pr.officialDeclared ? " dichiarato" : ""}${pr.presetId !== "personalizzato" ? " · preset" : " · salvato"}</option>`).join("");
+    const options = resolved.all.map((pr) => `<option value="${escapeHtml(pr.profileId)}" ${pr.profileId === profile.profileId ? "selected" : ""}>${escapeHtml(pr.label)} · ${escapeHtml(pr.status)}${pr.officialDeclared ? " dichiarato" : ""}${pr.presetId !== "personalizzato" ? " · già pronto" : " · salvato da te"}</option>`).join("");
     area.innerHTML = `<div class="profile-editor">
-      <h3>Profilo esame</h3>
-      <p class="muted">Preset breve/standard/intensivo oppure personalizzato. Inglese e informatica sono separati: azzerali per escluderli. Lo storico conserva uno snapshot del profilo usato in ogni simulazione.</p>
-      <label>Profilo scelto per le nuove simulazioni
+      <h3>Impostazioni della prova</h3>
+      <p class="muted">Formati già pronti (breve, standard, intensivo) oppure personalizzato. Inglese e informatica sono separati: mettili a zero per escluderli. Ogni prova passata conserva le impostazioni usate.</p>
+      <label>Formato per le nuove prove
         <select id="ep-select">${options}</select>
       </label>
-      <div class="action-row" role="group" aria-label="Preset rapidi">
+      <div class="action-row" role="group" aria-label="Formati già pronti">
         ${["breve", "standard", "intensivo"].map((presetId) => `<button class="button" type="button" data-ep-preset="${presetId}">${presetId[0].toUpperCase() + presetId.slice(1)}</button>`).join("")}
-        <button class="button" type="button" id="ep-customize">Personalizza da questo profilo</button>
+        <button class="button" type="button" id="ep-customize">Personalizza questo formato</button>
       </div>
       <form id="ep-form" class="form-grid">
-        <label>Nome profilo <input id="ep-label" type="text" maxlength="90" value="${escapeHtml(profile.label)}"></label>
+        <label>Nome del formato <input id="ep-label" type="text" maxlength="90" value="${escapeHtml(profile.label)}"></label>
         <label>Stato
           <select id="ep-status">
             <option value="ipotesi" ${profile.status === "ipotesi" ? "selected" : ""}>Ipotesi (modalità non ancora spiegate)</option>
@@ -6266,16 +6658,16 @@ Nota: ${n.note}`).join("\n\n");
       <div class="distribution-grid">
         ${Core.SUBJECTS.map((subject) => `<label>${escapeHtml(SUBJECT_LABELS[subject])}
           <input type="number" min="0" max="200" step="1" data-ep-dist="${subject}" value="${profile.distribution[subject] || 0}">
-          <span class="muted">${validation.availability ? validation.availability[subject] : "?"} concetti disponibili</span></label>`).join("")}
+          <span class="muted">${validation.availability ? validation.availability[subject] : "?"} domande disponibili</span></label>`).join("")}
       </div>
-      ${profile.distribution["inglese-informatica"] ? `<p class="muted">Questo profilo legacy usa ${profile.distribution["inglese-informatica"]} domande inglese/informatica combinate: impostando valori separati sopra e salvando, diventa separabile.</p>` : ""}
+      ${profile.distribution["inglese-informatica"] ? `<p class="muted">Questo formato usa ${profile.distribution["inglese-informatica"]} domande inglese/informatica insieme: impostando valori separati sopra e salvando, si separano.</p>` : ""}
       <div id="ep-validation">${examValidationHtml(validation)}</div>
       <div class="action-row">
         <button class="button" type="button" id="ep-validate">Verifica contro banca dati</button>
-        <button class="button primary" type="button" id="ep-save">Salva come profilo personalizzato</button>
-        ${profile.presetId === "personalizzato" ? '<button class="button danger" type="button" id="ep-delete">Elimina profilo salvato</button>' : ""}
-        <button class="button" type="button" id="ep-export">Esporta profilo JSON</button>
-        <label class="button file-button">Importa profilo<input id="ep-import" type="file" accept=".json,application/json"></label>
+        <button class="button primary" type="button" id="ep-save">Salva come formato personalizzato</button>
+        ${profile.presetId === "personalizzato" ? '<button class="button danger" type="button" id="ep-delete">Elimina formato salvato</button>' : ""}
+        <button class="button" type="button" id="ep-export">Esporta queste impostazioni</button>
+        <label class="button file-button">Importa impostazioni<input id="ep-import" type="file" accept=".json,application/json"></label>
       </div>
     </div>`;
     $("#ep-select").addEventListener("change", (event) => {
@@ -6289,14 +6681,14 @@ Nota: ${n.note}`).join("\n\n");
       state.selectedExamProfileId = preset.profileId;
       editorDirty = false;
       saveState(); renderSimulationIntro(); renderExamProfileEditor(true);
-      showToast(`Preset ${button.dataset.epPreset} selezionato (ipotesi).`);
+      showToast(`Formato ${button.dataset.epPreset} scelto (ipotesi di allenamento).`);
     }));
     $("#ep-customize").addEventListener("click", () => {
       const label = $("#ep-label");
       if (!label.value.includes("personalizzato")) label.value = `${label.value} — personalizzato`;
       editorDirty = true;
       $("#ep-count").focus();
-      showToast("Modifica i campi e salva come profilo personalizzato.");
+      showToast("Modifica i campi e salva come formato personalizzato.");
     });
     $$("#ep-form input, #ep-form select, #ep-form textarea, [data-ep-dist]", area).forEach((input) => input.addEventListener("input", () => { editorDirty = true; }));
     $("#ep-validate").addEventListener("click", () => {
@@ -6306,23 +6698,23 @@ Nota: ${n.note}`).join("\n\n");
     $("#ep-save").addEventListener("click", () => saveExamProfileFromEditor(profile));
     const deleteButton = $("#ep-delete");
     if (deleteButton) deleteButton.addEventListener("click", () => {
-      if (!confirm("Eliminare questo profilo personalizzato? Le simulazioni già svolte conservano il loro snapshot.")) return;
+      if (!confirm("Eliminare questo formato personalizzato? Le prove già fatte conservano le impostazioni usate.")) return;
       state.customExamProfiles = state.customExamProfiles.filter((pr) => pr.profileId !== profile.profileId);
       state.selectedExamProfileId = null;
       editorDirty = false;
       const saved = saveState();
       renderSimulationIntro(); renderExamProfileEditor(true);
-      if (!saved) showToast("Eliminazione profilo non salvata: spazio insufficiente nel browser.");
+      if (!saved) showToast("Eliminazione non salvata: spazio insufficiente nel browser.");
     });
     $("#ep-export").addEventListener("click", () => {
       downloadJson(`cagliari-gpg-profilo-esame-${todayKey()}.json`, Core.makeExamProfileExport(readExamEditor(profile)));
-      showToast("Profilo esame esportato.");
+      showToast("Impostazioni della prova esportate.");
     });
     $("#ep-import").addEventListener("change", async (event) => {
       const file = event.target.files[0];
       if (!file) return;
       try {
-        if (file.size > Core.LIMITS.profileFileBytes) throw new Error("File profilo superiore a 1 MB.");
+        if (file.size > Core.LIMITS.profileFileBytes) throw new Error("File troppo grande (oltre 1 MB).");
         const imported = Core.parseExamProfileImport(JSON.parse(await file.text()));
         const validationImported = Core.validateExamProfile(imported, data.questions);
         if (!validationImported.ok) throw new Error(validationImported.errors.join(" "));
@@ -6335,17 +6727,17 @@ Nota: ${n.note}`).join("\n\n");
         const saved = saveState();
         renderSimulationIntro(); renderExamProfileEditor(true);
         showToast(saved
-          ? `Profilo esame importato e selezionato${imported.officialDeclared ? " (stato ufficiale dichiarato nel file: verifica fonte e data)" : ""}.`
-          : "Profilo importato ma non salvato: spazio insufficiente nel browser.");
+          ? `Impostazioni importate e scelte${imported.officialDeclared ? " (dichiarate ufficiali nel file: verifica fonte e data)" : ""}.`
+          : "Impostazioni importate ma non salvate: spazio insufficiente nel browser.");
       } catch (error) {
-        showToast(`Importazione profilo annullata: ${error.message}`);
+        showToast(`Importazione annullata: ${error.message}`);
       }
       event.target.value = "";
     });
   }
   function examValidationHtml(validation) {
-    if (!validation.ok) return `<div class="validation-box errors" role="alert"><strong>Profilo non utilizzabile:</strong><ul>${validation.errors.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul></div>`;
-    return `<div class="validation-box ${validation.warnings.length ? "warnings" : ""}"><strong>Profilo valido contro la banca dati attuale.</strong>
+    if (!validation.ok) return `<div class="validation-box errors" role="alert"><strong>Impostazioni non utilizzabili:</strong><ul>${validation.errors.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul></div>`;
+    return `<div class="validation-box ${validation.warnings.length ? "warnings" : ""}"><strong>Impostazioni valide con le domande disponibili.</strong>
       <span>Punteggio possibile ${validation.minScore}–${validation.maxScore}, soglia ${validation.profile.passingScore}.</span>
       ${validation.warnings.length ? `<ul>${validation.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>` : ""}</div>`;
   }
@@ -6379,7 +6771,7 @@ Nota: ${n.note}`).join("\n\n");
     const candidate = readExamEditor(baseProfile);
     const validation = Core.validateExamProfile(candidate, data.questions);
     $("#ep-validation").innerHTML = examValidationHtml(validation);
-    if (!validation.ok) { showToast("Profilo non salvato: correggi gli errori di validazione."); return; }
+    if (!validation.ok) { showToast("Non salvato: correggi gli errori indicati."); return; }
     const existingIndex = state.customExamProfiles.findIndex((pr) => pr.profileId === candidate.profileId);
     if (existingIndex >= 0) state.customExamProfiles[existingIndex] = candidate;
     else state.customExamProfiles.push(candidate);
@@ -6389,8 +6781,8 @@ Nota: ${n.note}`).join("\n\n");
     const saved = saveState();
     renderSimulationIntro(); renderExamProfileEditor(true);
     showToast(saved
-      ? `Profilo «${candidate.label}» salvato e selezionato (${candidate.status}${candidate.officialDeclared ? " dichiarato dall'utente" : ""}).`
-      : "Profilo non salvato: spazio insufficiente nel browser.");
+      ? `Formato «${candidate.label}» salvato e scelto (${candidate.status}${candidate.officialDeclared ? " dichiarato da te" : ""}).`
+      : "Formato non salvato: spazio insufficiente nel browser.");
   }
 
   /* ---- Dashboard / gamification UI ---- */
@@ -6400,20 +6792,20 @@ Nota: ${n.note}`).join("\n\n");
     if (!area || !data.questions.length) return;
     const course = courseProgress();
     area.innerHTML = `
-      <p><strong>${fmtPercent(course.percent)}% avanzamento ponderato</strong> · lezioni completate ${course.lessonsCompleted}/${course.lessonsTotal} · da iniziare ${course.lessonsNotStarted} · in corso ${course.lessonsInProgress} · da consolidare ${course.lessonsToConsolidate}</p>
+      <p><strong>${fmtPercent(course.percent)}% del corso</strong> · lezioni fatte ${course.lessonsCompleted}/${course.lessonsTotal} · da iniziare ${course.lessonsNotStarted} · in corso ${course.lessonsInProgress} · quasi completate ${course.lessonsToConsolidate}</p>
       ${progressBarHtml(course.percent)}
       <div class="stat-grid">
         <div class="stat"><strong>${course.lessonsCompleted}/${course.lessonsTotal}</strong><span>lezioni completate</span></div>
-        <div class="stat"><strong>${course.conceptsConsolidated}/${course.conceptsTotal}</strong><span>concetti consolidati</span></div>
-        <div class="stat"><strong>${course.casesDone}/${course.casesTotal}</strong><span>casi svolti</span></div>
-        <div class="stat"><strong>${course.conceptsSeen}/${course.conceptsTotal}</strong><span>concetti incontrati</span></div>
+        <div class="stat"><strong>${course.conceptsConsolidated}/${course.conceptsTotal}</strong><span>domande sicure</span></div>
+        <div class="stat"><strong>${course.casesDone}/${course.casesTotal}</strong><span>casi riusciti</span></div>
+        <div class="stat"><strong>${course.conceptsSeen}/${course.conceptsTotal}</strong><span>domande incontrate</span></div>
       </div>
       <p>${escapeHtml(estimateText(course))}</p>
-      <p class="muted">Formula trasparente dell’avanzamento ponderato: circa 30% lezioni, 55% concetti consolidati/padroneggiati e fino a 15% casi svolti con esito sufficiente. Nelle materie con pochi casi il peso dei casi è ridotto in proporzione, così un solo caso non vale 15 punti. Le lezioni “da consolidare” contano 0,75. I conteggi grezzi sopra sono la distanza reale dal completamento.</p>
+      <p class="muted">Come è calcolata la percentuale: circa 30% lezioni, 55% domande sicure e fino a 15% casi riusciti (meno, nelle materie con pochi casi). Le lezioni quasi completate contano 0,75. I conteggi semplici qui sopra dicono quanto manca davvero.</p>
       <div class="course-subject-grid">
         ${course.bySubject.map((item) => `<div class="subject-row">
           <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br>
-          <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · mancano ${item.lessonsRemaining} · concetti ${item.conceptsConsolidated}/${item.conceptsTotal}</span></span>
+          <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · mancano ${item.lessonsRemaining} · domande sicure ${item.conceptsConsolidated}/${item.conceptsTotal}</span></span>
           <span>${fmtPercent(item.percent)}%</span>${progressBarHtml(item.percent)}
         </div>`).join("")}
       </div>`;
@@ -6425,19 +6817,19 @@ Nota: ${n.note}`).join("\n\n");
     if (!area || !data.questions.length) return;
     const course = courseInput || courseProgress();
     area.innerHTML = `
-      <p><strong>${fmtPercent(course.percent)}% avanzamento ponderato</strong> · ${course.lessonsCompleted}/${course.lessonsTotal} lezioni completate · ${course.lessonsNotStarted} da iniziare · ${course.lessonsInProgress} in corso · ${course.lessonsToConsolidate} da consolidare</p>
+      <p><strong>${fmtPercent(course.percent)}% avanzamento ponderato</strong> · ${course.lessonsCompleted}/${course.lessonsTotal} lezioni fatte · ${course.lessonsNotStarted} da iniziare · ${course.lessonsInProgress} in corso · ${course.lessonsToConsolidate} da consolidare</p>
       ${progressBarHtml(course.percent)}
-      <p>Concetti: ${course.conceptsConsolidated}/${course.conceptsTotal} consolidati/padroneggiati · ${course.conceptsInConsolidation} in consolidamento · ${course.conceptsFragile} fragili · ${course.conceptsNeverSeen} mai incontrati.<br>
-      Casi: ${course.casesDone}/${course.casesTotal} svolti con esito sufficiente · ${course.casesAttempted} tentati · ${course.casesReview} da ripassare · ${course.casesRemaining} non ancora svolti.</p>
+      <p>Domande: ${course.conceptsConsolidated}/${course.conceptsTotal} sicure · ${course.conceptsInConsolidation} da rinforzare · ${course.conceptsFragile} da rivedere · ${course.conceptsNeverSeen} mai viste.<br>
+      Casi: ${course.casesDone}/${course.casesTotal} riusciti · ${course.casesAttempted} provati · ${course.casesReview} da rifare · ${course.casesRemaining} non ancora riusciti.</p>
       <p>${escapeHtml(estimateText(course))}</p>
       <div class="course-subject-grid">
         ${course.bySubject.map((item) => `<div class="subject-row">
           <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br>
-          <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · concetti ${item.conceptsConsolidated}/${item.conceptsTotal} · casi ${item.casesDone}/${item.casesTotal}</span></span>
+          <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · domande sicure ${item.conceptsConsolidated}/${item.conceptsTotal} · casi ${item.casesDone}/${item.casesTotal}</span></span>
           <span>${fmtPercent(item.percent)}%</span>${progressBarHtml(item.percent)}
         </div>`).join("")}
       </div>
-      <p class="muted">Criterio lezione: studio confermato + almeno 70% concetti affrontati + almeno 60% degli affrontati con risposta corretta + casi collegati richiesti. Se oltre il 25% dei concetti resta fragile, la lezione è “da consolidare”; il ripasso ravvicinato dopo una risposta corretta non è fragilità.</p>`;
+      <p class="muted">Una lezione è completata quando: hai confermato lo studio, hai risposto ad almeno il 70% delle domande collegate, almeno il 60% ha una risposta corretta e i casi richiesti sono riusciti. Se troppi argomenti restano da rivedere, la lezione è “quasi completata”.</p>`;
     applyProgressBars(area);
   }
   function renderGamification() {
@@ -6451,14 +6843,14 @@ Nota: ${n.note}`).join("\n\n");
     const records = { ...gamification.personalRecords, ...Core.computePersonalRecords(state) };
     const challenges = [...(gamification.challenges || []), ...(gamification.importedChallenges || [])];
     area.innerHTML = `
-      <p><strong>${escapeHtml(rank.current.label)}</strong> · ${rank.xp} XP totali · oggi ${todayEarned}/${Core.XP_DAILY_CAP} XP (tetto anti-abuso)
-      ${gamification.migratedXp ? `· include ${gamification.migratedXp} XP di partenza prudenti da P0/P1` : ""}</p>
-      <div class="xp-track" role="progressbar" aria-label="Avanzamento grado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill xp-fill--${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}" data-progress="${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}"></div></div>
-      <p class="muted">Regole XP: niente XP per retry immediato, soluzione vista prima o ripetizione immediata; diminishing returns sulla stessa attività; tetto giornaliero ${Core.XP_DAILY_CAP}. Suoni ${state.settings.soundEnabled ? "attivi" : "disattivati"} (Impostazioni), animazioni ${state.settings.reduceMotion ? "ridotte" : "normali"}.</p>
-      <h4>Badge personali</h4>
+      <p><strong>${escapeHtml(rank.current.label)}</strong> · ${rank.xp} punti personali · oggi ${todayEarned}/${Core.XP_DAILY_CAP}
+      </p>
+      <div class="xp-track" role="progressbar" aria-label="Avanzamento verso il prossimo traguardo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill xp-fill--${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}" data-progress="${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}"></div></div>
+      <p class="muted">Regole dei punti: niente punti per riprovare subito la stessa domanda, per la soluzione vista prima o per ripetizioni immediate; massimo ${Core.XP_DAILY_CAP} punti al giorno. Sono solo motivazione personale.</p>
+      <h4>Traguardi personali</h4>
       <div class="badge-grid">${badgeResult.map((badge) => `<div class="badge-card ${badge.unlocked ? "unlocked" : ""}"><strong>${badge.unlocked ? "★" : "☆"} ${escapeHtml(badge.label)}</strong><span class="muted">${escapeHtml(badge.detail)}${badge.unlockedAt ? ` · ${escapeHtml(new Date(badge.unlockedAt).toLocaleDateString("it-IT"))}` : ""}</span></div>`).join("")}</div>
       <h4>Mappa stilizzata di Cagliari</h4>
-      <p class="muted">Luoghi simbolici sbloccabili con la padronanza dei moduli: i contenuti restano sempre accessibili, la mappa non blocca lo studio.</p>
+      <p class="muted">Luoghi simbolici che si sbloccano studiando: i contenuti restano sempre accessibili.</p>
       <div class="map-wrap" role="img" aria-label="Mappa stilizzata di Cagliari con ${places.filter((p) => p.unlocked).length} luoghi sbloccati su ${places.length}">
         <svg viewBox="0 0 100 92" aria-hidden="true">
           <path d="M4 84 C18 70 26 62 38 58 C52 53 66 56 96 48 L96 92 L4 92 Z" fill="#bfe0f2"/>
@@ -6474,20 +6866,20 @@ Nota: ${n.note}`).join("\n\n");
       </div>`).join("")}</div>
       <h4>Record personali</h4>
       <div class="stat-grid">
-        <div class="stat"><strong>${escapeHtml(records.bestSimulationPercent || 0)}%</strong><span>migliore simulazione (del massimo)</span></div>
+        <div class="stat"><strong>${escapeHtml(records.bestSimulationPercent || 0)}%</strong><span>migliore prova scritta</span></div>
         <div class="stat"><strong>${escapeHtml(records.bestOralPercent || 0)}%</strong><span>migliore orale</span></div>
-        <div class="stat"><strong>${escapeHtml(records.bestBranchingPercent || 0)}%</strong><span>migliore caso a bivi</span></div>
+        <div class="stat"><strong>${escapeHtml(records.bestBranchingPercent || 0)}%</strong><span>migliore caso con scelte</span></div>
         <div class="stat"><strong>${escapeHtml(records.studyDays || 0)}</strong><span>giornate con studio registrato</span></div>
       </div>
-      <h4>Sfide personali asincrone (solo codice locale, nessun backend)</h4>
+      <details class="advanced-details"><summary>Sfide personali con codice (facoltative)</summary>
       <form id="challenge-form" class="form-grid">
         <label>Titolo sfida <input id="challenge-title" type="text" maxlength="90" value="Sfida personale"></label>
         <label>Tipo
           <select id="challenge-type">
-            <option value="simulation">Punteggio simulazione</option>
+            <option value="simulation">Punteggio prova scritta</option>
             <option value="quiz">Risposte corrette</option>
             <option value="oral">Attività orali</option>
-            <option value="branching">Caso a bivi (%)</option>
+            <option value="branching">Caso con scelte (%)</option>
           </select>
         </label>
         <label>Obiettivo <input id="challenge-target" type="number" min="1" step="1" value="21"></label>
@@ -6508,8 +6900,8 @@ Nota: ${n.note}`).join("\n\n");
             <br><span class="muted">${escapeHtml(evaluation.detail)} · ${evaluation.complete ? "completata ✓" : "in corso"}${evaluation.expired ? " · scaduta" : ""}${challenge.creator ? ` · da ${escapeHtml(challenge.creator)}` : ""}</span></div>`;
         }).join("") : '<p class="muted">Nessuna sfida creata o importata.</p>'}
       </div>
-      <h4>Ultimi XP</h4>
-      ${gamification.xpEvents.length ? [...gamification.xpEvents].slice(-8).reverse().map((event) => `<div class="history-item">+${escapeHtml(event.amount)} XP · ${escapeHtml(event.type)} · ${escapeHtml(event.reason || "")} <span class="muted">${escapeHtml(new Date(event.at).toLocaleString("it-IT"))}</span></div>`).join("") : '<p class="muted">Nessun XP ancora: completa una sessione o una domanda.</p>'}`;
+      </details><details class="advanced-details"><summary>Ultimi punti personali</summary>
+      ${gamification.xpEvents.length ? [...gamification.xpEvents].slice(-8).reverse().map((event) => `<div class="history-item">+${escapeHtml(event.amount)} punti · ${escapeHtml(String(event.reason || "").replace(/^XP per /, "Punti per ").replace(/\bquestion\b/g, "la risposta"))} <span class="muted">${escapeHtml(new Date(event.at).toLocaleString("it-IT"))}</span></div>`).join("") : '<p class="muted">Nessun punto ancora: fai una sessione o rispondi a una domanda.</p>'}</details>`;
     applyProgressBars(area);
     $$("[data-map-study]", area).forEach((button) => button.addEventListener("click", () => {
       showView("study");
@@ -6528,7 +6920,7 @@ Nota: ${n.note}`).join("\n\n");
         creator: state.profile.displayName || ""
       });
       if (state.gamification.challenges.length >= Core.LIMITS.challenges) {
-        showToast("Troppe sfide create: esporta un backup pulito prima di crearne altre.");
+        showToast("Troppe sfide create.");
         return;
       }
       state.gamification.challenges.push(created.challenge);
@@ -6538,7 +6930,7 @@ Nota: ${n.note}`).join("\n\n");
       $("#challenge-output", area).innerHTML = `<p><strong>Codice sfida da condividere a mano</strong> (nessun invio automatico, nessun dato personale oltre al nome se impostato):</p>
         <p class="challenge-code">${escapeHtml(created.code)}</p>
         <div class="action-row"><button class="button" type="button" id="challenge-copy">Copia codice</button>
-        <button class="button" type="button" id="challenge-download">Scarica JSON</button></div>`;
+        <button class="button" type="button" id="challenge-download">Scarica file</button></div>`;
       $("#challenge-copy", area).addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(created.code); showToast("Codice sfida copiato."); }
         catch (_) { showToast("Copia non riuscita: seleziona il codice manualmente."); }
@@ -6713,7 +7105,7 @@ Nota: ${n.note}`).join("\n\n");
     const phaseLabel = oralSession.phase === "prep" ? "Preparazione" : oralSession.phase === "exposure" ? "Esposizione" : "Autovalutazione";
     area.innerHTML = `<section class="card" aria-labelledby="oral-prompt-title">
       <div class="meta-row">
-        <span class="pill">${inSimulation ? `Orale completa ${oralSimSession.index + 1}/${oralSimSession.sections.length} · ${escapeHtml(oralSession.sectionLabel || "")}` : "Urna orale"}</span>
+        <span class="pill">${inSimulation ? `Orale completa ${oralSimSession.index + 1}/${oralSimSession.sections.length} · ${escapeHtml(oralSession.sectionLabel || "")}` : "Prova orale"}</span>
         <span class="pill">${escapeHtml(SUBJECT_LABELS[prompt.subject] || prompt.subject || "Operativo")}</span>
         <span class="pill">${escapeHtml(prompt.kind)}</span>
       </div>
@@ -6881,13 +7273,13 @@ Nota: ${n.note}`).join("\n\n");
         type: "oral", sourceKey: prompt.promptId,
         scorePercent: applied.session.result.percent,
         exposureUsedSeconds: sessionInput.exposureUsedSeconds,
-        reason: `Urna orale: ${prompt.title}`
+        reason: `Prova orale: ${prompt.title}`
       });
       oralSession = null;
       persistActiveOral();
-      $("#oral-area").innerHTML = `<section class="card"><p class="eyebrow">Urna orale completata</p>
+      $("#oral-area").innerHTML = `<section class="card"><p class="eyebrow">Prova orale finita</p>
         <h3>${Math.round(applied.session.result.percent * 100)}% · ${escapeHtml(applied.session.result.level)}</h3>
-        <p>Media griglia ${applied.session.result.average}/5 · errori critici ${applied.session.result.criticalCount} · +${xp.awarded} XP${xp.awarded ? "" : ` (${escapeHtml(xp.reason)})`}</p>
+        <p>Media griglia ${applied.session.result.average}/5 · errori critici ${applied.session.result.criticalCount} </p>
         <p><strong>Prossimo ripasso programmato:</strong> ${fmtDateKey(applied.session.nextReviewDate)}${applied.session.result.weak ? " (debole: riprogrammato a breve)" : ""}.</p>
         <div class="action-row"><button class="button primary" type="button" id="oral-again">Nuova estrazione</button></div></section>`;
       $("#oral-again").addEventListener("click", () => $("#oral-form").requestSubmit());
@@ -6910,15 +7302,15 @@ Nota: ${n.note}`).join("\n\n");
     state.oralSimulations.push(record);
     oralSimSession = null; oralSession = null;
     persistActiveOral();
-    const xp = awardAndCelebrate({ type: "oral-simulation", sourceKey: record.id, scorePercent: result.percent, reason: "Simulazione orale completa" });
-    $("#oral-area").innerHTML = `<section class="card"><p class="eyebrow">Simulazione orale completa · report prudente</p>
+    const xp = awardAndCelebrate({ type: "oral-simulation", sourceKey: record.id, scorePercent: result.percent, reason: "Prova orale completa" });
+    $("#oral-area").innerHTML = `<section class="card"><p class="eyebrow">Prova orale completa · risultato prudente</p>
       <h3>Materie+caso: ${result.mainReferenceScore30}/30 di riferimento</h3>
-      <p>Incrementi separati: inglese <strong>+${result.increments.inglese}</strong>/1,5 · informatica <strong>+${result.increments.informatica}</strong>/1,5 · errori critici ${result.criticalCount} · +${xp.awarded} XP</p>
+      <p>Incrementi separati: inglese <strong>+${result.increments.inglese}</strong>/1,5 · informatica <strong>+${result.increments.informatica}</strong>/1,5 · errori critici ${result.criticalCount}</p>
       <div class="table-wrap"><table><thead><tr><th>Sezione</th><th>Media</th><th>%</th><th>Livello</th><th>Critici</th></tr></thead>
       <tbody>${result.rows.map((row) => `<tr><td>${escapeHtml(row.label)}</td><td>${row.average}/5</td><td>${Math.round(row.percent * 100)}%</td><td>${escapeHtml(row.level)}</td><td>${row.criticalCount}</td></tr>`).join("")}</tbody></table></div>
-      ${result.weakSections.length ? `<p><strong>Sezioni deboli riprogrammate:</strong> ${result.weakSections.map(escapeHtml).join(", ")}.</p>` : "<p>Nessuna sezione debole rilevata in questa simulazione.</p>"}
+      ${result.weakSections.length ? `<p><strong>Parti da rinforzare:</strong> ${result.weakSections.map(escapeHtml).join(", ")}.</p>` : "<p>Nessuna parte debole in questa prova.</p>"}
       <p class="muted">${escapeHtml(result.note)}</p>
-      <div class="action-row"><button class="button primary" type="button" id="oral-sim-again">Nuova simulazione orale</button></div></section>`;
+      <div class="action-row"><button class="button primary" type="button" id="oral-sim-again">Nuova prova orale completa</button></div></section>`;
     $("#oral-sim-again").addEventListener("click", startOralSimulation);
     renderOralHome(); renderDashboard(); renderGamification(); renderHome(); renderProgress();
   }
@@ -6931,7 +7323,7 @@ Nota: ${n.note}`).join("\n\n");
     const recording = Boolean(audioState.recorder);
     area.innerHTML = `<div class="preview-box">
       <strong>Registrazione audio facoltativa (solo locale, mai upload)</strong>
-      ${supported ? `<p class="muted">Il browser chiederà il permesso microfono. L'audio resta in questa sessione, non entra nel backup e sparisce chiudendo/ricaricando la pagina. Durata massima ${Math.floor(AUDIO_MAX_SECONDS / 60)} minuti; il microfono si spegne a fine esposizione, cambio vista o abbandono.</p>
+      ${supported ? `<p class="muted">Il browser chiederà il permesso microfono. L'audio resta in questa sessione, non entra nella copia dei progressi e sparisce chiudendo/ricaricando la pagina. Durata massima ${Math.floor(AUDIO_MAX_SECONDS / 60)} minuti; il microfono si spegne a fine esposizione, cambio vista o abbandono.</p>
       <div class="action-row">
         <button class="button" type="button" id="audio-record" ${recording || audioState.starting ? "disabled" : ""}>${audioState.starting ? "Richiesta permesso…" : "● Registra esposizione"}</button>
         <button class="button" type="button" id="audio-stop" ${recording ? "" : "disabled"}>■ Ferma</button>
@@ -6939,7 +7331,7 @@ Nota: ${n.note}`).join("\n\n");
       </div>
       ${audioState.url ? `<audio controls src="${audioState.url}"></audio><p class="muted">Durata circa ${escapeHtml(audioState.durationSeconds || "?")} secondi. Riascoltati prima dell'autovalutazione.</p>` : ""}
       <p class="muted" id="audio-message" aria-live="polite">${escapeHtml(audioState.message || "")}</p>`
-      : '<p class="muted">Registrazione non supportata da questo browser: esponi a voce senza audio, il resto dell’urna funziona normalmente.</p>'}
+      : '<p class="muted">Registrazione non supportata da questo browser: esponi a voce senza audio, il resto della prova orale funziona normalmente.</p>'}
     </div>`;
     const record = $("#audio-record", area);
     if (record) record.addEventListener("click", startAudioRecording);
@@ -7074,8 +7466,8 @@ Nota: ${n.note}`).join("\n\n");
     if (!history || !data.questions.length) return;
     const weakConcepts = Object.values(state.concepts || {}).filter((c) => c && (c.oralWeak || (c.oralDueDate && Core.diffDateKeys(c.oralDueDate, todayKey()) >= 0)));
     weak.innerHTML = weakConcepts.length
-      ? `<p><strong>Da riprogrammare dall’orale:</strong> ${weakConcepts.length} concetti deboli o in scadenza orale. L’urna li favorisce nelle estrazioni.</p>`
-      : '<p class="muted">Nessun concetto debole segnalato dall’orale.</p>';
+      ? `<p><strong>Da rinforzare per l’orale:</strong> ${weakConcepts.length} argomenti. Le prossime estrazioni li favoriranno.</p>`
+      : '<p class="muted">Nessun argomento debole segnalato dall’orale.</p>';
     if ((state.activeOral || state.activeOralSimulation) && !oralSession) {
       weak.innerHTML += '<p><strong>Attività orale interrotta salvata.</strong> <button class="button" type="button" id="oral-resume">Riprendi</button></p>';
       const resume = $("#oral-resume", weak);
@@ -7084,7 +7476,7 @@ Nota: ${n.note}`).join("\n\n");
     const sessions = [...(state.oralSessions || [])].slice(-8).reverse();
     const simulations = [...(state.oralSimulations || [])].slice(-4).reverse();
     history.innerHTML = `
-      ${simulations.length ? `<h4>Simulazioni orali complete</h4>${simulations.map((sim) => `<div class="history-item"><strong>${sim.result.mainReferenceScore30}/30</strong> materie+caso · inglese +${sim.result.increments.inglese}/1,5 · informatica +${sim.result.increments.informatica}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}<br><span class="muted">${escapeHtml(sim.result.note)}</span></div>`).join("")}` : ""}
+      ${simulations.length ? `<h4>Prove orali complete</h4>${simulations.map((sim) => `<div class="history-item"><strong>${sim.result.mainReferenceScore30}/30</strong> materie+caso · inglese +${sim.result.increments.inglese}/1,5 · informatica +${sim.result.increments.informatica}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}<br><span class="muted">${escapeHtml(sim.result.note)}</span></div>`).join("")}` : ""}
       ${sessions.length ? `<h4>Estrazioni</h4>${sessions.map((session) => `<div class="history-item"><strong>${Math.round(session.result.percent * 100)}%</strong> · ${escapeHtml(session.prompt.title || session.kind)} · ${escapeHtml(session.result.level)} · ripasso ${fmtDateKey(session.nextReviewDate)}<br><span class="muted">${escapeHtml(new Date(session.completedAt).toLocaleString("it-IT"))} · critici ${session.result.criticalCount}${session.selfNotes ? ` · nota: ${escapeHtml(session.selfNotes)}` : ""}</span></div>`).join("")}` : '<p class="muted">Nessuna estrazione orale registrata.</p>'}`;
   }
 
@@ -7148,7 +7540,7 @@ Nota: ${n.note}`).join("\n\n");
     if (!caseItem) return;
     try {
       if (state.activeBranchingCase && state.activeBranchingCase.caseId !== caseId
-          && !confirm("C'è un altro caso a bivi in corso: sostituirlo? Le scelte già fatte non saranno registrate.")) return;
+          && !confirm("C'è un altro caso con scelte in corso: sostituirlo? Le scelte già fatte non saranno registrate.")) return;
       state.activeBranchingCase = Core.startBranchingRun(caseItem);
       branchingFeedback = null;
       saveState();
@@ -7162,27 +7554,27 @@ Nota: ${n.note}`).join("\n\n");
     const run = state.activeBranchingCase;
     if (!run) { if (!branchingFeedback || !branchingFeedback.completedHtml) area.innerHTML = ""; return; }
     const caseItem = data.cases.find((item) => item.id === run.caseId);
-    if (!caseItem) { area.innerHTML = '<div class="card">Caso a bivi salvato non più presente nella banca dati.</div>'; return; }
+    if (!caseItem) { area.innerHTML = '<div class="card">Caso salvato non più presente.</div>'; return; }
     const normalized = Core.normalizeBranchingCase(caseItem, run.shuffleSeed);
     if (!normalized || !normalized.valid) {
-      area.innerHTML = '<div class="card">Caso a bivi salvato non più valido con la banca dati attuale.</div>';
+      area.innerHTML = '<div class="card">Caso salvato non più utilizzabile.</div>';
       return;
     }
     const node = normalized.nodes.find((item) => item.id === run.currentNodeId);
     if (!node) return;
     area.innerHTML = `<section class="card" aria-labelledby="branching-title">
-      <div class="meta-row"><span class="pill">Caso a bivi${run.synthesized ? " · dalla rubrica del caso" : ""}</span><span class="pill">${escapeHtml(SUBJECT_LABELS[caseItem.subject] || caseItem.subject || "Operativo")}</span><span>Scelte fatte: ${run.steps.length}</span></div>
+      <div class="meta-row"><span class="pill">Caso pratico con scelte</span><span class="pill">${escapeHtml(SUBJECT_LABELS[caseItem.subject] || caseItem.subject || "Operativo")}</span><span>Scelte fatte: ${run.steps.length}</span></div>
       <h3 id="branching-title" tabindex="-1">${escapeHtml(caseItem.title)}</h3>
       ${branchingFeedback && branchingFeedback.step ? `<div class="feedback ${branchingFeedback.step.criticalError ? "error" : "success"}" role="status"><strong>${branchingFeedback.step.criticalError ? "Errore critico" : "Scelta registrata"}:</strong> ${escapeHtml(branchingFeedback.step.feedback)}</div>` : ""}
       <h4>${escapeHtml(node.title)}</h4>
       <p class="question-text">${escapeHtml(node.prompt)}</p>
       <div>${node.choices.map((choice) => `<button class="button branch-choice" type="button" data-branch-choice="${escapeHtml(choice.id)}">${escapeHtml(choice.label)}</button>`).join("")}</div>
       <p class="muted">Punteggio finale per sicurezza, legalità, comunicazione e documentazione. La soluzione completa compare nel debrief.</p>
-      <div class="action-row"><button class="button" type="button" id="branching-abandon">Abbandona caso a bivi</button></div>
+      <div class="action-row"><button class="button" type="button" id="branching-abandon">Abbandona il caso</button></div>
     </section>`;
     $$("[data-branch-choice]", area).forEach((button) => button.addEventListener("click", () => chooseBranching(button.dataset.branchChoice)));
     $("#branching-abandon").addEventListener("click", () => {
-      if (!confirm("Abbandonare il caso a bivi in corso?")) return;
+      if (!confirm("Abbandonare il caso in corso?")) return;
       state.activeBranchingCase = null;
       branchingFeedback = null;
       saveState(); renderBranching();
@@ -7203,13 +7595,13 @@ Nota: ${n.note}`).join("\n\n");
           type: "branching", sourceKey: caseItem.id,
           scorePercent: outcome.run.result.percent,
           durationMs: outcome.run.startedAt ? Date.now() - Date.parse(outcome.run.startedAt) : null,
-          reason: `Caso a bivi: ${caseItem.title}`
+          reason: `Caso con scelte: ${caseItem.title}`
         });
         const result = outcome.run.result;
         $("#branching-area").innerHTML = `<section class="card" aria-labelledby="branching-debrief-title">
-          <p class="eyebrow">Debrief caso a bivi</p>
+          <p class="eyebrow">Risultato del caso</p>
           <h3 id="branching-debrief-title" tabindex="-1">${Math.round(result.percent * 100)}% · ${escapeHtml(result.level)}</h3>
-          <p>+${xp.awarded} XP${xp.awarded ? "" : ` (${escapeHtml(xp.reason)})`} · errori critici: ${result.criticalCount}</p>
+          <p>Errori critici: ${result.criticalCount}</p>
           <div class="dimension-grid">${result.dimensions.map((dim) => `<div class="stat"><strong>${Math.round(dim.percent * 100)}%</strong><span>${escapeHtml(dim.label)} (${dim.score}/${dim.max})</span></div>`).join("")}</div>
           ${outcome.run.criticalErrors.length ? `<div class="feedback error"><strong>Errori critici commessi:</strong><ul>${outcome.run.criticalErrors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul></div>` : ""}
           <h4>Le tue scelte</h4>
@@ -7219,16 +7611,24 @@ Nota: ${n.note}`).join("\n\n");
           ${outcome.run.debrief.criticalErrors.length ? `<div class="key-points"><strong>Errori da evitare</strong><ul>${outcome.run.debrief.criticalErrors.map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}</ul></div>` : ""}
           ${sourceList(caseItem)}
           <p class="muted">${escapeHtml(outcome.run.debrief.note)}</p>
-          <div class="action-row"><button class="button primary" type="button" id="branching-again">Ripeti caso a bivi</button></div>
+          <div class="action-row"><button class="button primary" type="button" id="branching-again">Ripeti il caso</button></div>
         </section>`;
         branchingFeedback = { completedHtml: true };
         $("#branching-again").addEventListener("click", () => startBranching(caseItem.id));
+        const debriefTitle = $("#branching-debrief-title");
+        if (debriefTitle) debriefTitle.focus({ preventScroll: true });
+        announce(`Caso completato: ${Math.round(result.percent * 100)} per cento.`);
         renderDashboard(); renderGamification(); renderProgress();
         return;
       }
       state.activeBranchingCase = outcome.run;
       saveState();
       renderBranching();
+      const title = $("#branching-title");
+      if (title) title.focus({ preventScroll: true });
+      announce(branchingFeedback.step.criticalError
+        ? "Errore critico: leggi la spiegazione e scegli il prossimo passo."
+        : "Scelta registrata: scegli il prossimo passo.");
     } catch (error) { showToast(error.message); }
   }
 
@@ -7429,6 +7829,7 @@ Nota: ${n.note}`).join("\n\n");
       startedAt: Date.now(),
       checked: false
     };
+    informaticaDirty = false;
     renderInformaticaOrdering();
     informaticaStatus(`Ordinamento: ${definition.title}. Usa Su/Giù per riordinare, poi verifica.`);
   }
@@ -7464,6 +7865,7 @@ Nota: ${n.note}`).join("\n\n");
       [informaticaOrdering.order[index], informaticaOrdering.order[target]] =
         [informaticaOrdering.order[target], informaticaOrdering.order[index]];
       informaticaOrdering.checked = false;
+      informaticaDirty = true;
       renderInformaticaOrdering();
     }));
     $("#informatica-next-ordering", area).addEventListener("click", () => {
@@ -7482,16 +7884,17 @@ Nota: ${n.note}`).join("\n\n");
           durationMs: Date.now() - informaticaOrdering.startedAt,
           reason: `Informatica interattiva: ${definition.title}`
         });
-        xpText = xp.awarded ? ` +${xp.awarded} XP.` : ` (${xp.reason})`;
+        xpText = "";
         renderDashboard();
         renderGamification();
       }
       informaticaOrdering.checked = true;
+      if (result.complete) informaticaDirty = false;
       feedback.innerHTML = result.complete
         ? `<div class="feedback success"><strong>Ordine corretto.</strong>${escapeHtml(xpText)}</div>`
         : `<div class="feedback error"><strong>${result.exact}/${result.total} passi già al posto giusto.</strong>
            <p>Ordine corretto da studiare:</p><ol>${correctLabels.map((label) => `<li>${escapeHtml(label)}</li>`).join("")}</ol>
-           <p class="muted">Riordina e verifica di nuovo: gli XP arrivano solo con l'ordine completo corretto.</p></div>`;
+           <p class="muted">Riordina e verifica di nuovo: i punti arrivano solo con l'ordine completo corretto.</p></div>`;
       informaticaStatus(result.complete ? "Ordinamento completato correttamente." : "Ordine non ancora corretto: confronta con la sequenza giusta.");
     });
   }
@@ -7522,7 +7925,7 @@ Nota: ${n.note}`).join("\n\n");
           durationMs: 6000,
           reason: `Informatica interattiva: ${scenario.title}`
         });
-        xpText = xp.awarded ? ` +${xp.awarded} XP.` : ` (${xp.reason})`;
+        xpText = "";
         renderDashboard();
         renderGamification();
       }
@@ -7537,50 +7940,6 @@ Nota: ${n.note}`).join("\n\n");
     });
   }
   function handleDataAction(action) {
-    if (action === "onboarding-dismiss") {
-      state.settings.onboardingSeenAt = new Date().toISOString();
-      saveState(false);
-      renderOnboarding();
-      return;
-    }
-    if (action === "onboarding-diagnosis") {
-      state.settings.onboardingSeenAt = new Date().toISOString();
-      saveState(false);
-      renderOnboarding();
-      startDiagnosis();
-      return;
-    }
-    if (action === "legacy-detect-dismiss") {
-      state.settings.legacyDetectDismissedAt = new Date().toISOString();
-      saveState(false);
-      renderLegacyDetection();
-      showToast("Proposta importazione nascosta: puoi sempre importare i JSON da Progressi.");
-      return;
-    }
-    if (action === "legacy-detect-import") {
-      if (!detectedLegacyEntries.length) {
-        showToast("Nessun progresso legacy da importare su questo dispositivo.");
-        return;
-      }
-      pendingLegacy = detectedLegacyEntries.map((entry) => ({
-        fileName: `Vecchia app su questo dispositivo (${entry.label})`,
-        size: JSON.stringify(entry.payload).length,
-        payload: entry.payload,
-        parseError: null,
-        edition: entry.edition,
-        confirmed: false
-      }));
-      pendingLegacyAnalysis = null;
-      replaceBackupDownloaded = false;
-      const preview = $("#legacy-preview");
-      if (preview) preview.innerHTML = "";
-      renderLegacyFileList();
-      showView("progress");
-      const title = $("#legacy-import-title");
-      if (title) title.scrollIntoView({ behavior: state.settings.reduceMotion ? "auto" : "smooth", block: "start" });
-      showToast("Conferma l'edizione di ciascun progresso e controlla l'anteprima: nulla viene modificato prima.");
-      return;
-    }
     if (action && action.startsWith("tts-")) {
       const phrase = TTS_PHRASES[ttsIndex % TTS_PHRASES.length];
       if (action === "tts-play" || action === "tts-repeat") speakText(phrase.en, "en-GB");
@@ -7644,22 +8003,33 @@ Nota: ${n.note}`).join("\n\n");
     if (!area) return;
     const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
     const online = navigator.onLine;
-    const swSupported = "serviceWorker" in navigator;
     area.innerHTML = `<p>
-      <span class="pill">${online ? "Online" : "Offline: uso la cache locale"}</span>
-      <span class="pill">${standalone ? "App installata (standalone)" : "Nel browser"}</span>
-      <span class="pill">${swSupported ? "Offline PWA supportata" : "Service worker non supportato"}</span>
-      ${waitingServiceWorker ? '<span class="pill warning">Nuova versione pronta</span>' : ""}
+      <span class="pill">${online ? "Online" : "Senza internet: puoi studiare lo stesso"}</span>
+      <span class="pill">${standalone ? "App installata" : "Nel browser"}</span>
+      ${waitingServiceWorker ? '<span class="pill warning">Aggiornamento pronto</span>' : ""}
     </p>`;
     const installButton = $("#pwa-install");
     if (installButton) installButton.hidden = !deferredInstallPrompt || standalone;
     const updateButton = $("#pwa-update");
     if (updateButton) updateButton.hidden = !waitingServiceWorker;
   }
+  function maybeShowDeferredUpdate() {
+    if (waitingServiceWorker && updateDeferred && !isSessionBusy()) {
+      updateDeferred = false;
+      showUpdateBanner();
+    }
+  }
   function showUpdateBanner() {
     const banner = $("#update-banner");
     if (!banner) return;
-    banner.innerHTML = `Nuova versione di CagliariGPG pronta. I progressi locali restano salvati.
+    if (isSessionBusy()) {
+      // Mai interrompere una sessione attiva: l'aggiornamento aspetta la pausa o la fine.
+      updateDeferred = true;
+      banner.hidden = true;
+      renderPwaStatus();
+      return;
+    }
+    banner.innerHTML = `Aggiornamento pronto. I tuoi progressi restano salvati.
       <button class="button primary" type="button" id="update-now">Aggiorna ora</button>
       <button class="button" type="button" id="update-later">Più tardi</button>`;
     banner.hidden = false;
@@ -7669,8 +8039,12 @@ Nota: ${n.note}`).join("\n\n");
   }
   function applyPwaUpdate() {
     if (!waitingServiceWorker) return;
-    const busy = (state.activeSimulation && state.activeSimulation.status === "in-progress") || oralSession || state.activeBranchingCase;
-    if (busy && !confirm("Hai un'attività in corso: è salvata sul dispositivo, ma la pagina si ricaricherà. Aggiornare ora?")) return;
+    if (isSessionBusy()) {
+      updateDeferred = true;
+      showToast("Aggiornamento rimandato a fine sessione: i progressi sono salvati.");
+      return;
+    }
+    persistSessionProgress();
     if (!saveState(false)
         && !confirm("Salvataggio non riuscito: aggiornare ora potrebbe perdere le ultime modifiche. Continuare comunque?")) {
       return;
@@ -7691,7 +8065,7 @@ Nota: ${n.note}`).join("\n\n");
       state.pwa.installedAt = new Date().toISOString();
       saveState(false);
       renderPwaStatus();
-      showToast("CagliariGPG installata: la trovi nella schermata Home.");
+      showToast("CagliariGPG installata: usa la sua icona.");
     });
     window.addEventListener("online", renderPwaStatus);
     window.addEventListener("offline", renderPwaStatus);
@@ -7721,7 +8095,11 @@ Nota: ${n.note}`).join("\n\n");
       setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000);
       if (registration.waiting && navigator.serviceWorker.controller) {
         waitingServiceWorker = registration.waiting;
-        showUpdateBanner();
+        // Riapertura: nessuna sessione è in uso sullo schermo, quindi
+        // l'aggiornamento si applica da solo. I progressi restano salvati
+        // e la sessione interrotta si riprende con CONTINUA.
+        if (!isSessionBusy()) applyPwaUpdate();
+        else showUpdateBanner();
       }
       registration.addEventListener("updatefound", () => {
         const installing = registration.installing;
@@ -7735,7 +8113,7 @@ Nota: ${n.note}`).join("\n\n");
       });
       renderPwaStatus();
     }).catch((error) => {
-      console.warn("Service worker non registrato (offline non attivo):", error);
+      console.warn("Funzionamento senza internet non attivo:", error);
       renderPwaStatus();
     });
   }

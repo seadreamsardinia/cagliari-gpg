@@ -121,7 +121,7 @@ test("P2.2 nuova lezione e ripresa: prossima, ultima in corso, attività attiva,
   const empty = Core.createEmptyState(NOW);
   let target = Core.resumeTarget(empty, lessons, questions, cases);
   assert.equal(target.kind, "next-lesson");
-  assert.match(target.label, /Inizia la prossima lezione/);
+  assert.equal(target.label, "INIZIA");
   const first = pathLessons(empty)[0];
   const viewed = Core.markLessonActivity(empty, first.lessonId, "viewed", NOW);
   target = Core.resumeTarget(viewed, lessons, questions, cases);
@@ -131,7 +131,7 @@ test("P2.2 nuova lezione e ripresa: prossima, ultima in corso, attività attiva,
   active.activeMission = { id: "s1", dateKey: "2026-12-22", minutes: 10, status: "in-progress", items: [{ kind: "question", questionId: questions[0].id, conceptId: questions[0].conceptId }], index: 0, results: {}, startedAt: NOW, lessonId: first.lessonId, sessionKind: "free-lesson" };
   target = Core.resumeTarget(active, lessons, questions, cases);
   assert.equal(target.kind, "session");
-  assert.match(target.label, /Riprendi la sessione interrotta/);
+  assert.equal(target.label, "CONTINUA");
   let complete = Core.createEmptyState(NOW);
   pathLessons(complete).forEach((lesson) => { complete = satisfyLesson(complete, lesson); });
   target = Core.resumeTarget(complete, lessons, questions, cases);
@@ -175,22 +175,21 @@ test("P2.2 ripassi suggeriti con tetto per sessione", () => {
   assert.equal(new Set(built.items.filter((i) => i.kind === "question").map((i) => i.conceptId)).size, built.items.filter((i) => i.kind === "question").length);
 });
 
-test("P2.2 migrazione P2.1 v4 -> v5 lossless e backup round-trip/merge lezioni", () => {
+test("P2.3 dati precedenti rifiutati; nuovi dati round-trip/merge lezioni", () => {
   const v4 = Core.createEmptyState(NOW);
   v4.schemaVersion = 4; v4.appVersion = "0.3.1-p2.1";
-  delete v4.lessonProgress; delete v4.course; delete v4.profile.preferredSessionMinutes;
-  v4.profile.dailyGoalMinutes = 20;
-  v4.attempts.push({ attemptId: "a1", questionId: questions[0].id, conceptId: questions[0].conceptId, correct: true, answeredAt: NOW });
-  const migrated = Core.migrateState(v4, NOW);
-  assert.equal(migrated.schemaVersion, 5);
-  assert.equal(migrated.appVersion, "0.4.1-p2.2.1");
-  assert.equal(migrated.attempts.length, 1);
-  assert.equal(migrated.profile.preferredSessionMinutes, 20);
-  assert.deepEqual(migrated.lessonProgress, {});
-  assert.equal(migrated.course.pathMode, "free");
-
-  const first = pathLessons(migrated)[0];
-  const withLesson = Core.markLessonActivity(migrated, first.lessonId, "confirmed", NOW);
+  assert.throws(() => Core.migrateState(v4, NOW), /versione precedente/);
+  const v5 = Core.createEmptyState(NOW);
+  v5.schemaVersion = 5; v5.appVersion = "0.4.1-p2.2.1";
+  assert.throws(() => Core.migrateState(v5, NOW), /versione precedente/);
+  const migrated = Core.createEmptyState(NOW);
+  migrated.attempts.push({ attemptId: "a1", questionId: questions[0].id, conceptId: questions[0].conceptId, correct: true, answeredAt: NOW });
+  const round = Core.migrateState(JSON.parse(JSON.stringify(migrated)), NOW);
+  assert.equal(round.schemaVersion, 6);
+  assert.equal(round.appVersion, "0.5.1-p2.3.1");
+  assert.equal(round.attempts.length, 1);
+  const first = pathLessons(round)[0];
+  const withLesson = Core.markLessonActivity(round, first.lessonId, "confirmed", NOW);
   const merged = Core.mergeBackupState(Core.createEmptyState(NOW), withLesson, NOW);
   assert.equal(merged.lessonProgress[first.lessonId].studyConfirmedAt, NOW);
   assert.equal(merged.course.lastLessonId, first.lessonId);
@@ -202,7 +201,7 @@ test("P2.2 migrazione P2.1 v4 -> v5 lossless e backup round-trip/merge lezioni",
 
 test("P2.2 import malevolo nuovi campi sanitizzato", () => {
   const hostile = JSON.parse(`{
-    "schemaVersion": 5, "appVersion": "<script>alert(1)</script>",
+    "schemaVersion": 6, "appVersion": "<script>alert(1)</script>",
     "profile": {"preferredSessionMinutes": 999, "dailyGoalMinutes": "<b>30</b>"},
     "lessonProgress": {
       "__proto__": {"polluted": true},
@@ -232,25 +231,25 @@ test("P2.2 XP sessioni extra anti-farming", () => {
   assert.match(second.reason, /sessioni extra restano studio valido/);
 });
 
-test("P2.2 PWA/tablet/testi principali", () => {
+test("P2.3 tablet/testi principali", () => {
   const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "assets/app.css"), "utf8");
   const sw = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
   const manifest = readJson("manifest.webmanifest");
-  assert.match(index, /CagliariGPG — Percorso libero P2\.2\.1/);
-  assert.match(index, /P2\.2\.1 · percorso libero · offline/);
-  assert.match(index, /Riprendi da dove eri rimasto/);
+  assert.match(index, /CagliariGPG P2\.3\.1 — Semplice/);
+  assert.match(index, /P2\.3\.1 · semplice · offline/);
+  assert.match(index, /Inizia quando puoi/);
   assert.match(index, /Nuova lezione/);
   assert.match(index, /value="30"/);
   assert.doesNotMatch(index, /Missione di oggi|Missione quotidiana|obiettivo.*6 giorni|recupero giorno/i);
-  assert.match(app, /APP_VERSION = "0\.4\.1-p2\.2\.1"/);
-  assert.match(sw, /cagliari-gpg-p2-2-1-v1/);
+  assert.match(app, /APP_VERSION = "0\.5\.1-p2\.3\.1"/);
+  assert.match(sw, /cagliari-gpg-p2-3-1-v1/);
   assert.equal(manifest.orientation, "any");
-  assert.match(manifest.description, /Percorso libero P2\.2\.1/);
-  assert.match(css, /@media \(max-width: 420px\)[\s\S]*\.version-badge \{ display: none; \}/);
+  assert.match(manifest.description, /P2\.3\.1 Semplice/);
+  assert.doesNotMatch(css, /\.version-badge \{ display: none; \}/);
   assert.match(css, /width: min\(1080px, 100%\)/);
   assert.match(css, /min-height: 64px/);
 });
 
-console.log(`\n${passed} regressioni P2.2 superate`);
+console.log(`\n${passed} regressioni percorso/lezioni superate`);

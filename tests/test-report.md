@@ -1,6 +1,6 @@
 # CagliariGPG P2.1 — Rapporto test
 
-> Documento storico della versione indicata; per P2.2.1 vedi `tests/p221-corrections-report.md`.
+> Documento storico della versione indicata; per la P2.3 vedi `tests/p23-semplice-report.md`.
 
 
 Data: 21 dicembre 2026

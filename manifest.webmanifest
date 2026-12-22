@@ -4,7 +4,7 @@
     "education",
     "productivity"
   ],
-  "description": "Percorso libero P2.2.1 per il concorso Guardia Particolare Giurata del Comune di Cagliari: lezioni riprendibili in qualunque momento, progressi e distanza dal completamento, ripassi senza debito, simulazioni, urna orale, ascolto inglese, informatica interattiva e casi a bivi. Pensata per tablet Android e turnisti. Dati solo sul dispositivo.",
+  "description": "CagliariGPG P2.3.1 Semplice per il concorso Guardia Particolare Giurata del Comune di Cagliari: inizia o riprendi quando puoi su tablet Android, senza programma obbligatorio. Lezioni, ripassi, prove scritte e orali, inglese, informatica e casi pratici. Funziona anche senza internet dopo la prima apertura. Progressi solo sul tablet.",
   "dir": "ltr",
   "display": "standalone",
   "display_override": [
@@ -39,7 +39,7 @@
   ],
   "id": "./index.html",
   "lang": "it",
-  "name": "CagliariGPG — Percorso libero",
+  "name": "CagliariGPG — Semplice",
   "orientation": "any",
   "prefer_related_applications": false,
   "scope": "./",

@@ -1,42 +1,9 @@
 /**
- * CagliariGPG P2.1 — regressioni aggiuntive (QA, da integrare in tests/run-tests.mjs)
- * =================================================================================
- * Origine: audit pre-consegna P2 (NO-GO) + roadmap v1.1, residui Fase 0–5.
- * Questo file NON modifica l'app: esercita il Core esportato da assets/app.js
- * (stesso pattern di tests/run-tests.mjs: createRequire + require(app.js), la UI
- * browser resta fuori perché app.js la attiva solo se `document` esiste) e, dove
- * la logica vive solo nella UI (audio, storage, timer, TTS, tema), verifica
- * invarianti statiche sul sorgente, come già fanno i test 22 e 28 della P2.
- *
- * USO STANDALONE (consigliato finché la P2.1 non è verde: non si ferma al
- * primo fallimento e stampa il riepilogo completo):
- *   APP_ROOT=/percorso/cagliari-gpg-p2-1 node tests/p21-regressions.mjs
- *   node tests/p21-regressions.mjs /percorso/cagliari-gpg-p2-1
- *   (senza argomenti: se il file sta in tests/, la root è la cartella superiore)
- * Exit code 0 solo se tutte le regressioni passano.
- *
- * INTEGRAZIONE in tests/run-tests.mjs (pattern esistente):
- *   import { registerP21Regressions } from "./p21-regressions.mjs";
- *   registerP21Regressions({ test, Core, root, questions, cases, legacyMap });
- *   ATTENZIONE: il `test()` attuale rilancia al primo assert fallito e abortisce
- *   la suite, ed è sincrono mentre F1 (audio mock) è async: integrare solo a
- *   P2.1 verde rendendo il runner async/await, oppure tenere questo file come
- *   secondo comando separato (vedi runStandalone qui sotto, che raccoglie
- *   tutti gli esiti senza fermarsi al primo fallimento).
- *
- * API CORE SUGGERITA per la P2.1 (opzionale ma raccomandata: rende testabili
- * in modo comportamentale ciò che oggi è solo UI; i test la usano se presente
- * e altrimenti ricadono sulle invarianti statiche):
- *   Core.sanitizeState(raw)            -> stato normalizzato profondo (o throw)
- *   Core.detectLegacyStorage(storage)  -> {found:[{key,edition,answers,ok}], ...}
- *   Core.pickLoadableState(entries)    -> primo stato valido v4>v3>v2 o null
- *   Core.createAudioController(deps)   -> {start, stop(discard), state} con
- *        deps iniettabili {getUserMedia, MediaRecorder, createObjectURL,
- *        revokeObjectURL, maxDurationMs, onChange}
- *   Core.timerWarningFor(remainingMs)  -> null | "5min" | "1min" | "scaduto"
- * Le soglie di policy (cue, XP orale/giorno, ancore fonti) sono marcate
- * "POLICY:" e vanno confermate dal coordinatore: cambiarle qui, non nei test
- * sparsi.
+ * CagliariGPG — regressioni di sicurezza/dati ereditate e adattate alla P2.3.
+ * Esercita il Core esportato da assets/app.js e invarianti statiche UI dove
+ * la logica vive solo nel browser. Uso: node tests/p21-regressions.mjs
+ * (nome file conservato per continuità; i vecchi progressi non sono più
+ * importabili e gli schemi precedenti alla P2.3 vengono rifiutati).
  */
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -87,7 +54,7 @@ function craftChallengeCode(Core, payloadObject) {
 }
 
 export function registerP21Regressions(ctx) {
-  const { test, Core, root, questions, cases, legacyMap } = ctx;
+  const { test, Core, root, questions, cases } = ctx;
   const readText = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
   const appJs = readText("assets/app.js");
   const appCss = readText("assets/app.css");
@@ -261,63 +228,21 @@ export function registerP21Regressions(ctx) {
   });
 
   /* ============================================================ B. FUZZ LEGACY */
-  test("P2.1 B1 fuzz legacy: campi extra enormi/annidati e __proto__ non rompono analisi né gonfiano rawPayload", () => {
-    let deep = { foglia: true };
-    for (let i = 0; i < 500; i += 1) deep = { livello: deep };
-    const payload = JSON.parse('{"answers":{"1":0,"__proto__":1},"extra":"' + "x".repeat(200000) + '"}');
-    payload.annidato = deep;
-    let analysis;
-    assert.doesNotThrow(() => {
-      analysis = Core.analyzeLegacyImport(
-        [{ fileName: "base.json", edition: "base", payload }], legacyMap, questions, Core.createEmptyState(NOW));
-    }, "analyzeLegacyImport lancia su payload legacy con extra annidati (RangeError fingerprint?)");
-    assertNoPrototypePollution();
-    if (analysis.ok) {
-      const result = Core.applyLegacyImport(Core.createEmptyState(NOW), analysis, "merge", NOW);
-      const stored = JSON.stringify(result.state.migrations);
-      assert.ok(stored.length < 20000, `rawPayload legacy conserva campi extra arbitrari (${stored.length} byte in stato)`);
-      assertNoPrototypePollution();
+  test("P2.3 B vecchi progressi: nessuna importazione, payload vecchi rifiutati", () => {
+    assert.equal(Core.validateLegacyPayload, undefined);
+    assert.equal(Core.analyzeLegacyImport, undefined);
+    assert.equal(Core.applyLegacyImport, undefined);
+    assert.equal(Core.detectLegacyStorage, undefined);
+    assert.equal(fs.existsSync(path.join(root, "data/legacy-map.json")), false);
+    assert.equal(fs.existsSync(path.join(root, "tests/legacy-fixtures")), false);
+    assert.doesNotMatch(indexHtml, /vecchi progressi|Importazione facoltativa|onboarding/i);
+    for (const schemaVersion of [2, 3, 4, 5]) {
+      const old = { schemaVersion, concepts: {}, attempts: [], simulations: [], bookmarks: [], migrations: [] };
+      assert.equal(Core.validateStateShape(old).ok, false);
+      assert.throws(() => Core.migrateState(old, NOW), /versione precedente/);
     }
   });
 
-  test("P2.1 B2 legacy: file duplicato + file nuovo insieme -> il nuovo si applica, il duplicato si salta", () => {
-    const base = { answers: { 1: 0, 2: 2, 3: 0 } };
-    const advanced = { answers: { 1: 0, 2: 3, 3: 2 } };
-    const first = Core.applyLegacyImport(
-      Core.createEmptyState(NOW),
-      Core.analyzeLegacyImport([{ fileName: "base.json", edition: "base", payload: base }], legacyMap, questions, Core.createEmptyState(NOW)),
-      "merge", NOW).state;
-    const analysis = Core.analyzeLegacyImport([
-      { fileName: "base.json", edition: "base", payload: base },
-      { fileName: "avanzato.json", edition: "advanced", payload: advanced }
-    ], legacyMap, questions, first);
-    assert.equal(analysis.totals.duplicateFiles, 1);
-    const result = Core.applyLegacyImport(first, analysis, "merge", NOW);
-    assert.equal(result.applied, true, "un duplicato blocca anche l'altro file nuovo");
-    assert.equal(result.state.migrations.length, first.migrations.length + 1, "deve registrarsi solo la migrazione nuova");
-    assert.ok(Object.keys(result.state.concepts).length > Object.keys(first.concepts).length, "concetti del file nuovo non importati");
-  });
-
-  test("P2.1 B3 fuzz legacy: valori bool/float/stringa e ID ambigui scartati e conteggiati", () => {
-    const payload = { answers: { 1: 0, 2: true, 3: 1.5, 4: "2", 5: null, 6: -1, 7: 4, "01": 1, "+8": 1, " 9": 1, "1e2": 1, 0: 0, 251: 0 } };
-    const validation = Core.validateLegacyPayload(payload);
-    assert.equal(validation.ok, true);
-    assert.deepEqual(validation.validEntries.map((e) => e.legacyId), [1], "solo la voce pulita deve risultare valida");
-    assert.ok(validation.invalidEntries.length >= 10, "le voci invalide vanno elencate in anteprima");
-    assert.equal(Core.validateLegacyPayload(null).ok, false);
-    assert.equal(Core.validateLegacyPayload([]).ok, false);
-    assert.equal(Core.validateLegacyPayload({ answers: [] }).ok, false);
-    assert.equal(Core.validateLegacyPayload({}).ok, false);
-  });
-
-  test("P2.1 B4 legacy: fingerprint distingue edizione e contenuto (guardia)", () => {
-    const payload = { answers: { 1: 0 } };
-    assert.notEqual(Core.legacyFingerprint("base", payload), Core.legacyFingerprint("advanced", payload));
-    assert.notEqual(Core.legacyFingerprint("base", payload), Core.legacyFingerprint("base", { answers: { 1: 1 } }));
-    assert.equal(Core.legacyFingerprint("base", payload), Core.legacyFingerprint("base", clone(payload)));
-  });
-
-  /* ============================================================ C. FUZZ PROFILI */
   test("P2.1 C1 fuzz profilo esame: HTML, numeri estremi, distribuzione ostile normalizzati", () => {
     const hostile = {
       format: "cagliari-gpg-exam-profile", version: 1,
@@ -709,32 +634,17 @@ export function registerP21Regressions(ctx) {
   });
 
   /* ============================================================ I. STORAGE */
-  test("P2.1 I1 storage corrotto: v4 corrotta non nasconde P1/P0 valide; copia diagnostica conservata", () => {
-    if (typeof Core.pickLoadableState === "function") {
-      const v3 = { schemaVersion: 3, concepts: {}, attempts: [{ attemptId: "a1" }], simulations: [], bookmarks: [], migrations: [] };
-      const picked = Core.pickLoadableState([
-        { key: "v4", raw: "{corrotto" },
-        { key: "v3", raw: JSON.stringify(v3) },
-        { key: "v2", raw: null }
-      ]);
-      assert.ok(picked && picked.attempts.length === 1, "con v4 corrotta deve recuperarsi lo stato P1 valido");
-      assert.equal(Core.pickLoadableState([{ key: "v4", raw: "{x" }, { key: "v3", raw: "{y" }]), null);
-      return;
-    }
-    const region = functionRegion(appJs, "loadState");
-    assert.ok(region, "loadState non trovata");
-    const independentAttempts = /\[STORAGE_KEY,\s*P1_STORAGE_KEY/.test(region)
-      || /for\s*\([^)]*(KEY|keys)[^)]*\)/.test(region)
-      || /tryLoad|loadFromKey|pickLoadableState/.test(region);
-    assert.ok(independentAttempts,
-      "loadState: un unico try fa partire vuoti se v4 è corrotta anche con P1/P0 valide (audit P1 storage)");
-    assert.match(region, /corrupt/, "la copia diagnostica dello stato corrotto va conservata (guardia)");
+  test("P2.3 I1 archivio corrotto: recupero da copia interna, copia danneggiata conservata", () => {
+    assert.match(appJs, /initializeStoredState/);
+    assert.match(appJs, /corrupt_backup/);
+    assert.match(appJs, /SNAPSHOT_KEYS/);
+    assert.match(appJs, /recovered/);
   });
 
   test("P2.1 I2 storage quota: nessun falso successo se saveState fallisce", () => {
     const checks = (appJs.match(/if \(!saveState\(/g) || []).length
       + (appJs.match(/saveState\(\) === false|const saved = saveState|if \(saveState\(\)\)/g) || []).length;
-    // POLICY: almeno i flussi critici (import legacy, import backup, reset,
+    // POLICY: almeno i flussi critici (import copia, reset,
     // impostazioni/update) devono controllare l'esito prima del toast di successo.
     assert.ok(checks >= 3, `solo ${checks} controlli sull'esito di saveState: falsi successi possibili a quota piena`);
     const applyBackup = functionRegion(appJs, "applyBackupPreview");
@@ -742,14 +652,12 @@ export function registerP21Regressions(ctx) {
       "applyBackupPreview mostra successo anche se il salvataggio fallisce");
   });
 
-  test("P2.1 I3 undo import: snapshot fallito blocca/avvisa; duplicato non sovrascrive lo snapshot", () => {
+  test("P2.3 I3 annulla import: copia preventiva riuscita o import bloccato", () => {
     const saveUndo = functionRegion(appJs, "saveUndoSnapshot");
     assert.match(saveUndo, /return (true|false)/, "saveUndoSnapshot deve restituire l'esito (quota) al chiamante");
-    const applyLegacy = functionRegion(appJs, "applyLegacyPreview");
-    const snapshotAt = applyLegacy.indexOf("saveUndoSnapshot");
-    const duplicateCheckAt = applyLegacy.search(/duplicate|applied/);
-    assert.ok(snapshotAt >= 0 && duplicateCheckAt >= 0 && duplicateCheckAt < snapshotAt || /if \(!saveUndoSnapshot/.test(applyLegacy),
-      "lo snapshot undo va salvato solo se l'import si applicherà davvero e il suo fallimento va gestito");
+    const applyBackup = functionRegion(appJs, "applyBackupPreview");
+    assert.match(applyBackup, /saveUndoSnapshot/, "import copia senza copia preventiva per annullare");
+    assert.match(applyBackup, /if \(!saveUndoSnapshot/, "fallimento copia preventiva non gestito");
   });
 
   test("P2.1 I4 multi-tab: listener storage con merge/ricarica, niente sovrascrittura silenziosa", () => {
@@ -760,8 +668,10 @@ export function registerP21Regressions(ctx) {
   });
 
   test("P2.1 I5 reset/cancella-tutto: chiavi precedenti, undo, copia corrotta, audio e timer rimossi", () => {
-    const reset = functionRegion(appJs, "resetProgress");
-    const removesOldKeys = /OLD_STATE_KEYS|P1_STORAGE_KEY|P0_STORAGE_KEY|ALL.*KEYS|removeItem\([^)]*corrupt/.test(reset)
+    const reset = functionRegion(appJs, "resetProgress")
+      + appJs.slice(appJs.indexOf("function resetStoredState"),
+        appJs.indexOf("function resetStoredState") + 4000);
+    const removesOldKeys = /OLD_STORAGE_KEYS|removeItem\([^)]*corrupt/.test(reset)
       || /startsWith\("cagliari_gpg_"\)/.test(reset);
     assert.ok(removesOldKeys,
       "reset conserva chiavi P0/P1/undo/copia corrotta: non è un 'cancella tutti i dati locali' (roadmap §17)");
@@ -769,33 +679,15 @@ export function registerP21Regressions(ctx) {
     assert.match(reset + functionRegion(appJs, "clearTransientSessions"), /clearInterval|stopAudio/, "reset deve fermare i timer (guardia)");
   });
 
-  /* ============================================================ J. LEGACY DETECTION */
-  test("P2.1 J1 rilevamento chiavi legacy stesso dominio: proposte guidate, mai import automatico, chiavi intatte", () => {
-    ["cagliari_gpg_quiz_v1", "cagliari_gpg_quiz_avanzato_v1", "cagliari_gpg_hub_links_v1"].forEach((key) => {
-      assert.ok(appJs.includes(key), `chiave legacy ${key} mai letta: progressi sullo stesso dominio non proposti`);
+  /* ============================================================ J. PARTENZA PULITA */
+  test("P2.3 J1 vecchie chiavi note: rimosse solo dalla partenza pulita, nessuna proposta import", () => {
+    ["cagliari_gpg_quiz_v1", "cagliari_gpg_quiz_avanzato_v1", "cagliari_gpg_hub_links_v1",
+     "cagliari_gpg_p221_state_v5", "cagliari_gpg_p2_state_v4"].forEach((key) => {
+      assert.ok(appJs.includes(key), `chiave precedente ${key} non nota alla partenza pulita`);
     });
-    assert.doesNotMatch(appJs, /removeItem\(["']cagliari_gpg_quiz/, "le chiavi legacy non vanno cancellate senza conferma separata");
-    assert.match(appJs, /vecchia app|progressi.*trovat|trovati.*progressi/i,
-      "manca la proposta guidata di importazione dei progressi legacy rilevati");
-  });
-
-  test("P2.1 J2 detectLegacyStorage comportamentale (se esposto dal core)", () => {
-    if (typeof Core.detectLegacyStorage !== "function") {
-      // Coperto staticamente da J1; qui si documenta il contratto atteso.
-      assert.ok(appJs.includes("cagliari_gpg_quiz_v1"), "vedi J1");
-      return;
-    }
-    const store = new Map([
-      ["cagliari_gpg_quiz_v1", JSON.stringify({ answers: { 1: 0, 2: 2 } })],
-      ["cagliari_gpg_quiz_avanzato_v1", "{corrotto"],
-      ["cagliari_gpg_hub_links_v1", JSON.stringify({})]
-    ]);
-    const fakeStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null) };
-    const detected = Core.detectLegacyStorage(fakeStorage);
-    const found = detected.found || detected.entries || detected;
-    assert.ok(Array.isArray(found) && found.length >= 1, "edizione Base presente non rilevata");
-    assert.ok(found.some((f) => f.edition === "base"), "edizione Base non identificata dalla chiave");
-    assert.equal(store.size, 3, "il rilevamento non deve modificare/cancellare le chiavi legacy");
+    assert.match(appJs, /OLD_STORAGE_KEYS/);
+    assert.match(appJs, /clean-start/);
+    assert.doesNotMatch(indexHtml, /vecchi progressi|Importazione facoltativa|Conferma ripartenza/i);
   });
 
   /* ============================================================ K. TTS / INFORMATICA / TEMA */
@@ -878,12 +770,10 @@ export function registerP21Regressions(ctx) {
     assert.doesNotMatch(serviceWorker, /push|Notification|skipWaiting\(\)\s*;\s*\}\)\(\)\)/);
   });
 
-  /* ============================================================ M. MIGRAZIONE P2 -> P2.1 */
+  /* ============================================================ M. DATI P2.3 E FUTURI */
   function realisticP2State() {
     const state = Core.createEmptyState(NOW);
-    state.schemaVersion = 4;
-    state.appVersion = "0.3.0-p2";
-    state.profile = { displayName: "Figlio", dailyGoalMinutes: 15, weeklyGoalDays: 6, targetDate: null };
+    state.profile = { displayName: "Figlio", dailyGoalMinutes: 15, preferredSessionMinutes: 15, weeklyGoalDays: 6, targetDate: null };
     const q0 = questions[0]; const q1 = questions[1];
     state.concepts[q0.conceptId] = { ...Core.blankConcept(q0.conceptId), state: "consolidato", mastery: 0.9, attempts: 4, correct: 4, confidenceSum: 16, srs: { intervalDays: 14, dueDate: "2027-01-04", lapses: 0, streak: 3 } };
     state.attempts = [{ attemptId: "a1", questionId: q0.id, conceptId: q0.conceptId, correct: true, confidence: 4, answeredAt: NOW, durationMs: 20000 }];
@@ -894,7 +784,7 @@ export function registerP21Regressions(ctx) {
     state.branchingCaseRuns = [{ id: "b1", caseId: cases[0].id, title: cases[0].title, status: "completed", result: { percent: 0.9, criticalCount: 0 }, criticalErrors: [], completedAt: NOW }];
     state.customExamProfiles = [Core.normalizeExamProfile({ profileId: "mio", label: "Mio", questionCount: 15, durationMinutes: 18, passingScore: 10.5, distribution: { tulps: 4, penale: 3, tuel: 2, amministrativo: 2, privacy: 2, inglese: 1, informatica: 1 }, updatedAt: NOW })];
     state.selectedExamProfileId = "mio";
-    state.migrations = [{ id: "mig1", fingerprint: "base:abc:10", type: "legacy-json", rawPayload: { answers: { 1: 0 } } }];
+    state.migrations = [{ id: "mig1", fingerprint: "base:abc:10", type: "registrata", rawPayload: { answers: { 1: 0 } } }];
     state.errorNotes = [{ id: "n1", subject: "tulps", topic: "T", stem: "S", note: "nota", questionId: q0.id, createdAt: NOW }];
     state.gamification = {
       ...Core.blankGamification(), xp: 320, migratedXp: 47, migratedXpAt: NOW,
@@ -908,11 +798,13 @@ export function registerP21Regressions(ctx) {
     return state;
   }
 
-  test("P2.1 M1 migrazione P2 v4 -> P2.1: lossless, XP invariati, idempotente", () => {
+  test("P2.3 M1 stato attuale round-trip lossless e idempotente", () => {
     const before = realisticP2State();
-    assert.ok(Core.SUPPORTED_SCHEMA_VERSIONS.includes(4), "schema v4 P2 non più supportato: gli utenti attuali perderebbero i dati");
+    assert.deepEqual(Core.SUPPORTED_SCHEMA_VERSIONS, [6]);
+    assert.equal(Core.MIN_SUPPORTED_SCHEMA_VERSION, 6);
     const migrated = Core.migrateState(clone(before), "2026-12-22T09:00:00.000Z");
     assertStateUsable(migrated);
+    assert.equal(migrated.schemaVersion, 6);
     assert.equal(migrated.attempts.length, 1);
     assert.equal(migrated.missions.length, 1);
     assert.equal(migrated.simulations.length, 1);
@@ -921,29 +813,29 @@ export function registerP21Regressions(ctx) {
     assert.equal(migrated.customExamProfiles.length, 1);
     assert.equal(migrated.selectedExamProfileId, "mio");
     assert.deepEqual(migrated.bookmarks, before.bookmarks);
-    assert.deepEqual(migrated.migrations[0].rawPayload, { answers: { 1: 0 } });
-    assert.deepEqual(migrated.campoExtraP2, { conservare: [1, 2, 3] }, "campo sconosciuto P2 perso in migrazione");
-    assert.equal(migrated.gamification.xp, 320, "XP cambiati dalla migrazione P2.1");
-    assert.equal(migrated.gamification.xpEvents.filter((e) => e.id === "xp-migration-v4").length, 1, "XP di migrazione duplicati");
-    assert.ok(migrated.gamification.badges["prima-missione"], "badge perso in migrazione");
+    assert.deepEqual(migrated.campoExtraP2, { conservare: [1, 2, 3] }, "campo sconosciuto perso");
+    assert.equal(migrated.gamification.xp, 320, "punti cambiati dal round-trip");
+    assert.ok(migrated.gamification.badges["prima-missione"], "traguardo perso");
     const again = Core.migrateState(clone(migrated), "2026-12-23T09:00:00.000Z");
-    assert.equal(again.gamification.xp, 320, "seconda migrazione non idempotente sugli XP");
+    assert.equal(again.gamification.xp, 320, "secondo round-trip non idempotente");
     assert.equal(again.attempts.length, 1);
-    assert.equal(again.schemaVersion, migrated.schemaVersion);
+    assert.equal(again.schemaVersion, 6);
   });
 
-  test("P2.1 M2 backup v2/v3/v4 accettati, schema futuro rifiutato senza toccare lo stato", () => {
-    [2, 3, 4].forEach((version) => {
+  test("P2.3 M2 copie precedenti rifiutate; copia futura compatibile conservata", () => {
+    [2, 3, 4, 5].forEach((version) => {
       const payload = realisticP2State();
       payload.schemaVersion = version;
-      const { state, rejected } = importBackupPipeline(Core.createEmptyState(NOW), payload);
-      assert.equal(rejected, false, `backup schema v${version} rifiutato`);
-      assert.equal(state.attempts.length, 1, `backup v${version}: tentativi persi`);
+      const { rejected, errors } = importBackupPipeline(Core.createEmptyState(NOW), payload);
+      assert.equal(rejected, true, `copia schema v${version} non rifiutata`);
+      assert.match(errors.join(" "), /versione precedente/);
     });
     const future = realisticP2State();
     future.schemaVersion = 99;
-    assert.equal(Core.validateStateShape(future).ok, false, "schema futuro deve essere rifiutato esplicitamente");
-    assert.throws(() => Core.migrateState(future, NOW), /schema|versione/i);
+    assert.equal(Core.validateStateShape(future).ok, true);
+    const migrated = Core.migrateState(future, NOW);
+    assert.equal(migrated.schemaVersion, 99);
+    assert.equal(migrated.attempts.length, 1);
   });
 
   test("P2.1 M3 checksum e nome backup: fallback dichiarato, data Europe/Rome, avviso backup in chiaro", () => {
@@ -1133,7 +1025,7 @@ function loadContext(root) {
     root,
     questions: readJson("data/questions.json").questions,
     cases: readJson("data/cases.json").cases,
-    legacyMap: readJson("data/legacy-map.json").entries
+    lessons: Core.normalizeLessons(readJson("data/lessons.json"))
   };
 }
 

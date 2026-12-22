@@ -1,18 +1,28 @@
 "use strict";
-/* CagliariGPG P2.2.1 service worker — offline completo, nessun tracking, nessuna notifica.
+/* CagliariGPG P2.3.1 “Semplice” — funziona senza internet dopo la prima apertura, nessun tracciamento, nessuna notifica.
    Percorsi relativi: funziona in sottopercorso GitHub Pages (es. /repo/).
 
    Regole di coerenza (anti "mix di versioni"):
-   - CACHE_VERSION cambia a OGNI rilascio di codice/contenuti (P2.2.1 = p2-2-1-v1).
+   - CACHE_VERSION cambia a OGNI rilascio di codice/contenuti (P2.3.1 = p2-3-1-v1).
+   La cache contiene solo file dell’app: i progressi stanno nell’archivio
+   locale del browser e non vengono mai toccati da installazione/aggiornamento.
+   Attenzione onesta: le cache sono condivise per indirizzo e il prefisso
+   cagliari-gpg- copre anche la vecchia app concorso sullo stesso dominio:
+   attivando questa versione, le sue vecchie cache offline vengono rimosse
+   insieme ai vecchi dati CagliariGPG rimossi dalla partenza pulita.
+   Nessun ritorno con progressi alla vecchia app dopo la prima apertura.
+   Cache di altri siti/app non CagliariGPG non vengono toccate.
    - Asset di una versione sono immutabili: fetch cache-first dentro la versione,
      niente stale-while-revalidate che mescola file vecchi e nuovi.
    - Installazione resiliente: un singolo asset 404/errore di rete non blocca
      l'installazione; fanno eccezione shell critica (index/CSS/JS): se manca,
      l'installazione fallisce e resta attiva la versione precedente intera.
    - In cache entra solo response.ok same-origin; mai risposte di errore.
-   - Niente skipWaiting automatico: l'aggiornamento parte solo dopo conferma
-     dell'utente (messaggio SKIP_WAITING dalla pagina). */
-const CACHE_VERSION = "cagliari-gpg-p2-2-1-v1";
+   - Niente skipWaiting automatico dal service worker: è la pagina a decidere
+     quando applicare l'aggiornamento (messaggio SKIP_WAITING), mai durante
+     una sessione attiva; alla riapertura, se non si sta studiando sullo
+     schermo, lo applica da sola. I progressi restano sempre conservati. */
+const CACHE_VERSION = "cagliari-gpg-p2-3-1-v1";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const CACHE_PREFIX = "cagliari-gpg-";
@@ -37,7 +47,6 @@ const OPTIONAL_ASSETS = [
   "./data/questions.json",
   "./data/cases.json",
   "./data/lessons.json",
-  "./data/legacy-map.json",
   "./data/exam-profile.json",
   "./data/exam-profiles.json",
   "./data/question-lesson-map.json",
@@ -100,21 +109,27 @@ self.addEventListener("install", (event) => {
       throw new Error("Shell critica incompleta: installazione annullata, resta la versione precedente.");
     }
     await precacheDispense(cache);
-    // Niente skipWaiting automatico: aggiornamento solo dopo conferma utente.
+    // Niente skipWaiting automatico: decide la pagina, mai in sessione attiva.
   })());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter((key) => key.startsWith(CACHE_PREFIX) && !key.startsWith(CACHE_VERSION))
-        .map((key) => caches.delete(key))
-    );
+    // Le vecchie cache CagliariGPG NON si cancellano subito: le rimuove la
+    // pagina con CLEAN_OLD_CACHES solo dopo contenuti caricati/verificati
+    // e Home mostrata. Un caricamento a metà non distrugge il ripiego.
     await self.clients.claim();
   })());
 });
+
+async function cleanOldCaches() {
+  const keys = await caches.keys();
+  await Promise.all(
+    keys
+      .filter((key) => key.startsWith(CACHE_PREFIX) && !key.startsWith(CACHE_VERSION))
+      .map((key) => caches.delete(key))
+  );
+}
 
 /* Controllo aggiornamenti lato SW (la pagina deve comunque chiamare
    registration.update() a intervalli/ritorno in primo piano: vedi ux-pwa.md).
@@ -134,20 +149,52 @@ function checkForUpdate() {
 self.addEventListener("message", (event) => {
   if (!event.data) return;
   if (event.data.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data.type === "CLEAN_OLD_CACHES") event.waitUntil(cleanOldCaches());
   if (event.data.type === "CHECK_FOR_UPDATE") {
     lastUpdateCheckAt = 0; // richiesta esplicita: niente throttle
     event.waitUntil(checkForUpdate());
   }
 });
 
+async function matchCurrentCaches(request) {
+  const shell = await caches.open(SHELL_CACHE);
+  const runtime = await caches.open(RUNTIME_CACHE);
+  return (await shell.match(request)) || (await runtime.match(request)) || null;
+}
+
 async function handleNavigation(request, url) {
   const scopePath = new URL(self.registration.scope).pathname;
+  const inScope = url.pathname.startsWith(scopePath);
   const isShellPage = url.pathname === scopePath || url.pathname.endsWith("/index.html");
   if (isShellPage) {
-    // Shell cache-first: HTML e asset restano della stessa versione finché
-    // l'utente non conferma l'aggiornamento (niente mix nuovo/vecchio).
-    const shell = await caches.match("./index.html");
+    // Shell cache-first solo dalla cache di QUESTA versione: HTML e asset
+    // restano coerenti finché l'utente non conferma l'aggiornamento.
+    const shell = await matchCurrentCaches("./index.html");
     if (shell) return shell;
+  }
+  const lastSegment = url.pathname.split("/").pop() || "";
+  const hasExtension = /\.[A-Za-z0-9]{1,10}$/.test(lastSegment);
+  if (inScope && !isShellPage && hasExtension) {
+    // Navigazione a un file vero (dispensa PDF in nuova scheda, ecc.):
+    // mai la shell app al posto del file. Prima la cache di questa
+    // versione (offline), poi la rete; offline senza cache = pagina
+    // offline esplicita, non index.html travestita da PDF.
+    const cached = await matchCurrentCaches(request);
+    if (cached) return cached;
+    try {
+      const fresh = await fetch(request);
+      if (fresh && fresh.ok) {
+        try {
+          const runtime = await caches.open(RUNTIME_CACHE);
+          await runtime.put(request, fresh.clone());
+        } catch (_) { /* quota: si continua senza cache */ }
+        return fresh;
+      }
+      return (await matchCurrentCaches("./offline.html")) || fresh;
+    } catch (_) {
+      return (await matchCurrentCaches("./offline.html"))
+        || new Response("", { status: 504, statusText: "Offline e file non in cache" });
+    }
   }
   try {
     const fresh = await fetch(request);
@@ -158,20 +205,22 @@ async function handleNavigation(request, url) {
       }
       return fresh;
     }
-    // 404/5xx su un percorso dentro lo scope: app a pagina singola,
-    // meglio la shell cachata che la pagina di errore dell'hosting.
-    if (url.pathname.startsWith(scopePath)) {
-      const shell = await caches.match("./index.html");
+    // 404/5xx su un percorso senza estensione dentro lo scope: app a
+    // pagina singola, meglio la shell cachata che l'errore dell'hosting.
+    if (inScope && !hasExtension) {
+      const shell = await matchCurrentCaches("./index.html");
       if (shell) return shell;
     }
     return fresh;
   } catch (_) {
-    return (await caches.match("./index.html"))
-      || (await caches.match("./offline.html"))
-      || Response.error();
+    if (inScope && !hasExtension) {
+      return (await matchCurrentCaches("./index.html"))
+        || (await matchCurrentCaches("./offline.html"))
+        || Response.error();
+    }
+    return (await matchCurrentCaches("./offline.html")) || Response.error();
   }
 }
-
 async function handleAsset(event, request) {
   const shell = await caches.open(SHELL_CACHE);
   const runtime = await caches.open(RUNTIME_CACHE);
@@ -202,7 +251,7 @@ async function handleAsset(event, request) {
     return fresh;
   } catch (_) {
     if (request.destination === "document") {
-      return (await caches.match("./offline.html")) || Response.error();
+      return (await matchCurrentCaches("./offline.html")) || Response.error();
     }
     return new Response("", { status: 504, statusText: "Offline e risorsa non in cache" });
   }

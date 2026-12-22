@@ -1,78 +1,77 @@
-# CagliariGPG P2.2.1 — Percorso libero, ripartenza da zero
+# CagliariGPG P2.3.1 — “Semplice”
 
-Versione app **0.4.1-p2.2.1**, schema dati locale **v5**. Web app statica/PWA senza account, backend, notifiche o tracciamento, pensata per l’uso esclusivo su **tablet Android** da parte di uno studente turnista.
+Versione app **0.5.1-p2.3.1**, badge **P2.3.1 · semplice · offline**, cache `cagliari-gpg-p2-3-1-v1`, pacchetto **non pubblicato** (48 file). Web app statica senza account, backend, notifiche o tracciamento, pensata per l’uso esclusivo su **tablet Android** da parte di uno studente turnista.
 
-> **Niente programma regolare e nessuna migrazione dai vecchi progressi.** La P2.2.1 parte da **0%, 0/43 lezioni completate, 43 lezioni da iniziare**. In qualunque momento puoi riprendere da dove eri rimasto, aprire una nuova lezione, scegliere liberamente una materia o fare ripassi suggeriti. Puoi studiare più volte lo stesso giorno oppure fermarti per più giorni: non si crea alcun “debito”.
+Correzioni **Fase 1 + Fase 2** dell’audit completo P2.3. La **Fase 3** (validità delle prove: simulazioni stratificate, cue dei casi, ripassi/filler/retry, completamento/consolidamento, casi “quasi”) **non è inclusa**: finché non è fatta, le prove sono un **allenamento indicativo, non una misura definitiva di preparazione**. Le modalità ufficiali restano non note e i formati di prova sono ipotesi dichiarate.
 
-## Destinazione di pubblicazione decisa
+> **Una Home, una azione, un progresso semplice.** All’apertura la Home **Inizia** si vede subito: lezioni fatte e rimaste, scelta 5/10/15/20/30 minuti e grande pulsante **INIZIA** o **CONTINUA**. Per una lezione nuova la prima attività è leggere il riassunto e premere **Ho letto: fai gli esercizi**; se manca solo la conferma, il pulsante grande dice **LEGGI E CONFERMA: CHIUDI LA LEZIONE**. Puoi fermarti quando vuoi con **Pausa ed esci — è salvato**, sempre visibile in sessione, fare più sessioni lo stesso giorno o saltare giorni senza recuperare niente.
 
-- Repository esistente da sovrascrivere: **`seadreamsardinia/cagliari-gpg`** (app più recente, attualmente P2.1)
+## Destinazione futura (decisa, non ancora pubblicata)
+
+- Repository da sovrascrivere: **`seadreamsardinia/cagliari-gpg`**
 - Sito finale: **https://seadreamsardinia.github.io/cagliari-gpg/**
-- La cartella/ZIP P2.2.1 locale è solo il pacchetto di revisione/consegna: in pubblicazione va caricato **il suo contenuto** nella root di `cagliari-gpg`, sovrascrivendo la P2.1.
-- La vecchia app/repository `seadreamsardinia/cagliari-gpg-concorso` verrà eliminata da Piergiorgio **solo dopo** aver verificato che la P2.2.1 in `cagliari-gpg` è online e funzionante. Non caricare la P2.2.1 in `cagliari-gpg-concorso`.
-- Nessuna pubblicazione è stata fatta dall’agente: Piergiorgio sovrascrive da sé dopo la revisione. Vedi `GUIDA-AGGIORNAMENTO.md`.
+- La cartella/ZIP P2.3.1 locale è solo il pacchetto di revisione: in pubblicazione va caricato **il suo contenuto** (48 file) nella root di `cagliari-gpg`, senza cartella madre.
+- Sequenza sicura: **prima** caricare il contenuto in `seadreamsardinia/cagliari-gpg`, **poi** verificare commit/deployment/titolo/badge da un altro browser o dispositivo, **solo dopo** eliminare i residui della vecchia root, infine riverificare. Vedi `GUIDA-AGGIORNAMENTO.md`.
+- `seadreamsardinia/cagliari-gpg-concorso` va eliminata da Piergiorgio **solo dopo** la verifica sul tablet della P2.3.1 in `cagliari-gpg`. Non caricare la P2.3.1 in `cagliari-gpg-concorso` e non eliminarla prima.
+- Nessuna pubblicazione è stata fatta dall’agente.
 
-## Home: percorso libero
+## Partenza pulita automatica, una sola volta
 
-La Home mostra subito:
+Alla prima apertura riuscita della P2.3.1 da P2.2.1 o precedenti, i vecchi dati CagliariGPG noti sullo stesso indirizzo vengono **ignorati e rimossi automaticamente, senza domande e senza conferme**, ma solo **dopo** che i contenuti sono stati caricati e verificati e la Home è stata mostrata: se i contenuti non si caricano, vecchi dati e vecchie copie offline non vengono distrutti. Si parte da **0/43 lezioni fatte, 43 rimaste**. Nessuna schermata di benvenuto, nessuna card sui dati precedenti, nessuna importazione dei vecchi progressi. Attenzione: la partenza pulita rimuove i vecchi dati CagliariGPG sullo stesso indirizzo, inclusi eventuali progressi della vecchia app concorso nello stesso browser, e le vecchie copie offline CagliariGPG sullo stesso dominio: dopo la prima apertura riuscita non si torna alla vecchia app con i suoi progressi. Dati di altri siti o app non CagliariGPG non vengono toccati. L’avviso della vecchia schermata “i progressi restano salvati” **non vale** per questa transizione.
 
-- **Riprendi da dove eri rimasto** per sessione, diagnosi, simulazione non consegnata, orale o caso a bivi realmente interrotti; se ci sono più attività aperte, le alternative sono elencate. Una simulazione già consegnata non sequestra la ripresa.
-- **Nuova lezione** e scelta libera di materia/lezione.
-- Durata della sessione libera: **5, 10, 15, 20 o 30 minuti**.
-- Avanzamento ponderato, conteggi grezzi e distanza dal completamento.
-- **Ripassi suggeriti** con tetto sostanziale per sessione, riempimento incluso. Se nessun ripasso è in scadenza, l’azione di ripasso è disabilitata e viene suggerita una nuova lezione/sessione libera.
+Se esistono già progressi nuovi validi (P2.3 o P2.3.1, schema dati 6), **non vengono mai azzerati** riaprendo o aggiornando l’app: l’aggiornamento da P2.3 a P2.3.1 conserva i progressi.
 
-Non ci sono in primo piano “Missione di oggi”, obiettivo di 6 giorni a settimana, serie da mantenere o recupero del giorno saltato. XP, badge e mappa restano facoltativi in Progressi.
+## Dopo la partenza pulita: i progressi si conservano
 
-## Le 43 lezioni e criteri onesti
+- Archivio locale **stabile** nel browser (`cagliari_gpg_state`, schema dati 6): le versioni future non cambiano chiave e non azzerano nulla.
+- Migrazioni di schema **automatiche e non distruttive**, passo per passo; prima di migrare, l’app conserva una copia interna dei dati precedenti. Se la copia preventiva non riesce o manca un passo di migrazione, l’archivio **non viene riscritto né normalizzato**: compare un avviso chiaro, i progressi restano intatti e in quell’apertura non vengono salvati nuovi progressi finché non liberi spazio o aggiorni l’app.
+- Dati illeggibili o parziali senza copia valida: **nessun azzeramento silenzioso**. Compare “Progressi non leggibili: non ho cancellato niente”, il dato grezzo resta preservato e non vengono salvati nuovi progressi sopra. Puoi **Ripristina da una copia**, **Scarica i dati illeggibili** per chiedere aiuto, oppure — solo con scelta esplicita e doppia conferma — **Ricomincia da zero**.
+- Dati salvati da una versione più recente non vengono sovrascritti né declassati da una scheda vecchia rimasta aperta.
+- I file dell’app (cache per il funzionamento senza internet) sono separati dai progressi: aggiornare l’app non cancella i dati. Le vecchie cache vengono rimosse solo dopo contenuti verificati e Home mostrata.
+- Aggiornamento pronto: non interrompe mai attività in corso o lavoro non salvato (sessione, prova scritta anche fuori vista, orale anche tra una sezione e l’altra, caso, editor con modifiche, anteprima ripristino aperta e casi equivalenti). Quando è sicuro compare “Aggiornamento pronto. I tuoi progressi restano salvati.” con **Aggiorna ora / Più tardi**; alla riapertura senza attività in corso può applicarsi da solo.
+- Copia dei progressi: **Progressi → Salva una copia dei progressi** e **Ripristina da una copia** con anteprima, unione o sostituzione protetta e annullamento. Copie di versioni precedenti vengono rifiutate; anche una copia salvata da una versione più recente viene rifiutata finché l’app non è aggiornata. La copia è un file leggibile da chi lo apre (nome, note, cronologia; audio escluso): conservala fuori dal tablet, in un posto sicuro, mai nel repository pubblico.
+- Ricominciare da zero è possibile solo da **Altro → Ricomincia da zero** (o dal banner dati illeggibili), con copia preventiva quando leggibile, conferme chiare e procedura atomica: se qualcosa fallisce, lo stato precedente viene ripristinato.
 
-Il percorso usa le **43 sezioni delle 7 dispense**: TULPS/DM 269 6, penale/procedura 7, TUEL 6, amministrativo 6, privacy 6, inglese 6, informatica 6.
+## Un solo browser: Chrome
 
-Una lezione è **Completata** solo se:
+I progressi stanno nel browser in cui apri l’app. Usa **sempre lo stesso browser, preferibilmente Chrome** sul tablet Android, installa l’app e usa **solo la sua icona**. Cambiando browser i progressi sembrano sparire perché stanno nell’altro browser: per spostarli serve la copia salvata da Progressi.
 
-1. hai premuto **“Ho studiato questa sezione”**;
-2. hai affrontato almeno il **70% dei concetti collegati**;
-3. almeno il **60% dei concetti affrontati** ha una risposta corretta;
-4. i casi richiesti sono svolti con esito sufficiente: **20% arrotondato per eccesso, minimo 1, massimo 3**, se presenti.
+Per aprire il link la prima volta: **tocca il link** oppure **incollalo nella barra superiore di Chrome** e premi Invio. Non cercare il nome dell’app in “Cerca con Google”. Prima elimina la vecchia icona, qualunque browser l’abbia creata. Installazione riuscita se: apri dall’icona, vedi badge **P2.3.1 · semplice · offline** e **0/43 lezioni fatte · 43 rimaste**, poi in **modalità aereo** riapri dall’icona, inizi una sessione, rispondi a una domanda e apri una dispensa PDF senza internet.
 
-Se i criteri sono raggiunti ma oltre il **25% dei concetti** è davvero fragile, la lezione è **Da consolidare** e conta 0,75. Il dettaglio mostra concetti fragili, soglia ammessa, eccesso e azione consigliata. Un ripasso ravvicinato programmato (`needsReview`) **non è fragilità**: risposte corrette con sicurezza 1, 2 o 3 non intrappolano la lezione.
+## Come è organizzata
 
-Casi distinti in **solo visti**, **tentati**, **da ripassare** e **svolti con esito sufficiente**. Leggere la soluzione o autovalutarsi “Da ripassare” non conta come caso svolto pieno. Nei bivi, esito insufficiente o errore critico non completa il caso.
+Cinque voci: **Inizia / Lezioni / Prove / Progressi / Altro**. In sessione le cinque voci spariscono apposta: resta **Pausa ed esci — è salvato**, sempre visibile anche scorrendo, in verticale e orizzontale.
 
-## Avanzamento, conteggi e stima sessioni
+- **Inizia:** Home visibile subito, conteggi fatte/rimaste, durata, una sola azione grande. I minuti sono veri solo per una sessione nuova; una ripresa mostra il punto esatto, per esempio **CONTINUA · ATTIVITÀ 3 DI 11**, **CONTINUA LA PROVA SCRITTA · DOMANDA 4 DI 30**, **CONTINUA LA PROVA ORALE COMPLETA · SEZIONE 2 DI 7**. Le alternative sono ordinate per attività più recente e dicono tipo e punto di ripresa; se scegli un’altra attività mentre una sessione è interrotta, l’app chiede conferma prima di metterla da parte.
+- **Lezioni:** materie, 43 lezioni, riassunti, dispense PDF, casi pratici, ripassi e allenamento libero. “Ho letto: fai gli esercizi” conferma lo studio e poi avvia gli esercizi.
+- **Prove:** prova scritta e prova orale di allenamento, inglese ascolta-e-ripeti, informatica pratica. Punteggi indicativi finché la Fase 3 non è fatta.
+- **Progressi:** prima i conteggi semplici (fatte/rimaste), subito sotto la copia dei progressi; dettagli, materie, stima e punti personali chiusi.
+- **Altro:** impostazioni e accessibilità, installazione, avvio rapido, prova iniziale facoltativa e limiti chiusi, ricomincia da zero in fondo.
 
-Home e Progressi mostrano sempre conteggi grezzi: lezioni completate/in corso/da consolidare/da iniziare, concetti consolidati/in consolidamento/fragili/mai incontrati, casi svolti/tentati/da ripassare e percentuali per materia.
+Sessione: lettura riassunto con conferma quando serve, poi domande/caso; ripresa esatta dopo chiusura, interruzione o cambio sezione. Domanda abituale in 3 tocchi: risposta, sicurezza (l’invio parte da solo), **Continua**. Dopo la risposta il focus va su **Continua** e il risultato viene annunciato; schede Casi pratici/Riassunti rapidi/Dispense PDF usano frecce, Home ed End da tastiera/TalkBack.
 
-L’**avanzamento ponderato** è circa **30% lezioni + 55% concetti consolidati + fino a 15% casi**, con peso dei casi proporzionato al loro numero reale in materia: un unico caso non vale 15 punti. La percentuale ha un decimale e **non mostra 100% se resta lavoro**.
+## Contenuti e criteri (invariati)
 
-La stima restante è in **sessioni**, non date. Conta unità di lavoro per concetti, lettura/conferma lezioni e casi, rispetta il minimo matematico e usa, se disponibile, il ritmo reale robusto delle ultime sessioni completate. Da zero, una sessione da 15 minuti è stimata in **66–103 sessioni**, non sotto il minimo matematico di 66.
-
-Completare il corso non equivale a essere pronti per l’esame: readiness, simulazioni e orale restano separati. I preset di simulazione restano **ipotesi** finché Comune/InPA/Commissione non pubblicano numero quesiti, durata, distribuzione, punteggi e penalità.
-
-## Contenuti
-
-- **460 domande/concetti distinti**: 60 per ciascuna materia giuridica/privacy, 80 inglese, 80 informatica.
-- **48 casi pratici** con bivi nativi, rubrica e collegamenti alle dispense. Nella P2.2.1 sono stati rimossi riempitivi riconoscibili nei bivi e i feedback non ripetono la soluzione.
-- 7 dispense PDF, 43 sezioni ricercabili, fonti e spiegazioni dei distrattori.
-- Inglese: TTS e `lang` coerenti con stem italiano/inglese/misto; l’ascolto legge la parte inglese, non istruzioni italiane. Informatica interattiva, urna orale, tema chiaro/scuro/automatico e accessibilità preservati.
-
-## Dati nuovi, ripartenza e backup
-
-- Chiave principale P2.2.1: `cagliari_gpg_p221_state_v5`, con snapshot rotanti A/B pre-riscrittura, verifica di rilettura e copie danneggiate rotanti.
-- Se sullo stesso origin GitHub Pages esistono dati legacy/P0/P1/P2/P2.1, **non vengono caricati né cancellati automaticamente**: la P2.2.1 parte da zero e chiede conferma esplicita della ripartenza. L’azzeramento mirato in Progressi rimuove solo chiavi note CagliariGPG, non dati di altre app sullo stesso origin.
-- L’importazione vecchi JSON resta solo facoltativa in Progressi, non promossa in onboarding/Home: la decisione è ripartire da zero.
-- Backup/export/import dei **nuovi** dati P2.2.1 con validazione profonda, anteprima, merge/sostituzione protetti, dimensione stimata e avviso preventivo. Il backup **non è cifrato**: conservalo fuori dal tablet e non caricarlo mai nel repository pubblico.
-- Multi-tab: salvataggi/import/reset/undo rileggono lo stato esterno; merge quando possibile, annullamento esplicito quando una sostituzione scarterebbe lavoro di un’altra scheda.
-- Audio orale solo locale, cancellabile, non nel backup.
-
-## Tablet e PWA
-
-- Layout tablet Android verticale/orizzontale, badge **“P2.2.1 · percorso libero · offline”**, pulsanti grandi.
-- Manifest orientamento libero; service worker cache `cagliari-gpg-p2-2-1-v1`.
-- Dopo primo caricamento online/installazione, shell, dati, dispense e icone sono disponibili offline. L’aggiornamento PWA richiede conferma.
+- **460 domande**, **48 casi pratici** con scelte, **43 lezioni** dalle **7 dispense** (72 pagine).
+- Lezione completata solo con: studio confermato, almeno 70% delle domande collegate affrontate, almeno 60% con risposta corretta, casi richiesti riusciti (20% arrotondato per eccesso, minimo 1, massimo 3). Oltre il 25% di argomenti da rivedere: “Quasi completata”.
+- Casi distinti: solo letti, provati, da rifare, riusciti. Leggere la soluzione non conta come caso riuscito.
+- Progressi onesti: prima **X/43 e rimaste**; percentuale del corso e stima sessioni solo nei dettagli. Nessuna promessa di prontezza.
+- Inglese con voce del tablet, informatica interattiva, audio orale solo locale e cancellabile, tema/testo grande/contrasto, funzionamento senza internet dopo la prima apertura online, dispense PDF comprese.
 
 ## Struttura e verifiche
 
-`index.html`, `offline.html`, `manifest.webmanifest`, `service-worker.js`, `assets/`, `data/`, `dispense/`, `tests/`, `tools/`, più guida, checklist e istruzioni tablet. `tests/` e `tools/` sono inclusi consapevolmente per trasparenza/manutenibilità, senza dati personali, backup o audio.
+`index.html`, `offline.html`, `manifest.webmanifest`, `service-worker.js`, `assets/`, `data/`, `dispense/`, `tests/`, `tools/`, documenti e `AVVIO-RAPIDO.md` (48 file).
 
-Vedi `tests/p221-corrections-report.md` per audit→fix→test, residui onesti e collaudo richiesto sul tablet reale. Installazione, offline, microfono, voci TTS e TalkBack devono essere confermati sul dispositivo.
+Verifiche locali (dalla root del pacchetto):
+
+```bash
+python3 tools/validate-content.py .
+node tests/run-tests.mjs
+node tests/p21-regressions.mjs
+node tests/p22-regressions.mjs
+node tests/p221-regressions.mjs
+node tests/p23-semplice.mjs
+node tests/p231-fase1-fase2.mjs
+```
+
+Installazione, funzionamento senza internet, voce inglese, microfono e TalkBack vanno confermati sul tablet reale: vedi `CHECKLIST-COLLAUDO.md`. Nulla è pubblicato.

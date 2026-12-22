@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate CagliariGPG P2.2 content, legacy map, lessons schema and local links.
+"""Validate CagliariGPG P2.3 content (460 domande, 48 casi, 43 lezioni), lessons and local links.
 
 Usage: python3 tools/validate-content.py [app-root]
 Exit code 0 only when all blocking checks pass.
@@ -33,19 +33,20 @@ def norm(text: str) -> str:
 questions_doc = load_json("data/questions.json")
 cases_doc = load_json("data/cases.json")
 lessons = load_json("data/lessons.json")
-legacy_doc = load_json("data/legacy-map.json")
 profile = load_json("data/exam-profile.json")
 
 questions = questions_doc.get("questions", [])
 cases = cases_doc.get("cases", [])
-legacy = legacy_doc.get("entries", [])
 
 if len(questions) != 460:
     errors.append(f"Domande/concetti attesi 460, trovati {len(questions)}")
 if len(cases) != 48:
     errors.append(f"Casi attesi 48, trovati {len(cases)}")
-if len(legacy) != 500:
-    errors.append(f"Mapping legacy attesi 500, trovati {len(legacy)}")
+_lesson_sections = sum(len(d.get("sections", [])) for d in lessons.get("dispense", [])) + len(lessons.get("lessons", []))
+if _lesson_sections != 43:
+    errors.append(f"Lezioni attese 43, trovate {_lesson_sections}")
+if len(lessons.get("dispense", [])) != 7:
+    errors.append(f"Dispense attese 7, trovate {len(lessons.get('dispense', []))}")
 
 question_ids = [q.get("id") for q in questions]
 concept_ids = [q.get("conceptId") for q in questions]
@@ -113,27 +114,6 @@ if longest_rate > 0.35:
     errors.append(f"Strategia opzione più lunga {longest_correct}/{len(questions)} = {longest_rate:.1%}, sopra 35%")
 
 by_question = {q.get("id"): q for q in questions}
-legacy_keys = Counter((e.get("edition"), e.get("legacyId")) for e in legacy)
-for edition in ("base", "advanced"):
-    for legacy_id in range(1, 251):
-        if legacy_keys[(edition, legacy_id)] != 1:
-            errors.append(f"Mapping legacy {edition}:{legacy_id} presente {legacy_keys[(edition, legacy_id)]} volte")
-for entry in legacy:
-    q = by_question.get(entry.get("questionId"))
-    if not q:
-        errors.append(f"Mapping {entry.get('edition')}:{entry.get('legacyId')} punta a domanda inesistente")
-        continue
-    if entry.get("conceptId") != q.get("conceptId"):
-        errors.append(f"Mapping {entry.get('edition')}:{entry.get('legacyId')} conceptId incoerente")
-    if entry.get("correctOptionId") != q.get("correctOptionId"):
-        errors.append(f"Mapping {entry.get('edition')}:{entry.get('legacyId')} correctOptionId incoerente")
-    if sorted(entry.get("optionMap", {}).keys()) != ["0", "1", "2", "3"]:
-        errors.append(f"Mapping {entry.get('edition')}:{entry.get('legacyId')} optionMap incompleta")
-    elif sorted(entry["optionMap"].values()) != ["a", "b", "c", "d"]:
-        errors.append(f"Mapping {entry.get('edition')}:{entry.get('legacyId')} optionMap non biunivoca")
-    if entry.get("optionMap", {}).get(str(entry.get("legacyCorrectIndex"))) != entry.get("correctOptionId"):
-        errors.append(f"Mapping {entry.get('edition')}:{entry.get('legacyId')} indice corretto incoerente")
-
 case_ids = [c.get("id") for c in cases]
 if len(set(case_ids)) != len(case_ids):
     errors.append("ID caso duplicati")
@@ -480,7 +460,6 @@ print(f"Concetti/domande: {len(questions)}")
 print(f"Materie: {dict(subjects)}")
 print(f"Casi: {len(cases)} (a bivi nativi: {branching_cases})")
 print(f"Dispense: {len(lessons.get('dispense', []))} (schema lessons v{lessons.get('version', 1)})")
-print(f"Mapping legacy: {len(legacy)}")
 print(f"Opzione più lunga corretta (stretta): {longest_correct}/{len(questions)} = {longest_rate:.1%}")
 for subject, m in length_report.items():
     print(f"Cue {subject}: piu-lunga incl {m['incl_long']}/{m['n']}={m['incl_long']/m['n']:.1%} (stretta {m['strict_long']}), piu-corta incl {m['incl_short']}/{m['n']}={m['incl_short']/m['n']:.1%} (stretta {m['strict_short']}), ranghi {m['ranks']}")

@@ -70,29 +70,27 @@ test("P0.1 fragilità vera oltre 25% resta Da consolidare con soglia/eccesso", (
   assert.equal(after.status, "da-consolidare");
   assert.ok(after.fragileConcepts > after.fragileAllowed);
   assert.ok(after.fragileExcess > 0);
-  assert.ok(after.missing.some((m) => /fragili/i.test(m)));
+  assert.ok(after.missing.some((m) => /rinforza/i.test(m)));
 });
 
-test("P1.1 primo avvio pulito e testi ripartenza/sovrascritta corretti", () => {
+test("P1.1 primo avvio pulito P2.3: 0/43, nessuna conferma, archivio stabile", () => {
   const course = Core.computeCourseProgress(Core.createEmptyState(NOW), lessons, questions, cases, 15);
   assert.equal(course.percent, 0);
   assert.equal(course.lessonsCompleted, 0);
   assert.equal(course.lessonsNotStarted, 43);
   const index = readText("index.html");
   const app = readText("assets/app.js");
-  assert.match(index, /Inizia da zero/);
-  assert.match(index, /0%, 0\/43 lezioni completate e 43 lezioni da iniziare/);
-  assert.doesNotMatch(index, /Hai progressi nella vecchia app|Recupera i progressi/i);
-  assert.match(app, /cagliari_gpg_p221_state_v5/);
-  assert.match(app, /preexistingStateDetected/);
-  assert.match(app, /non sono stati caricati né cancellati/);
+  assert.match(index, /0\/43 lezioni fatte · 43 rimaste/);
+  assert.doesNotMatch(index, /onboarding|Conferma ripartenza|vecchi progressi|Importazione facoltativa/i);
+  assert.match(app, /cagliari_gpg_state/);
+  assert.match(app, /initializeStoredState/);
+  assert.doesNotMatch(app, /preexistingStateDetected|freshStartConfirmedAt/);
   const docs = ["README.md", "GUIDA-AGGIORNAMENTO.md", "CHECKLIST-COLLAUDO.md", "ISTRUZIONI-TABLET-TURNISTA.md"]
     .map(readText).join("\n");
   assert.match(docs, /seadreamsardinia\/cagliari-gpg(?!-concorso)/);
   assert.match(docs, /https:\/\/seadreamsardinia\.github\.io\/cagliari-gpg\//);
-  assert.match(docs, /cagliari-gpg-concorso[\s\S]{0,160}eliminat/i);
+  assert.match(docs, /cagliari-gpg-concorso[\s\S]{0,200}eliminat/i);
   assert.match(docs, /solo dopo/i);
-  assert.doesNotMatch(docs, /da sovrascrivere: \*\*`seadreamsardinia\/cagliari-gpg-concorso`|sovrascrittura in `seadreamsardinia\/cagliari-gpg-concorso`|non toccare.*cagliari-gpg-concorso|vecchia app.*intatta/i);
 });
 
 test("P1.2 stima realistica, sopra floor matematico e monotona", () => {
@@ -295,26 +293,24 @@ test("P1.10 bivi senza riempitivi e inglese TTS/lang coerenti", () => {
   assert.match(readText("assets/app.js"), /englishStemInfo\(question\)\.ttsText/);
 });
 
-test("P1.11 guida pubblicazione root/residui/deployment/offline/reset", () => {
+test("P1.11 guida pubblicazione P2.3: destinazione, partenza pulita, verifica", () => {
   const guide = readText("GUIDA-AGGIORNAMENTO.md");
   for (const needle of [
     "seadreamsardinia/cagliari-gpg",
     "https://seadreamsardinia.github.io/cagliari-gpg/",
-    "root attuale della P2.1",
-    "solo** gli eventuali file/cartelle residui",
     "seadreamsardinia/cagliari-gpg-concorso",
     "index.html",
     "Commit directly to the main branch",
     "pages build and deployment",
-    "CagliariGPG — Percorso libero P2.2.1",
-    "P2.2.1 · percorso libero · offline",
+    "CagliariGPG P2.3.1 — Semplice",
+    "P2.3.1 · semplice · offline",
     "modalità aereo",
-    "0%, 0/43",
-    "43 da iniziare",
-    "solo dopo"
+    "0/43",
+    "43 rimaste",
+    "solo dopo",
+    "Chrome"
   ]) assert.ok(guide.includes(needle), `guida senza ${needle}`);
-  assert.doesNotMatch(guide, /Repository da sovrascrivere: \*\*`seadreamsardinia\/cagliari-gpg-concorso`|cagliari_gpg_quiz|dispensa_1_tulps_dm269/);
-  assert.match(guide, /non\*\* va caricata in `seadreamsardinia\/cagliari-gpg-concorso`/);
+  assert.doesNotMatch(guide, /Conferma ripartenza|Progressi → Azzeramento|Azzeramento mirato/);
 });
 
-console.log(`\n${passed} regressioni P2.2.1 superate`);
+console.log(`\n${passed} regressioni correzioni superate`);

@@ -1,5 +1,7 @@
 # Rapporto correzioni P2.2.1 — audit P2.2 → fix → test
 
+> Documento storico della P2.2.1, superata dalla P2.3 “Semplice”: vedi `tests/p23-semplice-report.md`.
+
 Versione **0.4.1-p2.2.1**, schema v5, cache `cagliari-gpg-p2-2-1-v1`. Pacchetto locale di revisione: **nulla pubblicato dall’agente**.
 
 Destinazione decisa da Piergiorgio: sovrascrittura del repository esistente **`seadreamsardinia/cagliari-gpg`** (app più recente, attualmente P2.1), sito **https://seadreamsardinia.github.io/cagliari-gpg/**. La vecchia app/repository `seadreamsardinia/cagliari-gpg-concorso` sarà eliminata da Piergiorgio solo dopo verifica P2.2.1 online/funzionante in `cagliari-gpg`. Il figlio riparte da zero, senza migrazione P2.1, esclusivamente su tablet Android.

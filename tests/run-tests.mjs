@@ -12,9 +12,7 @@ const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(root, relati
 
 const questions = readJson("data/questions.json").questions;
 const cases = readJson("data/cases.json").cases;
-const legacyMap = readJson("data/legacy-map.json").entries;
 const profile = readJson("data/exam-profile.json");
-const fixture = (name) => readJson(`tests/legacy-fixtures/${name}`);
 
 let passed = 0;
 function test(name, fn) {
@@ -23,108 +21,18 @@ function test(name, fn) {
   console.log(`ok ${passed} - ${name}`);
 }
 
-test("contenuti data-driven: concetti distinti, casi, 500 mapping legacy", () => {
-  // Conteggio finale (460/48) integrato dal coordinatore: qui nessun numero hardcoded.
-  assert.ok(questions.length >= 94, `domande: ${questions.length}`);
-  assert.ok(cases.length >= 30, `casi: ${cases.length}`);
-  assert.equal(legacyMap.length, 500);
+test("contenuti: 460 domande, 48 casi, concetti distinti; vecchi progressi non importabili", () => {
+  assert.equal(questions.length, 460);
+  assert.equal(cases.length, 48);
   assert.equal(new Set(questions.map((q) => q.conceptId)).size, questions.length);
   assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
-});
-
-test("validazione legacy: null, array, corrotto e voci invalide", () => {
-  assert.equal(Core.validateLegacyPayload(fixture("answers-null.json")).ok, false);
-  assert.equal(Core.validateLegacyPayload(fixture("answers-array.json")).ok, false);
-  assert.throws(() => JSON.parse(fs.readFileSync(path.join(root, "tests/legacy-fixtures/corrupt.json"), "utf8")));
-  const invalid = Core.validateLegacyPayload(fixture("base-invalid-entries.json"));
-  assert.equal(invalid.ok, true);
-  assert.equal(invalid.validEntries.length, 1);
-  assert.equal(invalid.invalidEntries.length, 5);
-  assert.equal(Core.validateLegacyPayload(fixture("empty.json")).validEntries.length, 0);
-});
-
-test("analisi Base: corretti/errati per concetto distinto", () => {
-  const state = Core.createEmptyState("2026-12-21T12:00:00.000Z");
-  const analysis = Core.analyzeLegacyImport(
-    [{ fileName: "cagliari_gpg_quiz_base_backup.json", edition: "base", payload: fixture("base-valid.json") }],
-    legacyMap, questions, state
-  );
-  assert.equal(analysis.ok, true);
-  assert.equal(analysis.totals.validAnswers, 3);
-  assert.equal(analysis.totals.concepts, 3);
-  assert.equal(analysis.totals.correctConcepts, 2);
-  assert.equal(analysis.totals.wrongConcepts, 1);
-});
-
-test("analisi Avanzata e importazione entrambi i file", () => {
-  const state = Core.createEmptyState("2026-12-21T12:00:00.000Z");
-  const analysis = Core.analyzeLegacyImport([
-    { fileName: "base.json", edition: "base", payload: fixture("base-valid.json") },
-    { fileName: "avanzato.json", edition: "advanced", payload: fixture("advanced-valid.json") }
-  ], legacyMap, questions, state);
-  assert.equal(analysis.totals.files, 2);
-  assert.equal(analysis.totals.concepts, 6);
-  const result = Core.applyLegacyImport(state, analysis, "merge", "2026-12-21T12:01:00.000Z");
-  assert.equal(result.applied, true);
-  assert.equal(result.state.migrations.length, 2);
-  assert.equal(Object.keys(result.state.concepts).length, 6);
-  assert.deepEqual(result.state.migrations[0].rawPayload, fixture("base-valid.json"));
-});
-
-test("copie in conflitto: concetto instabile e da ripassare", () => {
-  const state = Core.createEmptyState();
-  const analysis = Core.analyzeLegacyImport(
-    [{ fileName: "base.json", edition: "base", payload: fixture("base-conflict.json") }],
-    legacyMap, questions, state
-  );
-  assert.equal(analysis.totals.validAnswers, 2);
-  assert.equal(analysis.totals.concepts, 1);
-  assert.equal(analysis.totals.unstableConcepts, 1);
-  const result = Core.applyLegacyImport(state, analysis, "merge");
-  const concept = Object.values(result.state.concepts)[0];
-  assert.equal(concept.state, "fragile");
-  assert.equal(concept.needsReview, true);
-  assert.equal(concept.legacyCorrect, 1);
-  assert.equal(concept.legacyWrong, 1);
-});
-
-test("idempotenza: stesso file non viene applicato due volte", () => {
-  const state = Core.createEmptyState();
-  const input = [{ fileName: "base.json", edition: "base", payload: fixture("base-valid.json") }];
-  const first = Core.applyLegacyImport(state, Core.analyzeLegacyImport(input, legacyMap, questions, state), "merge");
-  const secondAnalysis = Core.analyzeLegacyImport(input, legacyMap, questions, first.state);
-  assert.equal(secondAnalysis.totals.duplicateFiles, 1);
-  const second = Core.applyLegacyImport(first.state, secondAnalysis, "merge");
-  assert.equal(second.applied, false);
-  assert.deepEqual(second.state, first.state);
-});
-
-test("sostituzione legacy: azzera progressi ma conserva profilo", () => {
-  const state = Core.createEmptyState();
-  state.profile.displayName = "Test";
-  state.attempts.push({ attemptId: "old", conceptId: "x", correct: true });
-  state.concepts.x = { conceptId: "x", attempts: 1 };
-  const analysis = Core.analyzeLegacyImport(
-    [{ fileName: "advanced.json", edition: "advanced", payload: fixture("advanced-valid.json") }],
-    legacyMap, questions, state
-  );
-  const result = Core.applyLegacyImport(state, analysis, "replace");
-  assert.equal(result.state.profile.displayName, "Test");
-  assert.equal(result.state.attempts.length, 0);
-  assert.equal(Object.keys(result.state.concepts).length, 3);
-});
-
-test("annullamento logico: snapshot ripristina stato precedente", () => {
-  const state = Core.createEmptyState();
-  const snapshot = Core.clone(state);
-  const analysis = Core.analyzeLegacyImport(
-    [{ fileName: "base.json", edition: "base", payload: fixture("base-valid.json") }],
-    legacyMap, questions, state
-  );
-  const imported = Core.applyLegacyImport(state, analysis, "merge").state;
-  assert.notDeepEqual(imported, snapshot);
-  assert.deepEqual(Core.clone(snapshot), state);
+  assert.equal(fs.existsSync(path.join(root, "data/legacy-map.json")), false);
+  assert.equal(fs.existsSync(path.join(root, "tests/legacy-fixtures")), false);
+  assert.equal(Core.validateLegacyPayload, undefined);
+  assert.equal(Core.analyzeLegacyImport, undefined);
+  assert.equal(Core.applyLegacyImport, undefined);
+  assert.equal(Core.detectLegacyStorage, undefined);
 });
 
 test("backup: checksum e round-trip merge senza duplicati", () => {
@@ -242,36 +150,28 @@ function p0State() {
   };
 }
 
-test("migrazione stato/backup P0 v2 -> P2.2 v5 senza perdita", () => {
+test("dati precedenti rifiutati; stato nuovo round-trip senza perdita", () => {
   const before = p0State();
-  assert.equal(Core.validateStateShape(before).ok, true);
-  const migrated = Core.migrateState(before, "2026-12-21T09:00:00.000Z");
-  assert.equal(migrated.schemaVersion, 5);
-  assert.equal(migrated.appVersion, "0.4.1-p2.2.1");
-  assert.equal(migrated.attempts.length, 1);
-  assert.equal(migrated.simulations.length, 1);
-  assert.deepEqual(migrated.bookmarks, before.bookmarks);
-  assert.deepEqual(migrated.migrations[0].rawPayload, { answers: { 1: 0 } });
-  assert.deepEqual(migrated.campoExtraP0, { conservare: true });
-  assert.equal(migrated.profile.dailyGoalMinutes, 30); // P2.2: 30 minuti è una durata libera valida
-  assert.equal(migrated.profile.preferredSessionMinutes, 30);
-  assert.equal(migrated.profile.weeklyGoalDays, 6);
-  assert.deepEqual(migrated.missions, []);
-  assert.deepEqual(migrated.diagnostics, []);
-  // seeding SRS prudente
-  assert.equal(migrated.concepts[questions[0].conceptId].srs.dueDate, "2026-12-21"); // fragile: oggi
-  assert.equal(migrated.concepts[questions[1].conceptId].srs.dueDate, "2026-12-23"); // da verificare: +2
-  assert.equal(migrated.concepts[questions[2].conceptId].srs.dueDate, "2026-12-28"); // consolidato: +7
-  assert.ok(migrated.concepts[questions[1].conceptId].mastery <= 0.45);
-  // backup P0 (envelope v2) -> merge in P1
-  const envelope = { format: "cagliari-gpg-backup", schemaVersion: 2, payload: before, checksum: crypto.createHash("sha256").update(Core.canonicalStringify(before)).digest("hex") };
-  const merged = Core.mergeBackupState(Core.createEmptyState(), JSON.parse(JSON.stringify(envelope)).payload, "2026-12-21T09:00:00.000Z");
-  assert.equal(merged.schemaVersion, 5);
-  assert.equal(merged.attempts.length, 1);
-  assert.equal(Object.keys(merged.concepts).length, 3);
-  const mergedTwice = Core.mergeBackupState(merged, before, "2026-12-21T10:00:00.000Z");
+  assert.equal(Core.validateStateShape(before).ok, false);
+  assert.match(Core.validateStateShape(before).errors.join(" "), /versione precedente/);
+  assert.throws(() => Core.migrateState(before, "2026-12-22T09:00:00.000Z"), /versione precedente/);
+  const current = Core.createEmptyState("2026-12-22T09:00:00.000Z");
+  current.profile.displayName = "Test";
+  current.profile.preferredSessionMinutes = 30;
+  current.attempts.push({ attemptId: "a1", questionId: questions[0].id, conceptId: questions[0].conceptId, correct: true, confidence: 4, answeredAt: "2026-12-22T09:00:00.000Z", durationMs: 1000 });
+  current.bookmarks.push(questions[1].conceptId);
+  current.campoExtraFuturo = { conservare: true };
+  const round = Core.migrateState(JSON.parse(JSON.stringify(current)), "2026-12-22T10:00:00.000Z");
+  assert.equal(round.schemaVersion, 6);
+  assert.equal(round.appVersion, "0.5.1-p2.3.1");
+  assert.equal(round.attempts.length, 1);
+  assert.deepEqual(round.bookmarks, current.bookmarks);
+  assert.deepEqual(round.campoExtraFuturo, { conservare: true });
+  assert.equal(round.profile.preferredSessionMinutes, 30);
+  const merged = Core.mergeBackupState(Core.createEmptyState(), round, "2026-12-22T11:00:00.000Z");
+  const mergedTwice = Core.mergeBackupState(merged, round, "2026-12-22T12:00:00.000Z");
   assert.equal(mergedTwice.attempts.length, 1);
-  assert.equal(mergedTwice.simulations.length, 1);
+  assert.equal(mergedTwice.schemaVersion, 6);
 });
 
 test("P1 date Europe/Rome robuste (DST, mezzanotte, fine anno)", () => {
@@ -354,7 +254,7 @@ function assertMissionShape(mission, minutes) {
   assert.equal(mission.items.length, preset.reviews + preset.newFragile + preset.traps + preset.english + preset.cases);
 }
 
-test("P1 missione scenari: vuoto, importato legacy, arretrati con tetto/redistribuzione", () => {
+test("P1 missione scenari: vuoto, arretrati con tetto/redistribuzione", () => {
   // vuoto, tutti i preset
   const empty = Core.createEmptyState("2026-12-21T09:00:00.000Z");
   [5, 10, 15, 20].forEach((minutes) => {
@@ -365,16 +265,6 @@ test("P1 missione scenari: vuoto, importato legacy, arretrati con tetto/redistri
   assert.equal(m15.composition.inglese, 1);
   assert.equal(m15.composition["mini-caso"], 1);
   assert.equal(m15.composition.trabocchetto, 2);
-  // importato legacy
-  const analysis = Core.analyzeLegacyImport([
-    { fileName: "base.json", edition: "base", payload: fixture("base-valid.json") },
-    { fileName: "avanzato.json", edition: "advanced", payload: fixture("advanced-valid.json") }
-  ], legacyMap, questions, empty);
-  const imported = Core.applyLegacyImport(empty, analysis, "merge", "2026-12-21T09:00:00.000Z").state;
-  assert.equal(imported.schemaVersion, 5);
-  Object.values(imported.concepts).forEach((c) => assert.ok(c.srs.dueDate, "SRS seed dopo import legacy"));
-  const missionImported = Core.buildMission({ questions, cases: casesAll, state: imported, dateKey: "2026-12-21", minutes: 15, rng: seededRng(2) });
-  assertMissionShape(missionImported, 15);
   // arretrati: 40 concetti scaduti, tetto 6 ripassi in missione 15, resto redistribuito
   const backlog = Core.createEmptyState("2026-12-01T09:00:00.000Z");
   questions.slice(0, 40).forEach((q, i) => {
@@ -406,7 +296,7 @@ test("P1 statistiche, padronanza, calibrazione, readiness prudente, piano/settim
   }
   stats = Core.computeStats(state, questions, casesAll, "2026-12-21");
   assert.equal(stats.accuracyHistorical, 0.3);
-  assert.match(stats.calibrationNote, /sovrastimare/);
+  assert.match(stats.calibrationNote, /più sicuro di quanto sei/);
   assert.ok(stats.weakTopics.length > 0);
   assert.equal(stats.bySubject.length, 7);
   // piano con data obiettivo
@@ -475,23 +365,25 @@ test("P1 lessons 7 dispense aggiornate, link sezione e mappe complete", () => {
   assert.deepEqual(Core.normalizeLessons(null).dispense, []);
 });
 
-test("smoke UI P2.2: percorso libero/diagnosi/note/orale/bivi/PWA, nessun tracking", () => {
+test("smoke UI P2.3: semplice, 5 voci, nessun benvenuto/tracking", () => {
   const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
-  assert.match(index, /P2\.2\.1 · percorso libero · offline/);
-  assert.match(index, /Percorso libero/);
+  assert.match(index, /CagliariGPG P2\.3\.1 — Semplice/);
+  assert.match(index, /P2\.3\.1 · semplice · offline/);
+  assert.match(index, /0\/43 lezioni fatte · 43 rimaste/);
   assert.match(index, /Nuova lezione/);
-  assert.doesNotMatch(index, /Missione di oggi|Missione quotidiana|6 giorni a settimana/);
-  assert.match(index, /Diagnosi breve/);
-  assert.match(index, /Distanza dal completamento/);
-  assert.match(index, /Urna orale/);
+  assert.match(index, /Pausa ed esci — è salvato/);
+  assert.match(index, /Salva una copia dei progressi/);
+  assert.match(index, /Prova iniziale facoltativa/);
+  assert.match(index, /Prova orale: estrai una domanda/);
+  assert.doesNotMatch(index, /Missione di oggi|Missione quotidiana|6 giorni a settimana|onboarding|Conferma ripartenza|vecchi progressi|Importazione facoltativa/i);
   assert.match(index, /manifest\.webmanifest/);
-  assert.match(index, /Installa app/);
+  assert.match(index, /Installa/);
   assert.doesNotMatch(app, /analytics|gtag|fetch\(["']https?:/);
   assert.doesNotMatch(app, /Notification\.requestPermission|serviceWorker.*push/);
-  assert.match(app, /cagliari_gpg_p2_state_v4/);
-  assert.match(app, /cagliari_gpg_p1_state_v3/); // lettura stato P1, mai cancellato
-  assert.match(app, /cagliari_gpg_p0_state_v2/); // lettura stato P0, mai cancellato
+  assert.match(app, /cagliari_gpg_state/);
+  assert.match(app, /initializeStoredState/);
+  assert.doesNotMatch(app, /preexistingStateDetected|freshStartConfirmedAt|renderOnboarding|legacy-map/);
   assert.match(app, /Segnala possibile errore/);
   assert.match(app, /MediaRecorder/);
   assert.match(app, /mai upload|mai caricata/);
@@ -499,64 +391,28 @@ test("smoke UI P2.2: percorso libero/diagnosi/note/orale/bivi/PWA, nessun tracki
 
 
 /* ================= P2 ================= */
-test("P2 migrazione v3->v4 lossless, XP prudente una tantum, nessuna serie inventata", () => {
-  const v3 = {
-    schemaVersion: 3, appVersion: "0.2.0-p1", createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-20T10:00:00.000Z",
-    profile: { displayName: "Test", dailyGoalMinutes: 15, weeklyGoalDays: 6, targetDate: null },
-    settings: { textSize: "normal", customNextStep: "", highContrast: false, reduceMotion: true },
-    concepts: { [questions[0].conceptId]: { conceptId: questions[0].conceptId, state: "consolidato", attempts: 3, correct: 3, wrong: 0, confidenceSum: 12, srs: { intervalDays: 7, dueDate: "2026-12-28", lapses: 0, streak: 2 } } },
-    attempts: [{ attemptId: "v3-a1", questionId: questions[0].id, conceptId: questions[0].conceptId, correct: true, confidence: 4, answeredAt: "2026-12-20T10:00:00.000Z", durationMs: 20000 }],
-    simulations: [{ id: "sim-v3", submittedAt: "2026-12-19T10:00:00.000Z", questionIds: [questions[0].id], profile: { profileId: "preset-standard", status: "ipotesi" }, result: { score: 21, maxScore: 30, passed: true } }],
-    bookmarks: [questions[1].conceptId],
-    migrations: [{ id: "m1", fingerprint: "base:x:1", rawPayload: { answers: { 1: 2 } } }],
-    diagnostics: [], missions: [{ id: "mis1", dateKey: "2026-12-20", status: "completed", completedAt: "2026-12-20T11:00:00.000Z" }],
-    activeMission: null, activeDiagnosis: null, errorNotes: [], caseReviews: [{ id: "cr1", caseId: cases[0].id, reviewedAt: "2026-12-20T12:00:00.000Z" }],
-    activeSimulation: null, campoExtraV3: { conservare: [1, 2, 3] }
-  };
-  assert.equal(Core.validateStateShape(v3).ok, true);
-  const migrated = Core.migrateState(v3, "2026-12-21T09:00:00.000Z");
-  assert.equal(migrated.schemaVersion, 5);
-  assert.deepEqual(migrated.campoExtraV3, { conservare: [1, 2, 3] });
-  assert.deepEqual(migrated.migrations[0].rawPayload, { answers: { 1: 2 } });
-  assert.equal(migrated.attempts.length, 1);
-  assert.equal(migrated.settings.reduceMotion, true);
-  assert.equal(migrated.settings.soundEnabled, false); // suoni off di default
-  assert.equal(migrated.settings.oralPrepMinutes, 2);
-  assert.equal(migrated.settings.oralExposureMinutes, 4);
-  assert.deepEqual(migrated.oralSessions, []);
-  assert.deepEqual(migrated.branchingCaseRuns, []);
-  assert.deepEqual(migrated.customExamProfiles, []);
-  // XP: 1 concetto corretto*2 + 1 consolidato*5 + 1 missione*15 + 1 simulazione*20 + 1 caso*5 = 47
-  assert.equal(migrated.gamification.migratedXp, 47);
-  assert.equal(migrated.gamification.xp, 47);
-  assert.deepEqual(migrated.gamification.streakRecovery.recoveredDates, []); // nessuna serie inventata
-  assert.equal(migrated.schemaMigrations.length, 1);
-  assert.equal(migrated.schemaMigrations[0].from, 3);
-  // Ri-migrazione v4: nessun doppio XP
-  const again = Core.migrateState(migrated, "2026-12-22T09:00:00.000Z");
-  assert.equal(again.gamification.xp, 47);
-  assert.equal(again.gamification.xpEvents.filter((e) => e.id === "xp-migration-v4").length, 1);
-  // Tetto XP migrato
-  const huge = Core.clone(v3);
-  huge.attempts = Array.from({ length: 500 }, (_, i) => ({ attemptId: `h${i}`, conceptId: `c${i}`, correct: true, answeredAt: "2026-12-20T10:00:00.000Z" }));
-  assert.equal(Core.migrateState(huge, "2026-12-21T09:00:00.000Z").gamification.migratedXp, 400);
-  // Backup v3 e v4 merge senza duplicati (orale/bivi/profili/gamification)
-  const v4 = Core.clone(migrated);
-  v4.oralSessions.push({ id: "oral-1", kind: "materia", prompt: { title: "T" }, result: { percent: 0.8 }, completedAt: "2026-12-21T10:00:00.000Z", nextReviewDate: "2026-12-28" });
-  v4.branchingCaseRuns.push({ id: "br-1", caseId: cases[0].id, title: cases[0].title, status: "completed", result: { percent: 1, criticalCount: 0 }, criticalErrors: [], completedAt: "2026-12-21T11:00:00.000Z" });
-  v4.customExamProfiles.push(Core.normalizeExamProfile({ profileId: "mio", label: "Mio", questionCount: 15, durationMinutes: 18, passingScore: 10.5, distribution: { tulps: 4, penale: 3, tuel: 2, amministrativo: 2, privacy: 2, inglese: 1, informatica: 1 }, updatedAt: "2026-12-21T10:00:00.000Z" }));
-  v4.selectedExamProfileId = "mio";
-  const merged = Core.mergeBackupState(Core.createEmptyState(), v4, "2026-12-21T12:00:00.000Z");
-  const mergedTwice = Core.mergeBackupState(merged, v4, "2026-12-21T13:00:00.000Z");
+test("P2.3 schemi precedenti rifiutati; merge copia nuova orale/casi/impostazioni prova/punti", () => {
+  for (const schemaVersion of [2, 3, 4, 5]) {
+    const old = Core.createEmptyState("2026-12-22T09:00:00.000Z");
+    old.schemaVersion = schemaVersion;
+    assert.throws(() => Core.migrateState(old, "2026-12-22T09:00:00.000Z"), /versione precedente/);
+  }
+  const incoming = Core.createEmptyState("2026-12-22T09:00:00.000Z");
+  incoming.attempts.push({ attemptId: "a1", questionId: questions[0].id, conceptId: questions[0].conceptId, correct: true, confidence: 4, answeredAt: "2026-12-22T09:00:00.000Z", durationMs: 1000 });
+  incoming.oralSessions.push({ id: "oral-1", kind: "materia", prompt: { title: "T" }, result: { percent: 0.8 }, completedAt: "2026-12-22T10:00:00.000Z", nextReviewDate: "2026-12-28" });
+  incoming.branchingCaseRuns.push({ id: "br-1", caseId: cases[0].id, title: cases[0].title, status: "completed", result: { percent: 1, criticalCount: 0 }, criticalErrors: [], completedAt: "2026-12-22T11:00:00.000Z" });
+  incoming.customExamProfiles.push(Core.normalizeExamProfile({ profileId: "mio", label: "Mio", questionCount: 15, durationMinutes: 18, passingScore: 10.5, distribution: { tulps: 4, penale: 3, tuel: 2, amministrativo: 2, privacy: 2, inglese: 1, informatica: 1 }, updatedAt: "2026-12-22T10:00:00.000Z" }));
+  incoming.selectedExamProfileId = "mio";
+  const awarded = Core.awardXp(incoming, { type: "mission", sourceKey: "2026-12-22", reason: "Sessione completata" }, "2026-12-22T12:00:00.000Z");
+  const merged = Core.mergeBackupState(Core.createEmptyState(), awarded.state, "2026-12-22T13:00:00.000Z");
+  const mergedTwice = Core.mergeBackupState(merged, awarded.state, "2026-12-22T14:00:00.000Z");
   assert.equal(mergedTwice.oralSessions.length, 1);
   assert.equal(mergedTwice.branchingCaseRuns.length, 1);
   assert.equal(mergedTwice.customExamProfiles.length, 1);
   assert.equal(mergedTwice.selectedExamProfileId, "mio");
-  assert.equal(mergedTwice.gamification.xp, 47); // evento migrazione deduplicato
+  assert.equal(mergedTwice.gamification.xp, awarded.state.gamification.xp);
   assert.equal(mergedTwice.attempts.length, 1);
-  const mergedV3 = Core.mergeBackupState(Core.createEmptyState(), v3, "2026-12-21T12:00:00.000Z");
-  assert.equal(mergedV3.schemaVersion, 5);
-  assert.equal(mergedV3.gamification.xp, 47);
+  assert.equal(mergedTwice.schemaVersion, 6);
 });
 
 test("P2 profili esame: preset, inglese/informatica separabili/escludibili, penalità, validazione banca", () => {
@@ -786,7 +642,7 @@ test("P2 gamification: XP anti-abuso/tetti/diminishing, gradi, badge, mappa, mis
   assert.equal(evaluation.complete, true);
 });
 
-test("P2 PWA statica: manifest, icone PNG 192/512/maskable, service worker, offline, percorsi relativi", () => {
+test("P2.3 installazione statica: manifest, icone PNG 192/512/maskable, service worker, offline, percorsi relativi", () => {
   const manifest = readJson("manifest.webmanifest");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./index.html");
@@ -806,7 +662,7 @@ test("P2 PWA statica: manifest, icone PNG 192/512/maskable, service worker, offl
     assert.ok(fs.existsSync(path.join(root, icon.src)), icon.src);
   });
   const sw = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.match(sw, /CACHE_VERSION = "cagliari-gpg-p2-2-1-v\d+"/);
+  assert.match(sw, /CACHE_VERSION = "cagliari-gpg-p2-3-1-v\d+"/);
   ["index.html", "offline.html", "manifest.webmanifest", "assets/app.css", "assets/app.js",
    "data/questions.json", "data/cases.json", "data/lessons.json", "data/exam-profiles.json",
    "assets/icons/icon-192.png", "assets/icons/icon-maskable-512.png"].forEach((asset) => {
@@ -826,7 +682,8 @@ test("P2 PWA statica: manifest, icone PNG 192/512/maskable, service worker, offl
   const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
   assert.match(app, /beforeinstallprompt/);
   assert.match(app, /serviceWorker\.register\("service-worker\.js"/);
-  assert.match(app, /Aggiorna ora|Nuova versione/);
+  assert.match(app, /Aggiorna ora/);
+  assert.doesNotMatch(sw, /legacy-map/);
 });
 
 test("P2 scala sintetica 460 domande/48 casi: selezione, missione, diagnosi, orale, statistiche", () => {
