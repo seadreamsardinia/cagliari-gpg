@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate CagliariGPG P2.1 content, legacy map, lessons schema and local links.
+"""Validate CagliariGPG P2.2 content, legacy map, lessons schema and local links.
 
 Usage: python3 tools/validate-content.py [app-root]
 Exit code 0 only when all blocking checks pass.

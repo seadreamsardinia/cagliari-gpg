@@ -1,5 +1,8 @@
 # CagliariGPG P2.1 — Rapporto correzioni (audit → fix → test)
 
+> Documento storico della versione indicata; per P2.2.1 vedi `tests/p221-corrections-report.md`.
+
+
 Data: 21 dicembre 2026 · Versione: 0.3.1-p2.1 · Schema dati: v4 invariato.
 Base: audit pre-consegna P2 (NO-GO consegna definitiva) + roadmap v1.1 residui Fase 0–5.
 Verifiche rieseguite dal coordinatore sul pacchetto finale: validatore contenuti, 29 test esistenti adattati, 59 regressioni P2.1 (`tests/p21-regressions.mjs`), `node --check` app/service worker, smoke HTTP locale, ZIP estratto con test rieseguiti. Non dichiarati: collaudo Android reale, installazione/offline reale, microfono/TTS/TalkBack reali (checklist in `CHECKLIST-COLLAUDO.md`).

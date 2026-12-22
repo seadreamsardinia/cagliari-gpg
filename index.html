@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="CagliariGPG P2.1: studio per il concorso Guardia Particolare Giurata del Comune di Cagliari, con missione quotidiana, ripasso programmato, simulazioni con profili esame, urna orale, ascolto inglese, informatica interattiva, casi a bivi, PWA offline e gamification personale. Dati solo sul dispositivo.">
+  <meta name="description" content="CagliariGPG P2.2.1 Percorso libero: studio per il concorso Guardia Particolare Giurata del Comune di Cagliari, pensato per turnisti su tablet Android. Lezioni avviabili e riprendibili in qualunque momento, progressi e distanza dal completamento, ripassi senza debito, simulazioni, urna orale, casi a bivi e PWA offline. Dati solo sul dispositivo.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#123c5a">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d151c">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <title>CagliariGPG — Studio P2.1</title>
+  <title>CagliariGPG — Percorso libero P2.2.1</title>
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -29,7 +29,7 @@
         <h1>CagliariGPG</h1>
       </div>
     </div>
-    <p class="version-badge">P2.1 · dati locali · offline</p>
+    <p class="version-badge">P2.2.1 · percorso libero · offline</p>
   </header>
 
   <main id="main" class="app-main" tabindex="-1">
@@ -38,62 +38,82 @@
 
     <section id="view-home" class="view" aria-labelledby="home-title" hidden>
       <section id="onboarding" class="card notice-card" aria-labelledby="onboarding-title" data-onboarding>
-        <p class="eyebrow">Primo avvio · 2 minuti</p>
-        <h2 id="onboarding-title" tabindex="-1">Inizia da qui, senza perdere i vecchi progressi</h2>
+        <p class="eyebrow">Primo avvio · ripartenza da zero</p>
+        <h2 id="onboarding-title" tabindex="-1">Inizia da zero, senza programma regolare</h2>
         <ol class="onboarding-steps">
-          <li><strong>Recupera i progressi vecchi</strong> (se li hai): importazione guidata con anteprima, niente viene modificato prima della tua conferma.</li>
+          <li><strong>Verifica la partenza:</strong> 0%, 0/43 lezioni completate e 43 lezioni da iniziare. I vecchi progressi non vengono importati.</li>
           <li><strong>Diagnosi breve facoltativa</strong> (14 attività): serve a partire dal tuo livello reale, non è un esame.</li>
-          <li><strong>Missione di oggi</strong>: 15 minuti consigliati, 6 giorni a settimana. Puoi interrompere e riprendere.</li>
-          <li><strong>Installa l’app</strong> e fai la prima apertura online: dopo funziona anche offline. Esporta un backup ogni settimana.</li>
+          <li><strong>Percorso libero</strong>: inizia una nuova lezione o riprendi quella in corso in qualunque momento, per 5–30 minuti.</li>
+          <li><strong>Installa l’app sul tablet</strong> e fai la prima apertura online: dopo funziona anche offline. Esporta regolarmente un backup dei nuovi progressi fuori dal tablet.</li>
         </ol>
         <div class="action-row">
-          <button class="button primary" type="button" data-go="progress">Recupera i progressi vecchi</button>
-          <button class="button" type="button" data-action="onboarding-diagnosis">Fai la diagnosi</button>
+          <button class="button primary" type="button" data-action="onboarding-diagnosis">Fai la diagnosi</button>
           <button class="button" type="button" data-action="onboarding-dismiss">Ho capito, nascondi</button>
         </div>
-        <p class="muted">Nessun account e nessun tracciamento: progressi e registrazioni restano solo su questo dispositivo.</p>
+        <p class="muted">Nessun account e nessun tracciamento: i nuovi progressi restano solo su questo tablet finché non esporti un backup.</p>
+      </section>
+
+      <section id="fresh-start-card" class="card notice-card" aria-labelledby="fresh-start-title" hidden>
+        <h3 id="fresh-start-title">Dati di una versione precedente trovati</h3>
+        <p>Su questo sito esistono dati di una versione precedente. <strong>Non sono stati caricati né cancellati</strong>: la P2.2.1 è partita da zero. Conferma la ripartenza e verifica 0%, 0/43 lezioni e 43 da iniziare. Non cancellare genericamente i dati del sito dal browser: sullo stesso indirizzo GitHub Pages possono esserci altre app.</p>
+        <div class="action-row">
+          <button class="button primary" type="button" id="fresh-start-confirm">Conferma ripartenza da zero</button>
+          <button class="button" type="button" data-go="settings">Vai ad azzeramento mirato</button>
+        </div>
       </section>
 
       <div class="hero card">
-        <p class="eyebrow">Studio personale · 15–20 minuti</p>
-        <h2 id="home-title" tabindex="-1">Oggi si riparte dai progressi veri</h2>
-        <p id="home-summary">Concetti distinti verificati, domande riprovabili, simulazioni, urna orale e casi a bivi.</p>
+        <p class="eyebrow">Percorso libero · pensato per turnisti</p>
+        <h2 id="home-title" tabindex="-1">Riprendi quando puoi</h2>
+        <p id="home-summary">Nessun programma regolare: inizia una lezione, interrompila e riprendila in qualunque momento.</p>
+        <div id="course-progress-summary" class="course-progress-summary" aria-live="polite"></div>
+        <fieldset class="duration-picker">
+          <legend>Quanto tempo hai adesso?</legend>
+          <div class="duration-options" role="radiogroup" aria-label="Durata della sessione">
+            <label><input type="radio" name="session-minutes" value="5">5 min</label>
+            <label><input type="radio" name="session-minutes" value="10">10 min</label>
+            <label><input type="radio" name="session-minutes" value="15" checked>15 min</label>
+            <label><input type="radio" name="session-minutes" value="20">20 min</label>
+            <label><input type="radio" name="session-minutes" value="30">30 min</label>
+          </div>
+        </fieldset>
+        <div class="action-row hero-actions">
+          <button class="button primary large-action" type="button" id="hero-resume">Riprendi da dove eri rimasto</button>
+          <button class="button large-action" type="button" id="hero-new-lesson">Nuova lezione</button>
+        </div>
+        <div id="resume-alternatives" class="action-row" aria-live="polite"></div>
         <div class="action-row">
-          <button class="button primary" type="button" id="hero-mission">Missione di oggi</button>
-          <button class="button" type="button" data-go="study">Studia libero</button>
+          <button class="button" type="button" id="hero-review">Ripassi suggeriti</button>
           <button class="button" type="button" data-go="simulation">Simulazione</button>
           <button class="button" type="button" data-go="oral">Urna orale</button>
         </div>
+        <p class="muted">Puoi fare più sessioni nello stesso giorno o restare fermo più giorni: i progressi restano salvati e non si crea alcun debito da recuperare.</p>
       </div>
 
-      <section id="import-callout" class="card notice-card" aria-labelledby="import-callout-title">
-        <h3 id="import-callout-title">Hai progressi nella vecchia app?</h3>
-        <p>Importa uno o entrambi i JSON Base/Avanzata. Vedrai un’anteprima prima di modificare qualsiasi dato: l’azione consigliata è <strong>Unisci</strong>, non sostituire.</p>
-        <div id="legacy-detect" class="legacy-detect" role="status" hidden>
-          <p id="legacy-detect-text"><strong>Progressi vecchi trovati su questo dispositivo.</strong> Puoi importarli con anteprima: le vecchie chiavi non vengono cancellate.</p>
-          <div class="action-row">
-            <button class="button primary" type="button" data-action="legacy-detect-import">Mostra anteprima importazione</button>
-            <button class="button" type="button" data-action="legacy-detect-dismiss">Non ora</button>
-          </div>
-        </div>
-        <div class="action-row">
-          <button class="button" type="button" data-go="progress">Recupera i progressi da file JSON</button>
-        </div>
-      </section>
-
       <section class="card" aria-labelledby="dashboard-title">
-        <div class="section-heading"><h3 id="dashboard-title">Percorso personale</h3><button class="text-button" type="button" data-go="progress">Mappa, badge e sfide</button></div>
+        <div class="section-heading"><h3 id="dashboard-title">Distanza dal completamento</h3><button class="text-button" type="button" data-go="progress">Dettagli progressi</button></div>
         <div id="home-dashboard"></div>
       </section>
 
-      <section class="card" aria-labelledby="mission-title">
-        <div class="section-heading"><h3 id="mission-title">Missione quotidiana</h3><span id="mission-badge" class="pill"></span></div>
-        <div id="mission-summary"></div>
+      <section class="card" aria-labelledby="lessons-title">
+        <div class="section-heading"><h3 id="lessons-title">Lezioni del percorso</h3><span id="lessons-badge" class="pill"></span></div>
+        <p class="muted">43 lezioni in ordine consigliato, ma puoi scegliere liberamente materia e lezione. Aprire il PDF non completa una lezione: servono studio confermato e attività collegate.</p>
+        <label class="search-label">Mostra materia
+          <select id="lesson-subject-filter">
+            <option value="">Tutte le materie</option>
+          </select>
+        </label>
+        <div id="lesson-detail" aria-live="polite"></div>
+        <div id="lesson-list" class="lesson-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="review-title">
+        <h3 id="review-title">Ripassi suggeriti</h3>
+        <div id="review-summary"></div>
         <div class="action-row">
-          <button class="button primary" type="button" id="mission-start">Inizia missione</button>
-          <button class="button" type="button" id="mission-restart" hidden>Rigenera missione</button>
+          <button class="button primary" type="button" id="review-start">Avvia sessione di ripasso</button>
         </div>
-        <p class="muted">Composizione adattiva senza concetti duplicati: ripassi scaduti, nuovi/fragili, trabocchetti, mini-caso e micro-inglese. Interrompi pure: riprendi da dove eri rimasto.</p>
+        <p class="muted">I ripassi sono suggerimenti basati su errori e fragilità, con un tetto per sessione. Saltare giorni non crea arretrati da smaltire tutti insieme.</p>
       </section>
 
       <section class="card" aria-labelledby="diagnosis-title">
@@ -105,15 +125,15 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="plan-title">
-        <div class="section-heading"><h3 id="plan-title">Piano di studio</h3><button class="text-button" type="button" data-go="settings">Modifica</button></div>
-        <div id="plan-summary"></div>
-        <div id="week-view" class="week-view" aria-label="Vista settimana"></div>
+      <section class="card" aria-labelledby="readiness-title">
+        <h3 id="readiness-title">Preparazione, distinta dal completamento</h3>
+        <div id="readiness-summary"></div>
+        <p class="muted">Completare le lezioni non equivale automaticamente a essere pronti: simulazioni, casi e orale restano verifiche separate. I preset scritti sono ipotetici finché le modalità ufficiali non saranno pubblicate.</p>
       </section>
 
       <section class="card" aria-labelledby="stats-title">
         <div class="section-heading">
-          <h3 id="stats-title">Progressi reali</h3>
+          <h3 id="stats-title">Progressi per materia</h3>
           <button class="text-button" type="button" data-go="progress">Dettagli</button>
         </div>
         <div id="home-stats" class="stat-grid"></div>
@@ -132,7 +152,7 @@
       <div class="card">
         <p class="eyebrow">Quiz riprovabile</p>
         <h2 id="study-title" tabindex="-1">Studia per concetti</h2>
-        <p>Le opzioni vengono mescolate a ogni tentativo. Missione e diagnosi si svolgono qui; dopo il feedback vedrai fonte, sezione di dispensa pertinente e prossima scadenza di ripasso.</p>
+        <p>Le opzioni vengono mescolate a ogni tentativo. Lezioni, ripassi liberi e diagnosi si svolgono qui; dopo il feedback vedrai fonte, sezione di dispensa pertinente e prossima scadenza di ripasso.</p>
         <form id="study-form" class="form-grid">
           <label>
             Modalità
@@ -291,8 +311,13 @@
         <div id="migration-status"></div>
       </div>
 
+      <section class="card" aria-labelledby="course-detail-title">
+        <h3 id="course-detail-title">Completamento del corso</h3>
+        <div id="course-detail"></div>
+      </section>
+
       <section class="card" aria-labelledby="gamification-title">
-        <h3 id="gamification-title">Percorso: XP, gradi, badge e mappa di Cagliari</h3>
+        <h3 id="gamification-title">Motivazione personale facoltativa: XP, gradi, badge e mappa</h3>
         <div id="gamification-dashboard"></div>
       </section>
 
@@ -312,8 +337,8 @@
       </section>
 
       <section class="card" aria-labelledby="legacy-import-title">
-        <h3 id="legacy-import-title">Recupera i vecchi JSON</h3>
-        <p>Seleziona uno o due file esportati dalle vecchie app. Il formato legacy non contiene l’edizione: dovrai confermare Base o Avanzata per ciascun file e controllare l’anteprima. Importa solo file tuoi: non importare backup o codici ricevuti da altre persone.</p>
+        <h3 id="legacy-import-title">Importazione facoltativa vecchi JSON</h3>
+        <p><strong>Non prevista per la ripartenza da zero.</strong> Usa questa funzione solo se decidi esplicitamente di importare vecchi file tuoi. Il formato legacy non contiene l’edizione: dovrai confermare Base o Avanzata e controllare l’anteprima. Non importare backup o codici ricevuti da altre persone.</p>
         <label class="file-label">
           File JSON legacy
           <input id="legacy-files" type="file" accept=".json,application/json" multiple>
@@ -328,8 +353,8 @@
 
       <section class="card" aria-labelledby="backup-title">
         <h3 id="backup-title">Backup nuovo formato</h3>
-        <p class="preview-box warning"><strong>Attenzione:</strong> il backup è un file JSON <strong>non cifrato</strong> e contiene nome, note e cronologia di studio. Conservalo in un posto sicuro, fuori dal telefono, e non inviarlo a terzi.</p>
-        <p>Il backup P2 (schema v4) contiene progressi, tentativi, missioni, diagnosi, simulazioni con snapshot del profilo, profili esame, orale, casi a bivi, XP/badge/mappa/sfide, segnalibri, note, migrazioni e impostazioni, con checksum SHA-256. I backup P0 (v2) e P1 (v3) vengono migrati senza perdita; le registrazioni audio non sono nel backup.</p>
+        <p class="preview-box warning"><strong>Attenzione:</strong> il backup è un file JSON <strong>non cifrato</strong> e contiene nome, note e cronologia di studio. Conservalo in un posto sicuro, fuori dal tablet, e non inviarlo a terzi.</p>
+        <p>Il backup P2.2.1 (schema v5) protegge i <strong>nuovi progressi</strong>: lezioni, tentativi, sessioni, diagnosi, simulazioni, profili esame, orale, casi, XP/badge/mappa/sfide, segnalibri, note e impostazioni, con checksum SHA-256. Le registrazioni audio non sono nel backup. L’app conserva anche copie locali di sicurezza a rotazione, ma non sostituiscono il backup fuori dal tablet.</p><p id="backup-size" class="muted" aria-live="polite"></p>
         <div class="action-row">
           <button id="export-backup" class="button primary" type="button">Esporta backup</button>
           <label class="button file-button">
@@ -341,7 +366,7 @@
       </section>
 
       <section class="card" aria-labelledby="history-title">
-        <h3 id="history-title">Cronologia: tentativi, missioni, diagnosi, simulazioni, orale, casi a bivi</h3>
+        <h3 id="history-title">Cronologia: lezioni, sessioni, tentativi, diagnosi, simulazioni, orale e casi</h3>
         <div id="history-list"></div>
       </section>
     </section>
@@ -356,32 +381,20 @@
             <input id="setting-name" type="text" autocomplete="name" maxlength="60">
           </label>
           <label>
-            Missione quotidiana
+            Durata preferita della sessione libera
             <select id="setting-goal">
               <option value="5">5 minuti</option>
               <option value="10">10 minuti</option>
-              <option value="15">15 minuti (consigliata)</option>
+              <option value="15">15 minuti</option>
               <option value="20">20 minuti</option>
+              <option value="30">30 minuti</option>
             </select>
           </label>
-          <label>
-            Giorni di studio a settimana
-            <select id="setting-weekly-days">
-              <option value="3">3 giorni</option>
-              <option value="4">4 giorni</option>
-              <option value="5">5 giorni</option>
-              <option value="6">6 giorni (consigliato)</option>
-              <option value="7">7 giorni</option>
-            </select>
-          </label>
-          <label>
-            Data obiettivo (facoltativa)
-            <input id="setting-target-date" type="date">
-          </label>
+          <p class="muted">Nessun obiettivo giornaliero o settimanale: la durata è solo il punto di partenza quando apri l’app. Puoi cambiarla ogni volta dalla Home.</p>
           <label>
             Tema
             <select id="setting-theme" name="theme">
-              <option value="auto">Automatico (segue il telefono)</option>
+              <option value="auto">Automatico (segue il tablet)</option>
               <option value="light">Chiaro</option>
               <option value="dark">Scuro</option>
             </select>
@@ -418,19 +431,19 @@
 
       <section class="card danger-zone" aria-labelledby="reset-title">
         <h3 id="reset-title">Azzera i progressi locali</h3>
-        <p>Prima dell’azzeramento verrà scaricato un backup completo. L’operazione non modifica i file JSON già esportati.</p>
+        <p>Prima dell’azzeramento verrà scaricato un backup dei dati P2.2.1 attuali. Vengono rimossi solo i dati noti CagliariGPG di questa app e delle versioni precedenti sullo stesso sito: non altre app sullo stesso origin GitHub Pages. Dopo l’azzeramento verifica 0%, 0/43 lezioni e 43 da iniziare.</p>
         <button id="reset-progress" class="button danger" type="button">Scarica backup e azzera</button>
       </section>
 
       <section class="card" aria-labelledby="about-title">
-        <h3 id="about-title">Limiti e garanzie della P2.1</h3>
+        <h3 id="about-title">Limiti e garanzie della P2.2.1</h3>
         <ul>
           <li>Banca dati data-driven: l’app si adatta al numero di concetti/casi verificati presenti nei JSON.</li>
           <li>Preset di simulazione ipotetici finché le modalità ufficiali non saranno spiegate: il profilo ufficiale si crea con fonte, data e istruzioni.</li>
           <li>Nessun account, backend, notifica o tracciamento. Sfide solo tramite codice locale condiviso a mano.</li>
           <li>Offline completo dopo la prima apertura online (PWA). Aggiornamenti solo dopo tua conferma; tema chiaro/scuro/automatico e testo grande uniforme in Impostazioni.</li>
           <li>Ascolto inglese con la sintesi vocale del dispositivo (se una voce inglese è disponibile) e informatica interattiva con ordinamento azioni e scenari, nella sezione Studia.</li>
-          <li>XP, badge e mappa sono motivazione personale: non bloccano contenuti e non misurano la probabilità di superamento.</li>
+          <li>XP, badge e mappa sono motivazione personale facoltativa: non bloccano contenuti, non impongono un calendario e non misurano la probabilità di superamento.</li>
           <li>Audio orale facoltativo e solo locale: non viene caricato né incluso nel backup.</li>
           <li>La readiness e i report orali sono qualitativi e prudenti, non previsioni ufficiali.</li>
         </ul>
@@ -439,7 +452,7 @@
   </main>
 
   <nav class="bottom-nav" aria-label="Navigazione principale">
-    <button type="button" data-nav="home" aria-label="Oggi: missione e piano" aria-current="page"><span aria-hidden="true">⌂</span>Oggi</button>
+    <button type="button" data-nav="home" aria-label="Percorso libero: lezioni e progressi" aria-current="page"><span aria-hidden="true">⌂</span>Percorso</button>
     <button type="button" data-nav="study" aria-label="Studia: quiz, inglese e informatica"><span aria-hidden="true">?</span>Studia</button>
     <button type="button" data-nav="simulation" aria-label="Simula: simulazione scritta"><span aria-hidden="true">◷</span>Simula</button>
     <button type="button" data-nav="oral" aria-label="Orale: urna e simulazione orale"><span aria-hidden="true">🎙</span>Orale</button>

@@ -1,37 +1,46 @@
-# Checklist collaudo telefono — CagliariGPG P2.1
+# Checklist collaudo tablet — CagliariGPG P2.2.1
 
-Da completare sul telefono Android del figlio (Chrome) dopo l'aggiornamento GitHub. Segnare ogni voce; se una fallisce, annotare schermata e messaggio e non cancellare dati senza backup.
+Da provare sul **tablet Android reale**, verticale e orizzontale, dopo la sovrascrittura in `seadreamsardinia/cagliari-gpg`. Segna solo ciò che hai visto davvero; se qualcosa non torna fai uno screenshot e non cancellare genericamente dati del sito.
 
-## Apertura e aggiornamento
-- [ ] Aperto il link corretto https://seadreamsardinia.github.io/cagliari-gpg/ (non la vecchia app).
-- [ ] Badge "P2.1 · dati locali · offline" visibile; progressi P2 presenti (concetti/XP/missioni).
-- [ ] App installata da Chrome (menu ⋮ → Installa app / Aggiungi a schermata Home) e icona presente.
-- [ ] Prima apertura online completa; poi modalità aereo e riapertura offline funzionante (quiz, casi, PDF).
+## Pubblicazione e ripartenza da zero
 
-## Dati
-- [ ] Se progressi vecchi sullo stesso telefono: proposta di rilevamento legacy mostrata, anteprima corretta, importazione con **Unisci** e riepilogo coerente; vecchie chiavi non cancellate.
-- [ ] Import JSON reali Base/Avanzata in anteprima (se applicabile), conferma edizione corretta.
-- [ ] Backup esportato (avviso "non cifrato" mostrato), conservato fuori dal telefono e reimportato in anteprima senza sostituzione.
+- [ ] Repository aggiornato: `seadreamsardinia/cagliari-gpg`; root confrontata con la P2.1 e senza residui non più presenti nel pacchetto P2.2.1.
+- [ ] Deployment GitHub Pages completato con successo.
+- [ ] Chrome apre https://seadreamsardinia.github.io/cagliari-gpg/ .
+- [ ] Titolo **CagliariGPG — Percorso libero P2.2.1** e badge **P2.2.1 · percorso libero · offline** visibili.
+- [ ] Se compare card dati precedenti, conferma ripartenza da zero; nessun recupero vecchi progressi in Home/onboarding.
+- [ ] Home verifica: **0%**, **0/43 lezioni completate**, **43 da iniziare**, 0/460 concetti consolidati, 0/48 casi svolti.
+- [ ] Se i valori non sono zero, azzeramento mirato in Progressi e nuova verifica 0%, 0/43, 43 da iniziare; nessuna cancellazione generica dati sito.
+- [ ] Installazione/aggiornamento da Chrome e apertura dall’icona.
+- [ ] Modalità aereo: Home, una lezione, una domanda e un PDF si aprono offline.
+- [ ] Solo dopo queste verifiche: eliminazione della vecchia app/repository `seadreamsardinia/cagliari-gpg-concorso` da parte di Piergiorgio.
 
-## Studio
-- [ ] Onboarding primo avvio chiaro e nascondibile; diagnosi 14 attività completata o saltata.
-- [ ] Missione di oggi avviata, interrotta e ripresa; sicurezza richiesta esplicitamente (nessuna preselezione).
-- [ ] Feedback con fonte visibile e link alla sezione dispensa con pagina corretta; PDF apribile online e offline.
-- [ ] Ascolto inglese: voce inglese presente o fallback dichiarato; play/pausa/ferma funzionano; velocità regolabile.
-- [ ] Informatica interattiva: un ordinamento e uno scenario completati, feedback comprensibile anche con TalkBack (pulsanti Su/Giù).
+## Percorso libero turnista
 
-## Simulazione e orale
-- [ ] Simulazione breve: timer, contrassegni, avvisi 5/1 minuto (o prova con durata breve), consegna e report; preset etichettato ipotetico.
-- [ ] Urna orale: preparazione senza scaletta, esposizione, poi griglia; ripresa dopo chiusura conserva fase/tempi.
-- [ ] Audio: permesso microfono, registrazione, stop manuale, scarto senza ricomparsa, microfono spento a fine esposizione/cambio schermata; audio assente dal backup.
-- [ ] Caso a bivi: scelte in ordine non prevedibile, debrief e punteggi coerenti.
+- [ ] Nessun “Missione di oggi”, obiettivo settimanale, serie o recupero giorno in primo piano.
+- [ ] **Nuova lezione** apre la prossima consigliata; filtro materia e scelta libera funzionano.
+- [ ] Sessioni 5/10/15/20/30 avviabili; seconda sessione stesso giorno senza blocchi.
+- [ ] Interrompi una sessione e rientra: ripresa corretta senza perdere risposte.
+- [ ] Se più attività sono aperte, alternative di ripresa chiare; simulazione consegnata non blocca la ripresa.
+- [ ] Ripassi: tetto rispettato anche col riempimento; se nessun ripasso è in scadenza, azione disabilitata/coerente.
 
-## Accessibilità e aspetto
-- [ ] Tema scuro (automatico e manuale), contrasto elevato, testo grande/molto grande leggibili; nav inferiore leggibile.
-- [ ] Zoom 200% senza perdita di controlli; focus visibile; link esterni segnalati con ↗.
-- [ ] TalkBack: navigazione, opzioni, feedback, timer, tab materiali, contenuti inglesi pronunciati in inglese.
-- [ ] Suoni disattivati di default; movimento ridotto rispettato.
+## Lezioni, conteggi e stima
 
-## Chiusura
-- [ ] Primo backup P2.1 esportato e conservato fuori dal telefono.
-- [ ] Istruzioni minime consegnate: link corretto, installazione, Unisci non Sostituisci, preset ipotetici, backup settimanale, segnalazione domande dubbie.
+- [ ] Ogni lezione mostra stato, concetti, casi visti/tentati/da ripassare/svolti, ultima attività e cosa manca.
+- [ ] Aprire testo/PDF non completa; conferma studio da sola non completa.
+- [ ] Criteri 70% concetti, 60% corrette, casi richiesti con esito sufficiente leggibili.
+- [ ] Dettaglio fragili: conteggio, soglia 25%, eccesso e azione; ripasso ravvicinato non presentato come fragilità.
+- [ ] Avanzamento ponderato con un decimale e conteggi grezzi sempre visibili; niente 100% con lavoro residuo.
+- [ ] Mai incontrati / in consolidamento / fragili distinti; percentuali per 7 materie coerenti.
+- [ ] Stima sessioni comprensibile, senza date; da zero 15 minuti non sotto 66 sessioni.
+- [ ] Readiness distinta dal completamento; preset simulazione dichiarati ipotesi.
+
+## Casi, inglese, orale e dati nuovi
+
+- [ ] Caso solo visto o “Da ripassare” non conta come svolto; caso sufficiente sì.
+- [ ] Bivi: scelte non prevedibili da riempitivi, feedback non ripete semplicemente la soluzione.
+- [ ] Inglese TTS legge la parte inglese; stem italiano non viene letto come inglese; opzioni leggibili.
+- [ ] Informatica interattiva con touch; simulazione, urna orale, audio stop/scarto reali.
+- [ ] Export backup nuovi dati P2.2.1 con dimensione/avviso e conservazione fuori dal tablet.
+- [ ] Import backup P2.2.1 con anteprima; nessuna importazione vecchi progressi necessaria.
+- [ ] Tema chiaro/scuro/automatico, testo grande e TalkBack su Home/domanda/risposte.

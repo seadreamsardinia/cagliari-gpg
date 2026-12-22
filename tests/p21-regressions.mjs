@@ -761,7 +761,7 @@ export function registerP21Regressions(ctx) {
 
   test("P2.1 I5 reset/cancella-tutto: chiavi precedenti, undo, copia corrotta, audio e timer rimossi", () => {
     const reset = functionRegion(appJs, "resetProgress");
-    const removesOldKeys = /P1_STORAGE_KEY|P0_STORAGE_KEY|ALL.*KEYS|removeItem\([^)]*corrupt/.test(reset)
+    const removesOldKeys = /OLD_STATE_KEYS|P1_STORAGE_KEY|P0_STORAGE_KEY|ALL.*KEYS|removeItem\([^)]*corrupt/.test(reset)
       || /startsWith\("cagliari_gpg_"\)/.test(reset);
     assert.ok(removesOldKeys,
       "reset conserva chiavi P0/P1/undo/copia corrotta: non è un 'cancella tutti i dati locali' (roadmap §17)");
@@ -805,8 +805,10 @@ export function registerP21Regressions(ctx) {
     assert.match(appJs, /lang\s*=\s*["']en|["']en-GB["']|["']en-US["']/, "utterance senza lang inglese");
     assert.match(appJs, /speechSynthesis\.cancel/, "TTS non fermato a cambio domanda/vista");
     assert.match(appJs + indexHtml, /Ascolta|ascolto/i, "nessun controllo di ascolto esposto in UI");
-    assert.match(appJs, /lang=["']en["']|setAttribute\(["']lang["'],\s*["']en["']\)/,
-      "contenuti inglesi senza lang=\"en\" per screen reader");
+    assert.match(appJs, /englishStemInfo|englishTextInfo/,
+      "contenuti inglesi senza classificazione lang per screen reader");
+    assert.match(appJs, /lang="\$\{[^}]*stemLang/,
+      "stem inglese senza lang dinamico coerente");
   });
 
   test("P2.1 K2 informatica interattiva: attività di ordinamento/sequenza oltre le single-choice", () => {

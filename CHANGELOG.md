@@ -1,5 +1,31 @@
 # Changelog
 
+## P2.2.1 — Percorso libero corretto, ripartenza da zero (0.4.1-p2.2.1) — 22 dicembre 2026
+
+Correzione completa dei P0/P1 dell’audit P2.2. Destinazione decisa: sovrascrittura del repository esistente `seadreamsardinia/cagliari-gpg` (app più recente, attualmente P2.1), sito https://seadreamsardinia.github.io/cagliari-gpg/ . La vecchia app/repository `seadreamsardinia/cagliari-gpg-concorso` sarà eliminata da Piergiorgio solo dopo verifica P2.2.1 online/funzionante in `cagliari-gpg`. Nessuna pubblicazione dall’agente.
+
+- **Ripartenza da zero:** nessuna migrazione P2.1 in onboarding/Home/guide; chiave principale P2.2.1 separata, dati precedenti sullo stesso origin rilevati ma non caricati/cancellati automaticamente, conferma esplicita e verifica 0%, 0/43, 43 da iniziare. Azzeramento mirato solo chiavi note CagliariGPG, non altre app sullo stesso origin.
+- **P0.1 lezioni:** fragilità separata da ripasso ravvicinato; sicurezza 1/2/3 con risposte corrette non intrappola più le lezioni; dettaglio fragili/soglia 25%/eccesso/azione.
+- **Stima e percentuale:** avanzamento ponderato circa 30/55/fino 15 con peso casi proporzionato, un decimale, niente 100% con residui, conteggi grezzi e categorie concetti distinte. Stima sessioni con unità di lavoro, minimo matematico e ritmo reale robusto; da zero 15′ = 66–103 sessioni.
+- **Ripassi e ripresa:** tetto ripassi sostanziale anche nel riempimento; nessun ripasso dovuto = azione disabilitata/sessioni vuote motivate. Simulazione consegnata non sequestra la ripresa; alternative multiple mostrate.
+- **Casi:** visti/tentati/da ripassare/svolti sufficienti distinti; “Da ripassare”, sola lettura, bivi insufficienti o critici non completano. Filler etichettati completamento materia/caso.
+- **Dati futuri:** snapshot rotanti A/B pre-riscrittura, readback, copie danneggiate rotanti, tetti/budget più prudenti, trim solo storico pesante, backup con dimensione/avviso preventivo.
+- **Import e multi-tab:** indici sessione/diagnosi clampati, risultati validati contro item, niente auto-completamento/XP da indici importati; rilettura stato esterno, merge o annullamento esplicito per import/reset/undo.
+- **Bivi e inglese:** rimossi riempitivi riconoscibili (“senza attendere indicazioni”, “subito, ora”), feedback bivi non ripetitivi; TTS/`lang` coerenti con stem italiano/inglese/misto e opzioni.
+- **Pubblicazione:** guida/checklist/istruzioni per sovrascrittura in `cagliari-gpg`, confronto root P2.1 ed eliminazione solo dei residui non più presenti nel pacchetto, verifica root/commit/deployment/titolo/badge/offline/reset 0%, eliminazione di `cagliari-gpg-concorso` solo dopo verifica.
+- Cache service worker `cagliari-gpg-p2-2-1-v1`; contenuti mantenuti 460 domande/48 casi/43 lezioni/7 dispense, con pulizia mirata bivi.
+
+## P2.2 — Percorso libero (0.4.0-p2.2)
+
+- Home ripensata per turnista su tablet Android: **Riprendi da dove eri rimasto**, **Nuova lezione**, scelta libera di materia/lezione e sessioni da 5/10/15/20/30 minuti in qualunque momento, anche più volte al giorno.
+- Rimossi dalla Home e dai testi principali “Missione di oggi”, obiettivo 6 giorni/settimana, serie/streak e recupero giorno saltato. XP/badge/mappa restano facoltativi in Progressi; dati storici e anti-farming preservati.
+- Le 43 sezioni delle 7 dispense diventano lezioni con stato Da iniziare/In corso/Completata/Da consolidare, concetti/casi collegati, ultima attività e criteri trasparenti: studio confermato, copertura concetti ≥70%, risposte corrette su affrontati ≥60%, casi richiesti 20% (minimo 1, massimo 3). Aprire PDF/testo non completa.
+- Distanza dal completamento in Home/Progressi: percentuale corso, lezioni/concetti/casi completati e rimanenti, percentuali per le 7 materie e stima prudente in sessioni, non date. Formula 50% lezioni + 35% concetti consolidati + 15% casi (60/40 senza casi).
+- Ripassi suggeriti con tetto per sessione, senza debito o recupero giorni. Readiness separata dal completamento; preset simulazione ancora ipotetici finché le modalità ufficiali non sono pubblicate.
+- Schema dati v5 con `lessonProgress`, `course` e durata preferita; migrazione lossless da v2/v3/v4, sanitizzazione/import/export/merge/reset sicuri per i nuovi campi.
+- Tablet portrait/landscape, badge P2.2 visibile, manifest orientamento libero, service worker `cagliari-gpg-p2-2-v1`.
+- Nuovi documenti: istruzioni tablet turnista, checklist collaudo tablet e report P2.2. Contenuti 460 domande/48 casi e protezioni P2.1 preservati.
+
 ## 0.3.1-p2.1 — 21 dicembre 2026
 
 P2.1 completa sopra la P2 pubblicata, preparata per revisione prima dell'aggiornamento GitHub. Schema utente v4 invariato: progressi legacy/P0/P1/P2 e backup preservati, migrazione senza perdita verificata da regressioni dedicate.

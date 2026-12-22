@@ -1,10 +1,11 @@
 "use strict";
 
-/* CagliariGPG P2.1 — core logic + UI. No external dependencies, no tracking, no notifications. */
+/* CagliariGPG P2.2.1 “Percorso libero” — core logic + UI. No external dependencies, no tracking, no notifications. */
 const CagliariGPGCore = (() => {
-  const APP_VERSION = "0.3.1-p2.1";
-  const SCHEMA_VERSION = 4;
-  const SUPPORTED_SCHEMA_VERSIONS = [2, 3, 4];
+  const APP_VERSION = "0.4.1-p2.2.1";
+  const SCHEMA_VERSION = 5;
+  const SUPPORTED_SCHEMA_VERSIONS = [2, 3, 4, 5];
+  const SESSION_MINUTES = [5, 10, 15, 20, 30];
 
 
   function clone(value) {
@@ -42,8 +43,8 @@ const CagliariGPGCore = (() => {
       appVersion: APP_VERSION,
       createdAt: nowIso,
       updatedAt: nowIso,
-      profile: { displayName: "", dailyGoalMinutes: 15, weeklyGoalDays: 6, targetDate: null },
-      settings: { textSize: "normal", customNextStep: "", highContrast: false, reduceMotion: false, soundEnabled: false, oralPrepMinutes: 2, oralExposureMinutes: 4 },
+      profile: { displayName: "", dailyGoalMinutes: 15, preferredSessionMinutes: 15, weeklyGoalDays: 6, targetDate: null },
+      settings: { textSize: "normal", customNextStep: "", highContrast: false, reduceMotion: false, soundEnabled: false, oralPrepMinutes: 2, oralExposureMinutes: 4, freshStartVersion: "p2.2.1", preexistingStateDetected: false, freshStartConfirmedAt: null },
       concepts: {},
       attempts: [],
       simulations: [],
@@ -65,6 +66,8 @@ const CagliariGPGCore = (() => {
       activeOralSimulation: null,
       branchingCaseRuns: [],
       activeBranchingCase: null,
+      lessonProgress: {},
+      course: { lastLessonId: null, lastActivityAt: null, pathMode: "free" },
       gamification: blankGamification(),
       schemaMigrations: [],
       pwa: { installDismissedAt: null, installedAt: null }
@@ -84,11 +87,12 @@ const CagliariGPGCore = (() => {
      per gli stati generati da P0/P1/P2. */
   const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
   const LIMITS = {
-    attempts: 30000, simulations: 500, missions: 1000, diagnostics: 200,
-    oralSessions: 1000, oralSimulations: 200, branchingCaseRuns: 1000,
-    caseReviews: 5000, errorNotes: 500, migrations: 100, bookmarks: 1000,
-    concepts: 5000, xpEvents: 30000, challenges: 50, customExamProfiles: 20,
+    attempts: 12000, simulations: 250, missions: 600, diagnostics: 100,
+    oralSessions: 300, oralSimulations: 100, branchingCaseRuns: 500,
+    caseReviews: 2000, errorNotes: 300, migrations: 100, bookmarks: 500,
+    concepts: 1000, xpEvents: 12000, challenges: 50, customExamProfiles: 20, lessonProgress: 200,
     legacyFileBytes: 2 * 1024 * 1024, backupFileBytes: 10 * 1024 * 1024,
+    backupWarnBytes: 8 * 1024 * 1024, stateBudgetBytes: 4 * 1024 * 1024,
     profileFileBytes: 1024 * 1024, challengeCodeChars: 4000
   };
   function isSafeKey(key) {
@@ -420,13 +424,20 @@ const CagliariGPGCore = (() => {
       immediateRetry: item.immediateRetry === true
     })).filter((item) => item.questionId || item.caseId);
   }
-  function sanitizeSessionResults(raw) {
+  function sanitizeSessionResults(raw, items = []) {
     const out = {};
     if (!isPlainObject(raw)) return out;
     Object.keys(raw).slice(0, 60).forEach((key) => {
       if (!/^\d{1,3}$/.test(key)) return;
+      const index = Number(key);
+      if (items.length && index >= items.length) return;
       const r = raw[key];
       if (!isPlainObject(r)) return;
+      const item = items[index] || null;
+      if (item) {
+        if (item.kind === "question" && cleanId(r.questionId) !== item.questionId) return;
+        if (item.kind === "case" && cleanId(r.caseId) !== item.caseId) return;
+      }
       out[key] = {
         questionId: cleanId(r.questionId) || null,
         conceptId: cleanId(r.conceptId) || null,
@@ -444,19 +455,28 @@ const CagliariGPGCore = (() => {
     if (!isPlainObject(raw)) return null;
     const items = sanitizeSessionItems(raw.items);
     if (active && !items.length) return null;
+    const results = sanitizeSessionResults(raw.results, items);
+    const resultRows = Object.values(results);
+    const answered = resultRows.length;
+    const correct = resultRows.filter((r) => r.correct).length;
+    let index = cleanInt(raw.index, 0, items.length);
+    if (active) index = Math.min(index, Math.max(0, items.length - 1));
     return {
       id: cleanId(raw.id) || generatedId("mission", raw),
       dateKey: isValidDateKey(raw.dateKey) ? raw.dateKey : null,
-      minutes: [5, 10, 15, 20].includes(Number(raw.minutes)) ? Number(raw.minutes) : 15,
+      minutes: SESSION_MINUTES.includes(Number(raw.minutes)) ? Number(raw.minutes) : 15,
+      sessionKind: ["free-lesson", "free-review", "free-mixed", "mission"].includes(raw.sessionKind) ? raw.sessionKind : "mission",
+      lessonId: cleanId(raw.lessonId) || null,
+      subject: cleanString(raw.subject, 40) || null,
       status: ["in-progress", "completed", "interrupted"].includes(raw.status) ? raw.status : (active ? "in-progress" : "completed"),
       items,
-      index: cleanInt(raw.index, 0, 60),
-      results: sanitizeSessionResults(raw.results),
+      index,
+      results,
       startedAt: cleanIso(raw.startedAt),
       completedAt: cleanIso(raw.completedAt),
       endedAt: cleanIso(raw.endedAt),
-      correct: cleanInt(raw.correct, 0, 60),
-      answered: cleanInt(raw.answered, 0, 60),
+      correct,
+      answered,
       composition: isPlainObject(raw.composition)
         ? Object.fromEntries(Object.keys(raw.composition).slice(0, 12).filter(isSafeKey)
           .map((k) => [k, cleanInt(raw.composition[k], 0, 60)])) : {},
@@ -473,8 +493,8 @@ const CagliariGPGCore = (() => {
       status: "in-progress",
       dateKey: isValidDateKey(raw.dateKey) ? raw.dateKey : null,
       items,
-      index: cleanInt(raw.index, 0, 60),
-      results: sanitizeSessionResults(raw.results),
+      index: Math.min(cleanInt(raw.index, 0, items.length), Math.max(0, items.length - 1)),
+      results: sanitizeSessionResults(raw.results, items),
       startedAt: cleanIso(raw.startedAt)
     };
   }
@@ -525,7 +545,10 @@ const CagliariGPGCore = (() => {
       caseId,
       rating: cleanString(raw.rating, 80),
       reviewedAt: cleanIso(raw.reviewedAt),
-      mode: cleanString(raw.mode, 40) || null
+      mode: cleanString(raw.mode, 40) || null,
+      outcome: ["seen", "attempted", "completed", "review"].includes(raw.outcome) ? raw.outcome : null,
+      attempted: raw.attempted === true,
+      revealedBeforeAttempt: raw.revealedBeforeAttempt === true
     };
   }
   function sanitizeMigration(raw) {
@@ -711,6 +734,33 @@ const CagliariGPGCore = (() => {
       exposureUsedSeconds: raw.exposureUsedSeconds == null ? null : cleanInt(raw.exposureUsedSeconds, 0, 3600)
     };
   }
+  function sanitizeLessonProgress(raw) {
+    const out = {};
+    if (!isPlainObject(raw)) return out;
+    Object.keys(raw).slice(0, LIMITS.lessonProgress).forEach((key) => {
+      const lessonId = cleanId(key);
+      const r = raw[key];
+      if (!lessonId || !isPlainObject(r)) return;
+      out[lessonId] = {
+        lessonId,
+        viewedAt: cleanIso(r.viewedAt),
+        startedAt: cleanIso(r.startedAt),
+        lastActivityAt: cleanIso(r.lastActivityAt),
+        studyConfirmedAt: cleanIso(r.studyConfirmedAt),
+        completedAt: cleanIso(r.completedAt),
+        sessions: cleanInt(r.sessions, 0, 10000)
+      };
+    });
+    return out;
+  }
+  function sanitizeCourse(raw) {
+    const r = isPlainObject(raw) ? raw : {};
+    return {
+      lastLessonId: cleanId(r.lastLessonId) || null,
+      lastActivityAt: cleanIso(r.lastActivityAt),
+      pathMode: "free"
+    };
+  }
   const KNOWN_STATE_KEYS = new Set([
     ...Object.keys(createEmptyState("2026-01-01T00:00:00.000Z")),
     "schemaVersion", "appVersion", "createdAt", "updatedAt"
@@ -725,9 +775,11 @@ const CagliariGPGCore = (() => {
     const profile = isPlainObject(raw.profile) ? raw.profile : {};
     state.profile = {
       displayName: cleanString(profile.displayName, 60).trim(),
-      dailyGoalMinutes: [5, 10, 15, 20].includes(Number(profile.dailyGoalMinutes))
-        ? Number(profile.dailyGoalMinutes)
-        : (Number(profile.dailyGoalMinutes) > 20 ? 20 : 15),
+      dailyGoalMinutes: SESSION_MINUTES.includes(Number(profile.dailyGoalMinutes))
+        ? Number(profile.dailyGoalMinutes) : 15,
+      preferredSessionMinutes: SESSION_MINUTES.includes(Number(profile.preferredSessionMinutes))
+        ? Number(profile.preferredSessionMinutes)
+        : (SESSION_MINUTES.includes(Number(profile.dailyGoalMinutes)) ? Number(profile.dailyGoalMinutes) : 15),
       weeklyGoalDays: cleanInt(profile.weeklyGoalDays, 1, 7, 6),
       targetDate: isValidDateKey(profile.targetDate) ? profile.targetDate : null
     };
@@ -746,7 +798,10 @@ const CagliariGPGCore = (() => {
       ttsRate: cleanNum(settings.ttsRate, 0.6, 1.2, 0.9),
       ttsVoice: cleanString(settings.ttsVoice, 200),
       onboardingSeenAt: cleanIso(settings.onboardingSeenAt),
-      legacyDetectDismissedAt: cleanIso(settings.legacyDetectDismissedAt)
+      legacyDetectDismissedAt: cleanIso(settings.legacyDetectDismissedAt),
+      freshStartVersion: cleanString(settings.freshStartVersion, 20) || null,
+      preexistingStateDetected: settings.preexistingStateDetected === true,
+      freshStartConfirmedAt: cleanIso(settings.freshStartConfirmedAt)
     };
     state.concepts = {};
     if (isPlainObject(raw.concepts)) {
@@ -787,6 +842,8 @@ const CagliariGPGCore = (() => {
     const activeBranching = sanitizeBranchingRun(raw.activeBranchingCase);
     state.activeBranchingCase = activeBranching && activeBranching.status === "in-progress" && activeBranching.currentNodeId
       ? activeBranching : null;
+    state.lessonProgress = sanitizeLessonProgress(raw.lessonProgress);
+    state.course = sanitizeCourse(raw.course);
     state.gamification = normalizeGamification(raw.gamification, nowIso, report);
     state.schemaMigrations = sanitizeList(raw.schemaMigrations, (r) => (isPlainObject(r) ? {
       from: cleanInt(r.from, 0, 99), to: cleanInt(r.to, 0, 99),
@@ -794,9 +851,14 @@ const CagliariGPGCore = (() => {
     } : null), 20, report, null);
     const pwa = isPlainObject(raw.pwa) ? raw.pwa : {};
     state.pwa = { installDismissedAt: cleanIso(pwa.installDismissedAt), installedAt: cleanIso(pwa.installedAt) };
+    let unknownBytes = 0;
     Object.keys(raw).slice(0, 200).forEach((key) => {
       if (KNOWN_STATE_KEYS.has(key) || !isSafeKey(key)) return;
-      state[key] = deepSanitizeUnknown(raw[key]);
+      const value = deepSanitizeUnknown(raw[key]);
+      const size = JSON.stringify(value).length;
+      if (unknownBytes + size > 65536) { report.dropped += 1; return; }
+      unknownBytes += size;
+      state[key] = value;
     });
     if (report.dropped > 0) {
       report.warnings.push(`${report.dropped} elementi non validi, duplicati o eccedenti sono stati scartati in sicurezza.`);
@@ -804,6 +866,34 @@ const CagliariGPGCore = (() => {
     return { state, report };
   }
 
+
+  function estimateStateBytes(state) {
+    try { return new TextEncoder().encode(JSON.stringify(state)).length; }
+    catch (_) { return JSON.stringify(state).length; }
+  }
+  function trimStateToBudget(stateInput, maxBytes = LIMITS.stateBudgetBytes) {
+    const state = clone(stateInput);
+    const beforeBytes = estimateStateBytes(state);
+    let trimmed = 0;
+    const trimList = (key, keepFraction) => {
+      while (estimateStateBytes(state) > maxBytes && Array.isArray(state[key]) && state[key].length > 10) {
+        const remove = Math.max(1, Math.ceil(state[key].length * keepFraction));
+        state[key].splice(0, remove);
+        trimmed += remove;
+      }
+    };
+    // Si sacrifica solo storico pesante/ridondante: concetti, lezioni, casi e
+    // attività attive non vengono mai rimossi per rientrare nella quota.
+    ["attempts", "oralSessions", "branchingCaseRuns", "missions", "simulations", "diagnostics", "oralSimulations"].forEach((key) => trimList(key, 0.25));
+    if (state.gamification && Array.isArray(state.gamification.xpEvents)) {
+      while (estimateStateBytes(state) > maxBytes && state.gamification.xpEvents.length > 100) {
+        const remove = Math.max(1, Math.ceil(state.gamification.xpEvents.length * 0.25));
+        state.gamification.xpEvents.splice(0, remove);
+        trimmed += remove;
+      }
+    }
+    return { state, beforeBytes, afterBytes: estimateStateBytes(state), trimmed, overBudget: estimateStateBytes(state) > maxBytes };
+  }
 
   function minimizeLegacyPayload(payload) {
     // rawPayload minimizzato: solo risposte valide, niente campi extra arbitrari.
@@ -1173,6 +1263,8 @@ const CagliariGPGCore = (() => {
       bookmarks: count("bookmarks"),
       migrations: count("migrations"),
       customExamProfiles: count("customExamProfiles"),
+      lessonRecords: isPlainObject(s.lessonProgress) ? Object.keys(s.lessonProgress).length : 0,
+      lessonsConfirmed: isPlainObject(s.lessonProgress) ? Object.values(s.lessonProgress).filter((r) => isPlainObject(r) && r.studyConfirmedAt).length : 0,
       xp: isPlainObject(s.gamification) ? cleanInt(s.gamification.xp, 0, 1000000) : 0,
       badges: isPlainObject(s.gamification) && isPlainObject(s.gamification.badges)
         ? Object.keys(s.gamification.badges).length : 0,
@@ -1233,6 +1325,31 @@ const CagliariGPGCore = (() => {
     return merged;
   }
 
+  function mergeLessonProgress(current, incoming) {
+    const out = sanitizeLessonProgress(current);
+    const other = sanitizeLessonProgress(incoming);
+    const earliest = (a, b) => [a, b].filter(Boolean).sort()[0] || null;
+    const latest = (a, b) => [a, b].filter(Boolean).sort().slice(-1)[0] || null;
+    Object.entries(other).forEach(([lessonId, r]) => {
+      const existing = out[lessonId];
+      if (!existing) { out[lessonId] = clone(r); return; }
+      out[lessonId] = {
+        lessonId,
+        viewedAt: earliest(existing.viewedAt, r.viewedAt),
+        startedAt: earliest(existing.startedAt, r.startedAt),
+        lastActivityAt: latest(existing.lastActivityAt, r.lastActivityAt),
+        studyConfirmedAt: latest(existing.studyConfirmedAt, r.studyConfirmedAt),
+        completedAt: earliest(existing.completedAt, r.completedAt),
+        sessions: Math.max(existing.sessions || 0, r.sessions || 0)
+      };
+    });
+    return out;
+  }
+  function mergeCourse(current, incoming) {
+    const a = sanitizeCourse(current); const b = sanitizeCourse(incoming);
+    const later = String(b.lastActivityAt || "") > String(a.lastActivityAt || "") ? b : a;
+    return { lastLessonId: later.lastLessonId || a.lastLessonId || b.lastLessonId || null, lastActivityAt: later.lastActivityAt || a.lastActivityAt || b.lastActivityAt || null, pathMode: "free" };
+  }
   function mergeBackupState(current, incoming, nowIso = new Date().toISOString()) {
     const next = migrateState(current, nowIso);
     const other = migrateState(incoming, nowIso);
@@ -1275,6 +1392,8 @@ const CagliariGPGCore = (() => {
     });
     const { adopt } = activeAdoption(next, other, nowIso);
     Object.keys(adopt).forEach((key) => { if (adopt[key]) next[key] = clone(other[key]); });
+    next.lessonProgress = mergeLessonProgress(next.lessonProgress, other.lessonProgress);
+    next.course = mergeCourse(next.course, other.course);
     next.gamification = mergeGamification(next.gamification, other.gamification, nowIso);
     if (other.createdAt && next.createdAt && other.createdAt < next.createdAt) next.createdAt = other.createdAt;
     next.updatedAt = nowIso;
@@ -1305,7 +1424,10 @@ const CagliariGPGCore = (() => {
         branchingCaseRuns: newCount("branchingCaseRuns", (r) => r.id),
         errorNotes: newCount("errorNotes", (n) => n.id),
         migrations: newCount("migrations", (m) => m.fingerprint || m.id),
-        bookmarks: (inc.bookmarks || []).filter((b) => !(cur.bookmarks || []).includes(b)).length
+        bookmarks: (inc.bookmarks || []).filter((b) => !(cur.bookmarks || []).includes(b)).length,
+        lessonRecords: Object.keys(inc.lessonProgress || {}).filter((id) => !(cur.lessonProgress || {})[id]).length,
+        caseReviews: newCount("caseReviews", (r) => r.id),
+        errorNotesAdded: newCount("errorNotes", (n) => n.id)
       },
       conceptsNew: incomingConceptIds.filter((id) => !conceptIds.has(id)).length,
       conceptsUpdated: incomingConceptIds.filter((id) => conceptIds.has(id)).length,
@@ -1413,7 +1535,15 @@ const CagliariGPGCore = (() => {
     5: { minutes: 5, reviews: 3, newFragile: 2, traps: 0, cases: 1, english: 0 },
     10: { minutes: 10, reviews: 5, newFragile: 3, traps: 1, cases: 1, english: 1 },
     15: { minutes: 15, reviews: 6, newFragile: 5, traps: 2, cases: 1, english: 1 },
-    20: { minutes: 20, reviews: 8, newFragile: 7, traps: 2, cases: 1, english: 1 }
+    20: { minutes: 20, reviews: 8, newFragile: 7, traps: 2, cases: 1, english: 1 },
+    30: { minutes: 30, reviews: 10, newFragile: 10, traps: 3, cases: 1, english: 2 }
+  };
+  const FREE_SESSION_PRESETS = {
+    5: { minutes: 5, questions: 6, reviews: 2, cases: 0 },
+    10: { minutes: 10, questions: 10, reviews: 3, cases: 1 },
+    15: { minutes: 15, questions: 14, reviews: 4, cases: 1 },
+    20: { minutes: 20, questions: 18, reviews: 5, cases: 1 },
+    30: { minutes: 30, questions: 26, reviews: 7, cases: 1 }
   };
   const DIAGNOSIS_DISTRIBUTION = { tulps: 3, penale: 3, tuel: 2, amministrativo: 2, privacy: 2, inglese: 1, informatica: 1 };
 
@@ -1603,7 +1733,7 @@ const CagliariGPGCore = (() => {
     next.schemaVersion = SCHEMA_VERSION;
     next.appVersion = APP_VERSION;
     next.updatedAt = nowIso;
-    return next;
+    return trimStateToBudget(next).state;
   }
   function dueConcepts(state, questions, todayKey) {
     const byConcept = new Map(questions.map((q) => [q.conceptId, q]));
@@ -1864,11 +1994,11 @@ const CagliariGPGCore = (() => {
     const coverage = published.length ? (published.length - stateCounts.nuovo) / published.length : 0;
     const consolidatedRate = published.length ? (stateCounts.consolidato + stateCounts.padroneggiato) / published.length : 0;
     let readiness;
-    if (scoredAttempts.length < 20 && coverage < 0.3) readiness = { level: "dati-insufficienti", label: "Dati insufficienti", detail: "Completa diagnosi e prime missioni: è troppo presto per una stima." };
+    if (scoredAttempts.length < 20 && coverage < 0.3) readiness = { level: "dati-insufficienti", label: "Dati insufficienti", detail: "Completa diagnosi o prime lezioni: è troppo presto per una stima." };
     else if (simPercents.length >= 2 && recentSimPercent >= passingRatio && consolidatedRate >= 0.4) readiness = { level: "consolidato", label: "Consolidato nelle simulazioni", detail: "Simulazioni recenti sopra la soglia del profilo scelto e buona copertura: continua con ripassi e casi." };
     else if (simPercents.length >= 2 && recentSimPercent >= passingRatio) readiness = { level: "sopra-soglia", label: "Sopra soglia nelle simulazioni", detail: "Bene nelle simulazioni con il profilo scelto: consolida i concetti fragili prima di fidarti del punteggio." };
     else if (simPercents.length >= 1 && simPercents[simPercents.length - 1] >= nearRatio) readiness = { level: "vicino", label: "Vicino alla soglia", detail: "Ultima simulazione vicina alla soglia del profilo scelto: lavora su argomenti deboli e trabocchetti." };
-    else readiness = { level: "in-costruzione", label: "Base in costruzione", detail: "Copertura e consolidamento stanno crescendo: la missione quotidiana è la prossima leva." };
+    else readiness = { level: "in-costruzione", label: "Base in costruzione", detail: "Copertura e consolidamento stanno crescendo: continua con lezioni e ripassi quando puoi." };
     const weekStart = startOfWeekKey(todayKey);
     const weekAttempts = (state.attempts || []).filter((a) => { if (!isPlainObject(a)) return false; const k = romeDateKey(a.answeredAt); return k && diffDateKeys(weekStart, k) >= 0 && diffDateKeys(k, addDaysToDateKey(weekStart, 6)) >= 0; });
     const weekMinutes = Math.round(weekAttempts.reduce((sum, a) => sum + cleanInt(a.durationMs, 0, 3600000), 0) / 60000);
@@ -1886,7 +2016,7 @@ const CagliariGPGCore = (() => {
   }
 
   function buildStudyPlan(state, questions, todayKey) {
-    const minutes = [5, 10, 15, 20].includes(Number(state.profile.dailyGoalMinutes)) ? Number(state.profile.dailyGoalMinutes) : 15;
+    const minutes = SESSION_MINUTES.includes(Number(state.profile.preferredSessionMinutes || state.profile.dailyGoalMinutes)) ? Number(state.profile.preferredSessionMinutes || state.profile.dailyGoalMinutes) : 15;
     const weeklyGoalDays = Math.min(7, Math.max(1, Number(state.profile.weeklyGoalDays) || 6));
     const targetDate = isValidDateKey(state.profile.targetDate) ? state.profile.targetDate : null;
     const stats = computeStats(state, questions, [], todayKey);
@@ -1908,12 +2038,12 @@ const CagliariGPGCore = (() => {
     const studiedThisWeek = week.filter((d) => d.studied).length;
     if (studiedThisWeek >= weeklyGoalDays) week.forEach((d) => { if (!d.studied && diffDateKeys(todayKey, d.dateKey) >= 0) d.rest = true; });
     let nextAction;
-    if (state.activeMission && state.activeMission.status === "in-progress") nextAction = { kind: "resume-mission", label: "Riprendi la missione interrotta", detail: "La missione è salvata sul dispositivo: continui da dove eri rimasto." };
-    else if (state.activeDiagnosis && state.activeDiagnosis.status === "in-progress") nextAction = { kind: "resume-diagnosis", label: "Riprendi la diagnosi", detail: "Diagnosi facoltativa già iniziata: puoi completarla o saltarla." };
+    if (state.activeMission && state.activeMission.status === "in-progress") nextAction = { kind: "resume-mission", label: "Riprendi da dove eri rimasto", detail: "La sessione è salvata sul dispositivo: continui da dove eri rimasto." };
+    else if (state.activeDiagnosis && state.activeDiagnosis.status === "in-progress") nextAction = { kind: "resume-diagnosis", label: "Riprendi da dove eri rimasto", detail: "Diagnosi facoltativa già iniziata: puoi completarla o saltarla." };
     else if (!(state.diagnostics || []).length && stats.attemptsScored < 10) nextAction = { kind: "diagnosis", label: "Diagnosi breve facoltativa (14 attività)", detail: "Serve a partire dal punto giusto, senza giudizio definitivo. Puoi saltarla." };
-    else if (stats.due.totalDue > 0) nextAction = { kind: "mission", label: `Missione di oggi (${minutes} minuti)`, detail: `${stats.due.totalDue} ripassi in scadenza${stats.due.deferred.length ? `, ${stats.due.deferred.length} redistribuiti nei prossimi giorni senza accumulo punitivo` : ""}.` };
-    else if (stats.week.restDayEarned) nextAction = { kind: "rest", label: "Obiettivo settimanale raggiunto: riposo meritato", detail: "Puoi fermarti o fare una missione leggera facoltativa: la serie non si azzera per un giorno di riposo." };
-    else nextAction = { kind: "mission", label: `Missione di oggi (${minutes} minuti)`, detail: "Nuovi concetti, fragili, trabocchetti, mini-caso e micro-inglese." };
+    else if (stats.due.totalDue > 0) nextAction = { kind: "mission", label: `Sessione libera (${minutes} minuti)`, detail: `${stats.due.totalDue} ripassi in scadenza${stats.due.deferred.length ? `, ${stats.due.deferred.length} redistribuiti nei prossimi giorni senza accumulo punitivo` : ""}.` };
+    else if (stats.week.restDayEarned) nextAction = { kind: "rest", label: "Sessione libera facoltativa", detail: "Puoi fermarti o studiare ancora quando vuoi: nessun programma da rispettare." };
+    else nextAction = { kind: "mission", label: `Sessione libera (${minutes} minuti)`, detail: "Nuovi concetti, fragili, trabocchetti, mini-caso e micro-inglese." };
     return { minutes, weeklyGoalDays, targetDate, daysToTarget, studyDaysToTarget, remainingConcepts: remaining, suggestedNewPerDay, week, nextAction, weeklyMinutes: minutes * weeklyGoalDays };
   }
 
@@ -1943,6 +2073,7 @@ const CagliariGPGCore = (() => {
       title: cleanString(s.title, 300) || `Sezione ${i + 1}`,
       page: Number.isInteger(s.page) && s.page > 0 && s.page <= 10000 ? s.page : null,
       summary: cleanString(s.summary, 1000),
+      body: cleanString(s.body || s.text, 9000),
       items: Array.isArray(s.items) ? cleanStringArray(s.items, 200, 1000) : (s.body ? [cleanString(s.body, 2000)] : []),
       subject: cleanString(s.subject, 40) || null,
       conceptIds: idArray(s.conceptIds),
@@ -2003,6 +2134,569 @@ const CagliariGPGCore = (() => {
   }
 
 
+
+  /* ---- P2.2.1: percorso libero per turnista ----
+     Le 43 sezioni delle dispense sono le lezioni. Nessun calendario obbligatorio:
+     una lezione si inizia, si interrompe e si riprende in qualunque momento.
+     Completamento lezione (criteri pubblici e testabili):
+       1) conferma esplicita di aver studiato la sezione (aprire il PDF non basta);
+       2) almeno il 70% dei concetti collegati affrontati in domande;
+       3) almeno il 60% dei concetti affrontati con almeno una risposta corretta;
+       4) casi collegati svolti: 1 se pochi, fino a 3 se la lezione ne ha molti
+          (20% arrotondato per eccesso, minimo 1, massimo 3).
+     Se i criteri sono raggiunti ma oltre il 25% dei concetti è fragile/da
+     verificare, la lezione è "da consolidare", non pienamente completata.
+     Percentuale corso = 50% lezioni + 35% concetti consolidati/padroneggiati
+     + 15% casi svolti (senza casi: 60/40). È completamento del percorso,
+     non una previsione di prontezza all'esame. */
+  const COURSE_SUBJECTS = ["tulps", "penale", "tuel", "amministrativo", "privacy", "inglese", "informatica"];
+  const LESSON_STATUS_LABELS = {
+    "da-iniziare": "Da iniziare",
+    "in-corso": "In corso",
+    "completata": "Completata",
+    "da-consolidare": "Da consolidare"
+  };
+
+
+  function englishTextInfo(text) {
+    const value = cleanString(text, 2000);
+    const lower = ` ${value.toLowerCase()} `;
+    const italianHits = [" quale ", " cosa ", " significa", " devi ", " scegli", " frase", " cartello", " domanda", " traduci", " completa", " che ora", " dove ", " perché", " indica", " seleziona", " visitatore", " ufficio", " documento", " bagaglio", " area riservata", " uscita", " ingresso", " piano terra", " vietato", " consentito", " appuntamento", " municipio", " farmacia", " semaforo", " maniglia", " ascensore", " pagamento", " ricevuta", " chiave", " pass identificativo", " che cos'è", " che cosa", " cosa devono", " quando può", " chi può", " dove si trova", " cosa sta", " dialogo", " telefonata", " avviso", " cartello:", " una visitatrice", " in reception ti", " in un edificio", " su un pulsante", " che ora è"]
+      .filter((word) => lower.includes(word)).length;
+    const englishHits = [" the ", " what ", " where ", " when ", " which ", " please", " you ", " your ", " is ", " are ", " do ", " does ", " can ", " could ", " should ", " must ", " visitor", " office", " morning", " left", " right", " straight", " appointment", " passport", " badge", " smoking", " queue", " pull", " push", " restricted", " authorized", " unattended", " bag", " exit", " keep clear", " half", " past", " nine", " ground", " floor", " operation", " lost", " child", " opening", " hours", " monday", " quarter", " eleven", " entry", " except", " emergency", " vehicles", " case", " fire", " break", " glass", " reception", " cctv"]
+      .filter((word) => lower.includes(word)).length;
+    return { lang: italianHits >= 2 ? "it" : (englishHits > italianHits ? "en" : "it"), englishHits, italianHits };
+  }
+  function englishStemInfo(question) {
+    const stem = cleanString(isPlainObject(question) ? question.stem : question, 2000);
+    const info = englishTextInfo(stem);
+    const quoted = [...stem.matchAll(/[“«"]([^”»"]{2,300})[”»"]/g)].map((m) => m[1].trim())
+      .filter((part) => englishTextInfo(part).lang === "en");
+    const ttsText = info.lang === "en" ? stem : quoted.join(". ");
+    return { stemLang: info.lang, ttsText, hasEnglishAudio: Boolean(ttsText), quotedEnglish: quoted };
+  }
+
+  function buildCoursePath(lessons, questions = [], cases = []) {
+    const norm = normalizeLessons(lessons);
+    const questionById = new Map((questions || []).map((q) => [q.id, q]));
+    const caseById = new Map((cases || []).map((c) => [c.id, c]));
+    const path = [];
+    norm.dispense.forEach((dispensa, dispensaIndex) => {
+      dispensa.sections.forEach((section, sectionIndex) => {
+        let questionIds = section.questionIds.filter((id) => questionById.has(id));
+        let conceptIds = section.conceptIds.slice();
+        let caseIds = section.caseIds.filter((id) => caseById.has(id));
+        if (!questionIds.length) {
+          questionIds = (questions || []).filter((q) => q.lessonRef === `${dispensa.id}#${section.id}`).map((q) => q.id);
+        }
+        if (!conceptIds.length) {
+          conceptIds = questionIds.map((id) => questionById.get(id)?.conceptId).filter(Boolean);
+        }
+        if (!caseIds.length) {
+          caseIds = (cases || []).filter((c) => c.lessonRef === `${dispensa.id}#${section.id}`).map((c) => c.id);
+        }
+        path.push({
+          lessonId: section.id,
+          dispensaId: dispensa.id,
+          dispensaTitle: dispensa.title,
+          subject: dispensa.subject || section.subject || COURSE_SUBJECTS[dispensaIndex] || "operativo",
+          order: path.length + 1,
+          dispensaOrder: dispensaIndex + 1,
+          sectionOrder: sectionIndex + 1,
+          title: section.title,
+          summary: section.summary || "",
+          body: section.body || "",
+          page: section.page,
+          file: dispensa.file,
+          href: dispensa.file ? dispensa.file + (section.page ? `#page=${section.page}` : "") : null,
+          conceptIds: [...new Set(conceptIds)],
+          questionIds: [...new Set(questionIds)],
+          caseIds: [...new Set(caseIds)]
+        });
+      });
+    });
+    return path;
+  }
+
+  function caseOutcomeOfReview(review) {
+    if (!isPlainObject(review)) return null;
+    if (["seen", "attempted", "completed", "review"].includes(review.outcome)) return review.outcome;
+    if (review.revealedBeforeAttempt && review.attempted !== true) return "seen";
+    if (review.rating === "Da ripassare") return "review";
+    if (["Quasi: punti mancanti", "Sicuro, so spiegarlo"].includes(review.rating)) return "completed";
+    return "attempted";
+  }
+  function caseStatusById(state) {
+    const rank = { seen: 1, attempted: 2, review: 3, completed: 4 };
+    const out = new Map();
+    const put = (caseId, outcome) => {
+      if (!caseId || !outcome) return;
+      if (!out.has(caseId) || rank[outcome] > rank[out.get(caseId)]) out.set(caseId, outcome);
+    };
+    (state?.caseReviews || []).filter(isPlainObject).forEach((r) => put(r.caseId, caseOutcomeOfReview(r)));
+    (state?.branchingCaseRuns || []).filter(isPlainObject).forEach((r) => {
+      if (!r.caseId) return;
+      if (r.status !== "completed") { if ((r.steps || []).length) put(r.caseId, "attempted"); return; }
+      const percent = Number(r.result?.percent);
+      const critical = cleanInt(r.result?.criticalCount, 0, 50) || (r.criticalErrors || []).length;
+      put(r.caseId, percent >= 0.6 && critical === 0 ? "completed" : "review");
+    });
+    return out;
+  }
+  function completedCaseIds(state) {
+    return new Set([...caseStatusById(state).entries()].filter(([, outcome]) => outcome === "completed").map(([id]) => id));
+  }
+  function attemptedCaseIds(state) {
+    return new Set([...caseStatusById(state).entries()].filter(([, outcome]) => outcome !== "seen").map(([id]) => id));
+  }
+
+  function conceptAttempted(concept) {
+    return Boolean(concept && ((concept.attempts || 0) > 0 || (concept.legacyCorrect || 0) > 0 || (concept.legacyWrong || 0) > 0));
+  }
+  function conceptCorrectEvidence(concept) {
+    return Boolean(concept && ((concept.correct || 0) > 0 || (concept.legacyCorrect || 0) > 0));
+  }
+  function conceptConsolidated(concept) {
+    if (!concept) return false;
+    const st = MASTERY_STATES.includes(concept.state) ? concept.state : deriveConceptState(concept);
+    return st === "consolidato" || st === "padroneggiato";
+  }
+  function conceptFragile(concept) {
+    if (!concept || conceptConsolidated(concept)) return false;
+    const st = MASTERY_STATES.includes(concept.state) ? concept.state : deriveConceptState(concept);
+    // needsReview indica solo un ripasso ravvicinato programmato: una risposta
+    // corretta con sicurezza 1-3 non è di per sé fragilità e non blocca la lezione.
+    return st === "fragile" || st === "da-verificare"
+      || ["wrong", "legacy-wrong", "legacy-unstable"].includes(concept.lastOutcome);
+  }
+  function conceptShortReview(concept) {
+    return Boolean(concept && concept.needsReview === true && !conceptFragile(concept));
+  }
+
+  function computeLessonProgress(state, lessons, questions = [], cases = []) {
+    const safeState = isPlainObject(state) ? state : {};
+    const records = sanitizeLessonProgress(safeState.lessonProgress);
+    const caseStatuses = caseStatusById(safeState);
+    const doneCases = new Set([...caseStatuses.entries()].filter(([, o]) => o === "completed").map(([id]) => id));
+    const attemptsByConcept = new Map();
+    (safeState.attempts || []).filter(isPlainObject).forEach((a) => {
+      if (!a.conceptId) return;
+      const prev = attemptsByConcept.get(a.conceptId);
+      if (!prev || String(a.answeredAt || "") > String(prev || "")) attemptsByConcept.set(a.conceptId, a.answeredAt || null);
+    });
+    const caseActivity = new Map();
+    [...(safeState.caseReviews || []), ...(safeState.branchingCaseRuns || [])].filter(isPlainObject).forEach((r) => {
+      if (!r.caseId) return;
+      const at = r.reviewedAt || r.completedAt || r.startedAt || null;
+      if (!caseActivity.has(r.caseId) || String(at || "") > String(caseActivity.get(r.caseId) || "")) caseActivity.set(r.caseId, at);
+    });
+    return buildCoursePath(lessons, questions, cases).map((lesson) => {
+      const record = records[lesson.lessonId] || null;
+      const concepts = lesson.conceptIds.map((id) => (safeState.concepts || {})[id] || null);
+      const totalConcepts = lesson.conceptIds.length;
+      const attempted = concepts.filter(conceptAttempted).length;
+      const correctEvidence = concepts.filter(conceptCorrectEvidence).length;
+      const consolidated = concepts.filter(conceptConsolidated).length;
+      const fragile = concepts.filter(conceptFragile).length;
+      const shortReview = concepts.filter(conceptShortReview).length;
+      const neverSeen = concepts.filter((c) => !c || (!conceptAttempted(c) && !c.seenAt && (!c.state || c.state === "nuovo"))).length;
+      const consolidating = concepts.filter((c) => c && conceptAttempted(c) && !conceptConsolidated(c) && !conceptFragile(c)).length;
+      const seen = concepts.filter((c) => c && (conceptAttempted(c) || c.seenAt || (c.state && c.state !== "nuovo"))).length;
+      const casesDone = lesson.caseIds.filter((id) => doneCases.has(id)).length;
+      const casesAttempted = lesson.caseIds.filter((id) => ["attempted", "review", "completed"].includes(caseStatuses.get(id))).length;
+      const casesReview = lesson.caseIds.filter((id) => caseStatuses.get(id) === "review").length;
+      const casesSeen = lesson.caseIds.filter((id) => caseStatuses.has(id)).length;
+      const requiredCoverage = totalConcepts ? Math.ceil(totalConcepts * 0.7) : 0;
+      const requiredCorrect = attempted ? Math.ceil(attempted * 0.6) : 0;
+      const requiredCases = lesson.caseIds.length
+        ? Math.min(3, Math.max(1, Math.ceil(lesson.caseIds.length * 0.2))) : 0;
+      const confirmed = Boolean(record && record.studyConfirmedAt);
+      const criteria = {
+        confirmed,
+        coverage: attempted >= requiredCoverage,
+        correctEvidence: attempted > 0 && correctEvidence >= requiredCorrect,
+        cases: casesDone >= requiredCases
+      };
+      const criteriaMet = Object.values(criteria).every(Boolean);
+      const fragileRatio = totalConcepts ? fragile / totalConcepts : 0;
+      const hasActivity = Boolean(record && (record.viewedAt || record.startedAt || record.studyConfirmedAt || record.lastActivityAt))
+        || attempted > 0 || casesSeen > 0 || seen > 0;
+      let status = "da-iniziare";
+      if (criteriaMet && fragileRatio > 0.25) status = "da-consolidare";
+      else if (criteriaMet) status = "completata";
+      else if (hasActivity) status = "in-corso";
+      const coveragePart = requiredCoverage ? Math.min(1, attempted / requiredCoverage) : 1;
+      const correctPart = requiredCorrect ? Math.min(1, correctEvidence / requiredCorrect) : 0;
+      const casePart = requiredCases ? Math.min(1, casesDone / requiredCases) : 1;
+      const progressFraction = Math.round((0.2 * (confirmed ? 1 : 0)
+        + (requiredCases ? 0.5 : 0.6) * coveragePart
+        + 0.2 * correctPart
+        + (requiredCases ? 0.1 : 0) * casePart) * 1000) / 1000;
+      const activityDates = [
+        record?.lastActivityAt, record?.studyConfirmedAt, record?.startedAt, record?.viewedAt,
+        ...lesson.conceptIds.map((id) => attemptsByConcept.get(id)),
+        ...lesson.caseIds.map((id) => caseActivity.get(id))
+      ].filter(Boolean).sort();
+      return {
+        ...lesson,
+        record,
+        status,
+        statusLabel: LESSON_STATUS_LABELS[status],
+        totalConcepts,
+        seenConcepts: seen,
+        attemptedConcepts: attempted,
+        correctEvidenceConcepts: correctEvidence,
+        consolidatedConcepts: consolidated,
+        fragileConcepts: fragile,
+        fragileThreshold: Math.floor(totalConcepts * 0.25),
+        fragileAllowed: Math.floor(totalConcepts * 0.25),
+        fragileExcess: Math.max(0, fragile - Math.floor(totalConcepts * 0.25)),
+        shortReviewConcepts: shortReview,
+        neverSeenConcepts: neverSeen,
+        consolidatingConcepts: consolidating,
+        totalCases: lesson.caseIds.length,
+        casesDone,
+        casesAttempted,
+        casesReview,
+        casesSeen,
+        requiredCoverage,
+        requiredCorrect,
+        requiredCases,
+        criteria,
+        criteriaMet,
+        progressFraction,
+        lastActivityAt: activityDates.length ? activityDates[activityDates.length - 1] : null,
+        missing: [
+          ...(confirmed ? [] : ["conferma di studio"]),
+          ...(attempted < requiredCoverage ? [`${requiredCoverage - attempted} concetti da affrontare`] : []),
+          ...(attempted && correctEvidence < requiredCorrect ? [`${requiredCorrect - correctEvidence} concetti con risposta corretta`] : []),
+          ...(casesDone < requiredCases ? [`${requiredCases - casesDone} casi da svolgere con esito sufficiente`] : []),
+          ...(criteriaMet && fragileRatio > 0.25 ? [`${Math.max(0, fragile - Math.floor(totalConcepts * 0.25))} concetti fragili oltre la soglia del 25%`] : [])
+        ]
+      };
+    });
+  }
+
+  function coursePercent(lessonsDoneEquivalent, lessonsTotal, consolidated, conceptsTotal, casesDone, casesTotal) {
+    const lessonPart = lessonsTotal ? lessonsDoneEquivalent / lessonsTotal : 0;
+    const conceptPart = conceptsTotal ? consolidated / conceptsTotal : 0;
+    // Peso casi proporzionato al numero reale: in una materia con 1 caso quel
+    // caso non può valere 15 punti; resta possibile arrivare al 100%.
+    const caseWeight = casesTotal ? Math.min(0.15, 0.015 * casesTotal) : 0;
+    const rest = 1 - caseWeight;
+    const lessonWeight = rest * (30 / 85);
+    const conceptWeight = rest * (55 / 85);
+    const casePart = casesTotal ? casesDone / casesTotal : 0;
+    const raw = (lessonWeight * lessonPart + conceptWeight * conceptPart + caseWeight * casePart) * 100;
+    if (raw >= 99.999) return 100;
+    return Math.min(99.9, Math.round(raw * 10) / 10);
+  }
+
+  function conceptWorkUnits(concept) {
+    if (!concept || !conceptAttempted(concept)) return 2;
+    if (conceptConsolidated(concept)) return 0;
+    if (conceptFragile(concept) || concept.lastOutcome === "wrong") return 2;
+    if ((concept.correct || 0) >= 1 && ((concept.srs?.streak || 0) >= 1 || (concept.correct || 0) >= 2)) return 1;
+    return 1.5;
+  }
+  function estimateRemainingSessions(course, state, minutes = 15) {
+    const chosenMinutes = SESSION_MINUTES.includes(Number(minutes)) ? Number(minutes) : 15;
+    const preset = FREE_SESSION_PRESETS[chosenMinutes];
+    const conceptUnits = Number(course.conceptWorkUnits ?? Math.max(0, (course.conceptsTotal || 0) - (course.conceptsConsolidated || 0)) * 2);
+    const lessonUnits = (course.lessons || []).reduce((sum, lesson) =>
+      sum + (lesson.criteria?.confirmed ? 0 : 2), 0);
+    const caseUnits = (course.lessons || []).reduce((sum, lesson) =>
+      sum + Math.max(0, (lesson.totalCases || 0) - (lesson.casesDone || 0)) * 1.5
+        - Math.min(lesson.casesReview || 0, Math.max(0, (lesson.totalCases || 0) - (lesson.casesDone || 0))) * 0.5, 0);
+    const workUnits = Math.round((conceptUnits + lessonUnits + Math.max(0, caseUnits)) * 10) / 10;
+    if (workUnits <= 0) {
+      return { minutes: chosenMinutes, workUnits: 0, conceptWorkUnits: 0, minSessions: 0, maxSessions: 0, basis: "percorso completato secondo i criteri dell'app" };
+    }
+    const completedSessions = (state?.missions || []).filter((m) =>
+      isPlainObject(m) && m.status === "completed" && Number(m.minutes) > 0)
+      .slice().sort((a, b) => String(a.completedAt || a.endedAt || "").localeCompare(String(b.completedAt || b.endedAt || "")))
+      .slice(-10);
+    let capacity = preset.questions + preset.cases;
+    let basis = `assunzione esplicita: circa ${capacity} attività in una sessione da ${chosenMinutes} minuti, lettura inclusa come lavoro`;
+    const rates = [];
+    completedSessions.forEach((m) => {
+      const resultRows = Object.values(m.results || {});
+      const questionAnswered = resultRows.length
+        ? resultRows.filter((r) => r.questionId && !r.caseId).length
+        : Math.max(0, Number(m.answered) || 0);
+      if (!questionAnswered) return;
+      let elapsedMinutes = Number(m.minutes);
+      const started = Date.parse(m.startedAt || "");
+      const completed = Date.parse(m.completedAt || m.endedAt || "");
+      if (Number.isFinite(started) && Number.isFinite(completed) && completed > started) {
+        const actual = (completed - started) / 60000;
+        if (actual >= 0.5 && actual <= Number(m.minutes) * 3) elapsedMinutes = actual;
+      }
+      rates.push(questionAnswered / elapsedMinutes);
+    });
+    if (rates.length >= 3) {
+      rates.sort((a, b) => a - b);
+      const medianRate = rates[Math.floor(rates.length / 2)];
+      const observed = medianRate * chosenMinutes;
+      capacity = Math.max(capacity * 0.5, Math.min(capacity * 1.25, observed));
+      basis = `ritmo reale mediano delle ultime ${rates.length} sessioni completate (solo domande, tempo effettivo se plausibile)`;
+    }
+    const mathematicalFloor = Math.ceil(conceptUnits / preset.questions);
+    const minSessions = Math.max(1, mathematicalFloor, Math.ceil(workUnits / (capacity * 1.15)));
+    const maxSessions = Math.max(minSessions, Math.ceil(workUnits / (capacity * 0.7)));
+    return { minutes: chosenMinutes, workUnits, conceptWorkUnits: conceptUnits, lessonWorkUnits: lessonUnits, caseWorkUnits: Math.max(0, caseUnits), mathematicalFloor, minSessions, maxSessions, basis };
+  }
+
+  function computeCourseProgress(state, lessons, questions = [], cases = [], minutes = 15) {
+    const lessonRows = computeLessonProgress(state, lessons, questions, cases);
+    const published = (questions || []).filter((q) => q.reviewStatus === "verificato");
+    const caseStatuses = caseStatusById(state);
+    const doneCases = new Set([...caseStatuses.entries()].filter(([, o]) => o === "completed").map(([id]) => id));
+    const summarize = (rows, subjectQuestions, subjectCases) => {
+      const lessonsCompleted = rows.filter((l) => l.status === "completata").length;
+      const lessonsToConsolidate = rows.filter((l) => l.status === "da-consolidare").length;
+      const lessonsInProgress = rows.filter((l) => l.status === "in-corso").length;
+      const lessonsEquivalent = lessonsCompleted + lessonsToConsolidate * 0.75;
+      const conceptsTotal = subjectQuestions.length;
+      const conceptsSeen = subjectQuestions.filter((q) => {
+        const c = (state?.concepts || {})[q.conceptId];
+        return c && (conceptAttempted(c) || c.seenAt || (c.state && c.state !== "nuovo"));
+      }).length;
+      const conceptsConsolidated = subjectQuestions.filter((q) =>
+        conceptConsolidated((state?.concepts || {})[q.conceptId])).length;
+      const casesTotal = subjectCases.length;
+      const casesDone = subjectCases.filter((c) => doneCases.has(c.id)).length;
+      const casesAttempted = subjectCases.filter((c) => ["attempted", "review", "completed"].includes(caseStatuses.get(c.id))).length;
+      const casesReview = subjectCases.filter((c) => caseStatuses.get(c.id) === "review").length;
+      const casesSeen = subjectCases.filter((c) => caseStatuses.has(c.id)).length;
+      const conceptRows = subjectQuestions.map((q) => (state?.concepts || {})[q.conceptId] || null);
+      const conceptsNeverSeen = conceptRows.filter((c) => !c || (!conceptAttempted(c) && !c.seenAt && (!c.state || c.state === "nuovo"))).length;
+      const conceptsFragile = conceptRows.filter(conceptFragile).length;
+      const conceptsInConsolidation = conceptRows.filter((c) => c && conceptAttempted(c) && !conceptConsolidated(c) && !conceptFragile(c)).length;
+      const conceptWorkUnitsTotal = conceptRows.reduce((sum, c) => sum + conceptWorkUnits(c), 0);
+      return {
+        lessonsTotal: rows.length,
+        lessonsCompleted,
+        lessonsToConsolidate,
+        lessonsInProgress,
+        lessonsRemaining: rows.length - lessonsCompleted,
+        lessonsNotStarted: rows.filter((l) => l.status === "da-iniziare").length,
+        lessonsNotCompleted: rows.length - lessonsCompleted,
+        conceptsTotal,
+        conceptsSeen,
+        conceptsConsolidated,
+        conceptsToConsolidate: conceptsTotal - conceptsConsolidated,
+        conceptsNeverSeen,
+        conceptsInConsolidation,
+        conceptsFragile,
+        conceptWorkUnits: conceptWorkUnitsTotal,
+        casesTotal,
+        casesDone,
+        casesRemaining: casesTotal - casesDone,
+        casesAttempted,
+        casesReview,
+        casesSeen,
+        percent: coursePercent(lessonsEquivalent, rows.length, conceptsConsolidated, conceptsTotal, casesDone, casesTotal)
+      };
+    };
+    const total = summarize(lessonRows, published, cases || []);
+    const bySubject = COURSE_SUBJECTS.map((subject) => ({
+      subject,
+      ...summarize(
+        lessonRows.filter((l) => l.subject === subject),
+        published.filter((q) => q.subject === subject),
+        (cases || []).filter((c) => {
+          const lesson = lessonRows.find((l) => l.caseIds.includes(c.id));
+          return lesson && lesson.subject === subject;
+        })
+      )
+    }));
+    const course = { lessons: lessonRows, ...total, bySubject };
+    course.estimate = estimateRemainingSessions(course, state, minutes);
+    course.nextLesson = lessonRows.find((l) => l.status === "in-corso")
+      || lessonRows.find((l) => l.status === "da-consolidare")
+      || lessonRows.find((l) => l.status === "da-iniziare")
+      || null;
+    return course;
+  }
+
+  function markLessonActivity(stateInput, lessonId, kind = "viewed", nowIso = new Date().toISOString()) {
+    const { state } = sanitizeState(stateInput, nowIso);
+    const id = cleanId(lessonId);
+    if (!id) return state;
+    const record = state.lessonProgress[id] || {
+      lessonId: id, viewedAt: null, startedAt: null, lastActivityAt: null,
+      studyConfirmedAt: null, completedAt: null, sessions: 0
+    };
+    if (kind === "viewed") record.viewedAt = record.viewedAt || nowIso;
+    if (kind === "started" || kind === "session") {
+      record.startedAt = record.startedAt || nowIso;
+      record.viewedAt = record.viewedAt || nowIso;
+      if (kind === "session") record.sessions = cleanInt(record.sessions, 0, 10000) + 1;
+    }
+    if (kind === "confirmed") {
+      record.studyConfirmedAt = nowIso;
+      record.viewedAt = record.viewedAt || nowIso;
+      record.startedAt = record.startedAt || nowIso;
+    }
+    record.lastActivityAt = nowIso;
+    state.lessonProgress[id] = record;
+    state.course = { lastLessonId: id, lastActivityAt: nowIso, pathMode: "free" };
+    state.updatedAt = nowIso;
+    state.schemaVersion = SCHEMA_VERSION;
+    state.appVersion = APP_VERSION;
+    return state;
+  }
+
+  function syncLessonCompletions(stateInput, lessons, questions = [], cases = [], nowIso = new Date().toISOString()) {
+    const { state } = sanitizeState(stateInput, nowIso);
+    const rows = computeLessonProgress(state, lessons, questions, cases);
+    const newlyCompleted = [];
+    rows.forEach((lesson) => {
+      if (!lesson.criteriaMet) return;
+      const record = state.lessonProgress[lesson.lessonId] || {
+        lessonId: lesson.lessonId, viewedAt: null, startedAt: null, lastActivityAt: null,
+        studyConfirmedAt: null, completedAt: null, sessions: 0
+      };
+      if (!record.completedAt) {
+        record.completedAt = nowIso;
+        newlyCompleted.push(lesson.lessonId);
+      }
+      record.lastActivityAt = record.lastActivityAt || nowIso;
+      state.lessonProgress[lesson.lessonId] = record;
+    });
+    return { state, newlyCompleted, lessons: rows };
+  }
+
+  function isReviewLikeConcept(concept, todayKey) {
+    if (!concept) return false;
+    const due = concept.srs && isValidDateKey(concept.srs.dueDate)
+      && diffDateKeys(concept.srs.dueDate, todayKey) >= 0;
+    return Boolean(due || conceptFragile(concept));
+  }
+  function buildFreeSession(input = {}) {
+    const state = isPlainObject(input.state) ? input.state : createEmptyState();
+    const questions = (input.questions || []).filter((q) => q.reviewStatus === "verificato");
+    const cases = input.cases || [];
+    const minutes = SESSION_MINUTES.includes(Number(input.minutes)) ? Number(input.minutes) : 15;
+    const preset = FREE_SESSION_PRESETS[minutes];
+    const mode = ["lesson", "review", "mixed"].includes(input.mode) ? input.mode : "mixed";
+    const todayKey = isValidDateKey(input.dateKey) ? input.dateKey : romeDateKey(new Date());
+    const rng = typeof input.rng === "function" ? input.rng : Math.random;
+    const lessonRows = computeLessonProgress(state, input.lessons, questions, cases);
+    const lesson = lessonRows.find((l) => l.lessonId === input.lessonId)
+      || (mode === "lesson" ? lessonRows.find((l) => l.status !== "completata") : null)
+      || null;
+    const dueQueue = planReviewQueue(state, questions, todayKey, Math.max(1, preset.reviews));
+    if (mode === "review" && dueQueue.totalDue === 0) {
+      return {
+        preset: { ...preset }, minutes, mode, lessonId: null, subject: null,
+        items: [], composition: {}, dueTotal: 0, deferredReviews: 0,
+        reviewCap: preset.reviews, reviewLikeCount: 0, hasDueReviews: false,
+        emptyReason: "Nessun ripasso in scadenza: scegli una nuova lezione o una sessione libera."
+      };
+    }
+    const used = new Set();
+    const items = [];
+    let reviewLikeCount = 0;
+    const questionCount = () => items.filter((i) => i.kind === "question").length;
+    const addQuestion = (question, role) => {
+      if (!question || used.has(question.conceptId) || questionCount() >= preset.questions) return false;
+      const reviewLike = isReviewLikeConcept((state.concepts || {})[question.conceptId], todayKey);
+      if (reviewLike && reviewLikeCount >= preset.reviews) return false;
+      used.add(question.conceptId);
+      if (reviewLike) reviewLikeCount += 1;
+      items.push({ kind: "question", questionId: question.id, conceptId: question.conceptId, subject: question.subject, role: reviewLike && role !== "ripasso" ? "ripasso" : role });
+      return true;
+    };
+    const questionById = new Map(questions.map((q) => [q.id, q]));
+    dueQueue.today.slice(0, preset.reviews).forEach((entry) => addQuestion(entry.question, "ripasso"));
+    if (lesson && mode !== "review") {
+      const priority = (question) => {
+        const concept = (state.concepts || {})[question.conceptId];
+        if (!conceptAttempted(concept)) return 0;
+        if (conceptFragile(concept)) return 1;
+        if (!conceptConsolidated(concept)) return 2;
+        return 3;
+      };
+      lesson.questionIds.map((id) => questionById.get(id)).filter(Boolean)
+        .sort((a, b) => priority(a) - priority(b) || rng() - 0.5)
+        .forEach((q) => addQuestion(q, "lezione"));
+    }
+    if (questionCount() < preset.questions) {
+      const pool = questions.filter((q) => !used.has(q.conceptId))
+        .sort((a, b) => {
+          const sameSubject = Number(Boolean(lesson && b.subject === lesson.subject)) - Number(Boolean(lesson && a.subject === lesson.subject));
+          return sameSubject || conceptPriority(state, b, todayKey) - conceptPriority(state, a, todayKey) || rng() - 0.5;
+        });
+      pool.forEach((q) => addQuestion(q, lesson && q.subject === lesson.subject ? "completamento-materia" : "completamento"));
+    }
+    let chosenCase = null;
+    let caseRole = "mini-caso";
+    if (preset.cases > 0 && mode !== "review") {
+      const statuses = caseStatusById(state);
+      const caseRank = (c) => ({ review: 0, attempted: 1, seen: 2, completed: 4 }[statuses.get(c.id)] ?? 3);
+      const linked = lesson ? lesson.caseIds.map((id) => cases.find((c) => c.id === id)).filter(Boolean) : [];
+      const sameSubjectCaseIds = new Set(lessonRows.filter((l) => lesson && l.subject === lesson.subject).flatMap((l) => l.caseIds));
+      chosenCase = linked.slice().sort((a, b) => caseRank(a) - caseRank(b) || rng() - 0.5)[0] || null;
+      if (!chosenCase) {
+        chosenCase = cases.filter((c) => sameSubjectCaseIds.has(c.id)).sort((a, b) => caseRank(a) - caseRank(b) || rng() - 0.5)[0]
+          || cases.slice().sort((a, b) => caseRank(a) - caseRank(b) || rng() - 0.5)[0]
+          || null;
+        if (chosenCase) caseRole = "completamento-caso";
+      }
+      if (chosenCase) items.push({ kind: "case", caseId: chosenCase.id, subject: chosenCase.subject || "operativo", role: caseRole });
+    }
+    return {
+      preset: { ...preset },
+      minutes,
+      mode,
+      lessonId: lesson ? lesson.lessonId : null,
+      subject: lesson ? lesson.subject : null,
+      items,
+      composition: items.reduce((acc, item) => { acc[item.role] = (acc[item.role] || 0) + 1; return acc; }, {}),
+      dueTotal: dueQueue.totalDue,
+      deferredReviews: dueQueue.deferred.length,
+      reviewCap: preset.reviews,
+      reviewLikeCount,
+      hasDueReviews: dueQueue.totalDue > 0
+    };
+  }
+
+  function resumeAlternatives(state, lessons, questions = [], cases = []) {
+    const safeState = isPlainObject(state) ? state : {};
+    const actives = [
+      safeState.activeMission?.status === "in-progress" && safeState.activeMission.index < (safeState.activeMission.items || []).length
+        && { kind: "session", label: "Riprendi la sessione interrotta", startedAt: safeState.activeMission.startedAt, lessonId: safeState.activeMission.lessonId || null },
+      safeState.activeDiagnosis && safeState.activeDiagnosis.index < (safeState.activeDiagnosis.items || []).length
+        && { kind: "diagnosis", label: "Riprendi la diagnosi interrotta", startedAt: safeState.activeDiagnosis.startedAt, lessonId: null },
+      safeState.activeSimulation?.status === "in-progress"
+        && { kind: "simulation", label: "Riprendi la simulazione interrotta", startedAt: safeState.activeSimulation.startedAt, lessonId: null },
+      safeState.activeOral && safeState.activeOral.phase !== "done"
+        && { kind: "oral", label: "Riprendi l'attività orale interrotta", startedAt: safeState.activeOral.startedAt, lessonId: null },
+      safeState.activeOralSimulation && safeState.activeOralSimulation.index < (safeState.activeOralSimulation.sections || []).length
+        && { kind: "oral-simulation", label: "Riprendi la simulazione orale interrotta", startedAt: safeState.activeOralSimulation.startedAt, lessonId: null },
+      safeState.activeBranchingCase?.status === "in-progress" && safeState.activeBranchingCase.currentNodeId
+        && { kind: "branching", label: "Riprendi il caso a bivi interrotto", startedAt: safeState.activeBranchingCase.startedAt, lessonId: null }
+    ].filter(Boolean).sort((a, b) => String(b.startedAt || "").localeCompare(String(a.startedAt || "")));
+    const rows = computeLessonProgress(safeState, lessons, questions, cases);
+    const lastId = safeState.course && safeState.course.lastLessonId;
+    const last = rows.find((l) => l.lessonId === lastId && l.status !== "completata");
+    const inProgress = rows.filter((l) => l.status === "in-corso" || l.status === "da-consolidare")
+      .sort((a, b) => String(b.lastActivityAt || "").localeCompare(String(a.lastActivityAt || "")))[0];
+    const lessonTarget = last || inProgress;
+    if (lessonTarget) actives.push({ kind: "lesson", label: "Riprendi da dove eri rimasto", lessonId: lessonTarget.lessonId, lesson: lessonTarget, startedAt: lessonTarget.lastActivityAt || null });
+    return actives;
+  }
+  function resumeTarget(state, lessons, questions = [], cases = []) {
+    const alternatives = resumeAlternatives(state, lessons, questions, cases);
+    if (alternatives.length) return { ...alternatives[0], alternatives };
+    const rows = computeLessonProgress(isPlainObject(state) ? state : {}, lessons, questions, cases);
+    const next = rows.find((l) => l.status === "da-iniziare");
+    if (next) return { kind: "next-lesson", label: "Inizia la prossima lezione", lessonId: next.lessonId, lesson: next, alternatives: [] };
+    return { kind: "complete", label: "Percorso completato: rivedi una lezione", lessonId: rows[0]?.lessonId || null, lesson: rows[0] || null, alternatives: [] };
+  }
+
   /* ================= P2: profili esame, orale, casi a bivi, gamification =================
      Data-driven: nessun conteggio contenuti hardcoded (banca 94->460 domande, 30->48 casi).
      Nessun backend/tracking/notifiche. XP/badge/mappa sono solo personali e locali. */
@@ -2047,8 +2741,8 @@ const CagliariGPGCore = (() => {
     { id: "monte-urpinu", label: "Monte Urpinu", subject: "operativo", module: "Casi pratici e prova orale", x: 72, y: 40, unlockMastery: 0.3 }
   ];
   const BADGE_DEFS = [
-    { id: "prima-missione", label: "Prima missione", detail: "Completa la prima missione quotidiana" },
-    { id: "sette-giorni", label: "Sette giorni veri", detail: "Studia in 7 giorni distinti (nessuna serie inventata)" },
+    { id: "prima-missione", label: "Prima sessione libera", detail: "Completa la prima sessione quando vuoi" },
+    { id: "sette-giorni", label: "Sette giornate di studio", detail: "Studia in 7 giorni distinti, senza obbligo di continuità" },
     { id: "cinquanta-corrette", label: "50 risposte corrette", detail: "50 risposte corrette registrate" },
     { id: "cacciatore-trabocchetti", label: "Cacciatore di trabocchetti", detail: "10 trabocchetti risolti correttamente" },
     { id: "simulazione-sopra-soglia", label: "Simulazione sopra soglia", detail: "Una simulazione sopra la soglia del profilo usato" },
@@ -2058,7 +2752,7 @@ const CagliariGPGCore = (() => {
     { id: "esploratore-casi", label: "Esploratore di casi", detail: "10 casi pratici distinti affrontati" },
     { id: "inglese-operativo", label: "Inglese operativo", detail: "10 risposte corrette di inglese" },
     { id: "informatica-sicura", label: "Informatica sicura", detail: "10 risposte corrette di informatica" },
-    { id: "recupero-serie", label: "Recupero usato bene", detail: "Usa un recupero serie per un giorno saltato" },
+    { id: "recupero-serie", label: "Ripartenza serena", detail: "Traguardo storico delle versioni precedenti" },
     { id: "sfida-locale", label: "Sfida locale", detail: "Crea o importa una sfida asincrona locale" },
     { id: "mappa-cagliari", label: "Mappa di Cagliari", detail: "Sblocca 4 luoghi della mappa stilizzata" }
   ];
@@ -2423,7 +3117,7 @@ const CagliariGPGCore = (() => {
     }
     // Missione: una sola ricompensa al giorno, anche per missioni extra.
     if (type === "mission" && events.some((e) => e.type === "mission" && e.dateKey === dateKey)) {
-      return deny("Missione di oggi già premiata: le missioni extra restano allenamento senza XP aggiuntivi.");
+      return deny("Bonus sessione già assegnato oggi: le sessioni extra restano studio valido senza XP aggiuntivi.");
     }
     let base = XP_BASE[type] ?? 0;
     if (type === "question") base = input.correct ? 10 + (input.trap ? 2 : 0) + (input.wasDue ? 3 : 0) : 2;
@@ -3230,6 +3924,9 @@ const CagliariGPGCore = (() => {
     buildStudyPlan,
     normalizeLessons,
     findLessonForQuestion,
+    SESSION_MINUTES, FREE_SESSION_PRESETS, COURSE_SUBJECTS, LESSON_STATUS_LABELS,
+    buildCoursePath, computeLessonProgress, computeCourseProgress, estimateRemainingSessions,
+    markLessonActivity, syncLessonCompletions, buildFreeSession, resumeTarget, resumeAlternatives, completedCaseIds, attemptedCaseIds, caseStatusById, caseOutcomeOfReview, conceptFragile, conceptShortReview, conceptWorkUnits, isReviewLikeConcept, estimateStateBytes, trimStateToBudget, englishStemInfo, englishTextInfo,
     /* P2 */
     SUBJECTS, MAIN_SUBJECTS, XP_DAILY_CAP, ORAL_RUBRIC, BRANCH_DIMENSIONS, RANKS, EXAM_PROFILE_PRESETS, MAP_PLACES, BADGE_DEFS,
     clampNumber, round2,
@@ -3249,12 +3946,13 @@ if (typeof window !== "undefined") window.CagliariGPGCore = CagliariGPGCore;
 /* Browser UI */
 if (typeof document !== "undefined") {
   const Core = CagliariGPGCore;
-  const STORAGE_KEY = "cagliari_gpg_p2_state_v4";
-  const P1_STORAGE_KEY = "cagliari_gpg_p1_state_v3";
-  const P0_STORAGE_KEY = "cagliari_gpg_p0_state_v2";
-  const UNDO_KEY = "cagliari_gpg_p2_import_undo_v4";
-  const P1_UNDO_KEY = "cagliari_gpg_p1_import_undo_v3";
-  const P0_UNDO_KEY = "cagliari_gpg_p0_import_undo_v2";
+  const STORAGE_KEY = "cagliari_gpg_p221_state_v5";
+  const SNAPSHOT_KEYS = ["cagliari_gpg_p221_snapshot_a", "cagliari_gpg_p221_snapshot_b"];
+  const SNAPSHOT_META_KEY = "cagliari_gpg_p221_snapshot_meta";
+  const UNDO_KEY = "cagliari_gpg_p221_import_undo_v5";
+  const OLD_STATE_KEYS = ["cagliari_gpg_p2_state_v4", "cagliari_gpg_p1_state_v3", "cagliari_gpg_p0_state_v2"];
+  const OLD_UNDO_KEYS = ["cagliari_gpg_p2_import_undo_v4", "cagliari_gpg_p1_import_undo_v3", "cagliari_gpg_p0_import_undo_v2"];
+  const LEGACY_STATE_KEYS = ["cagliari_gpg_quiz_v1", "cagliari_gpg_quiz_avanzato_v1", "cagliari_gpg_hub_links_v1"];
   const SUBJECT_LABELS = {
     tulps: "TULPS e vigilanza privata",
     penale: "Diritto e procedura penale",
@@ -3268,9 +3966,12 @@ if (typeof document !== "undefined") {
   let data = { questions: [], cases: [], lessons: null, legacyMap: [], examProfile: null, examPresets: [] };
   let pendingStorageNotice = null;
   let lastSavedHash = null;
+  let lastPersistedRawHash = null;
+  let storageWarning = null;
   let multiTabConflictState = null;
   let saveFailureNotified = false;
   let detectedLegacyEntries = [];
+  let selectedLessonId = null;
   let state = loadState();
   let currentView = "home";
   let quizSession = null;
@@ -3315,7 +4016,9 @@ if (typeof document !== "undefined") {
       // Copia diagnostica della chiave danneggiata: mai cancellata in automatico.
       try {
         const corruptKey = `${key}_corrupt_backup`;
-        if (!localStorage.getItem(corruptKey)) localStorage.setItem(corruptKey, raw);
+        const previous = localStorage.getItem(corruptKey);
+        if (previous && previous !== raw) localStorage.setItem(`${corruptKey}_prev`, previous);
+        localStorage.setItem(corruptKey, raw);
       } catch (_) { /* storage non disponibile */ }
       return { status: "corrupt", error };
     }
@@ -3344,55 +4047,112 @@ if (typeof document !== "undefined") {
     state = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases }).state;
     if (snapshot() !== before) saveState(false);
   }
-  function loadState() {
-    // Recupero a cascata v4 -> P1 v3 -> P0 v2: una v4 corrotta non deve far
-    // ripartire da zero se esiste una copia precedente valida.
-    const attempts = [
-      { key: STORAGE_KEY, label: "P2" },
-      { key: P1_STORAGE_KEY, label: "P1" },
-      { key: P0_STORAGE_KEY, label: "P0" }
-    ];
-    const corrupt = [];
-    for (const attempt of attempts) {
-      const result = tryLoadStoredState(attempt.key);
-      if (result.status === "ok") {
-        if (corrupt.length) {
-          pendingStorageNotice = `Dati locali ${corrupt.join(", ")} non leggibili: recuperati i progressi dalla copia ${attempt.label} precedente. La copia danneggiata è conservata per diagnosi e non è stata cancellata. Esporta un backup appena puoi.`;
-        } else if (result.dropped) {
-          pendingStorageNotice = `Stato locale ripulito in sicurezza: ${result.dropped} elementi non validi scartati, progressi validi conservati.`;
-        }
-        if (attempt.key !== STORAGE_KEY || result.fromVersion !== Core.SCHEMA_VERSION || result.dropped) {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(result.state));
-          } catch (_) {
-            pendingStorageNotice = `${pendingStorageNotice ? `${pendingStorageNotice} ` : ""}Salvataggio della copia recuperata non riuscito (spazio insufficiente?): esporta un backup.`;
-          }
-        }
-        lastSavedHash = stateHash(result.state);
-        return result.state;
+  function rawHash(raw) { return raw ? Core.fnv1a(raw) : null; }
+  function readMainRaw() {
+    try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; }
+  }
+  function readExternalState() {
+    const raw = readMainRaw();
+    if (!raw || rawHash(raw) === lastPersistedRawHash) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Core.validateStateShape(parsed).ok) return null;
+      const external = Core.migrateState(parsed);
+      return stateHash(external) === lastSavedHash ? null : external;
+    } catch (_) { return null; }
+  }
+  function isFreshResetState(candidate, reference) {
+    return Boolean(candidate?.settings?.freshStartConfirmedAt
+      && String(candidate.settings.freshStartConfirmedAt) > String(reference?.updatedAt || "")
+      && !(candidate.attempts || []).length && !Object.keys(candidate.concepts || {}).length);
+  }
+  function writeStateToStorage(nextState, options = {}) {
+    const trimmed = Core.trimStateToBudget(nextState);
+    const toWrite = trimmed.state;
+    if (trimmed.trimmed) storageWarning = `Storico locale ridotto di ${trimmed.trimmed} elementi vecchi per restare entro la quota del browser; progressi e lezioni conservati. Esporta un backup.`;
+    const serialized = JSON.stringify(toWrite);
+    const bytes = Core.estimateStateBytes(toWrite);
+    if (bytes > Core.LIMITS.stateBudgetBytes) storageWarning = `Dati locali molto grandi (${Math.ceil(bytes / 1024)} KB): esporta un backup fuori dal tablet e valuta l'azzeramento dello storico.`;
+    const previousRaw = readMainRaw();
+    if (options.snapshot !== false && previousRaw && previousRaw !== serialized) {
+      try {
+        JSON.parse(previousRaw);
+        let meta = {};
+        try { meta = JSON.parse(localStorage.getItem(SNAPSHOT_META_KEY) || "{}"); } catch (_) { meta = {}; }
+        const slot = meta.nextSlot === 1 ? 1 : 0;
+        localStorage.setItem(SNAPSHOT_KEYS[slot], previousRaw);
+        localStorage.setItem(SNAPSHOT_META_KEY, JSON.stringify({ nextSlot: 1 - slot, updatedAt: new Date().toISOString(), hash: rawHash(previousRaw) }));
+      } catch (error) {
+        storageWarning = "Copia locale di sicurezza non aggiornata (spazio insufficiente?): esporta un backup fuori dal tablet.";
+        console.warn("Snapshot locale non salvato", error);
       }
-      if (result.status === "corrupt") corrupt.push(attempt.label);
     }
-    if (corrupt.length) {
-      pendingStorageNotice = "Dati locali non leggibili e nessuna copia precedente valida: avvio da zero. Le copie danneggiate sono conservate per diagnosi; se hai un backup esportato, importalo da Progressi.";
+    localStorage.setItem(STORAGE_KEY, serialized);
+    if (readMainRaw() !== serialized) throw new Error("Verifica scrittura locale non riuscita.");
+    lastSavedHash = stateHash(toWrite);
+    lastPersistedRawHash = rawHash(serialized);
+    return toWrite;
+  }
+  function loadState() {
+    const main = tryLoadStoredState(STORAGE_KEY);
+    if (main.status === "ok") {
+      if (main.dropped) pendingStorageNotice = `Stato P2.2.1 ripulito in sicurezza: ${main.dropped} elementi non validi scartati; copia originale conservata negli snapshot/corrupt backup.`;
+      lastSavedHash = stateHash(main.state);
+      lastPersistedRawHash = rawHash(readMainRaw());
+      return main.state;
+    }
+    const snapshots = SNAPSHOT_KEYS.map((key) => ({ key, result: tryLoadStoredState(key) }))
+      .filter((entry) => entry.result.status === "ok")
+      .sort((a, b) => String(b.result.state.updatedAt || "").localeCompare(String(a.result.state.updatedAt || "")));
+    if (snapshots.length) {
+      const recovered = snapshots[0].result.state;
+      pendingStorageNotice = "Dati principali P2.2.1 non leggibili: recuperata la copia locale di sicurezza più recente. Esporta un backup appena puoi.";
+      try {
+        const written = writeStateToStorage(recovered, { snapshot: false });
+        return written;
+      } catch (_) {
+        lastSavedHash = stateHash(recovered);
+        return recovered;
+      }
     }
     const empty = Core.createEmptyState();
-    lastSavedHash = stateHash(empty);
-    return empty;
+    let preexisting = false;
+    try {
+      preexisting = [...OLD_STATE_KEYS, ...OLD_UNDO_KEYS, ...LEGACY_STATE_KEYS, ...LEGACY_STATE_KEYS]
+        .some((key) => localStorage.getItem(key) !== null);
+    } catch (_) { /* storage non disponibile */ }
+    empty.settings.preexistingStateDetected = preexisting;
+    empty.settings.freshStartVersion = "p2.2.1";
+    if (main.status === "corrupt") {
+      pendingStorageNotice = "Dati P2.2.1 non leggibili e nessuna copia di sicurezza valida: avvio da zero. La copia danneggiata è conservata per diagnosi; importa un backup P2.2.1 se lo hai.";
+    } else if (preexisting) {
+      pendingStorageNotice = "Trovati dati di una versione precedente sullo stesso sito: non sono stati caricati né cancellati. La P2.2.1 parte da zero; conferma la ripartenza in Home.";
+    }
+    try {
+      return writeStateToStorage(empty, { snapshot: false });
+    } catch (_) {
+      lastSavedHash = stateHash(empty);
+      return empty;
+    }
   }
 
   function saveState(showError = true) {
     try {
-      if (multiTabConflictState) {
-        const external = multiTabConflictState;
-        multiTabConflictState = null;
-        state = Core.mergeBackupState(state, external);
-        showToast("Progressi di un'altra scheda uniti ai tuoi per non perdere dati.");
+      let external = multiTabConflictState || readExternalState();
+      multiTabConflictState = null;
+      if (external) {
+        if (isFreshResetState(external, state)) {
+          state = external;
+          showToast("Azzeramento rilevato in un'altra scheda: questa scheda riparte da zero.");
+        } else {
+          state = Core.mergeBackupState(state, external);
+          showToast("Progressi di un'altra scheda uniti ai tuoi per non perdere dati.");
+        }
       }
       state.updatedAt = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      lastSavedHash = stateHash(state);
+      state = writeStateToStorage(state);
       saveFailureNotified = false;
+      if (storageWarning && showError) { showToast(storageWarning); storageWarning = null; }
       return true;
     } catch (error) {
       console.error(error);
@@ -3403,21 +4163,28 @@ if (typeof document !== "undefined") {
       return false;
     }
   }
-  function commitState(nextState) {
-    // Scrittura transazionale per import/reset/annullamento: lo stato in
-    // memoria cambia solo se la scrittura su localStorage riesce davvero.
+  function commitState(nextState, options = {}) {
     try {
+      const external = multiTabConflictState || readExternalState();
+      multiTabConflictState = null;
+      if (external && options.mode !== "reset") {
+        if (options.mode === "merge") {
+          nextState = Core.mergeBackupState(nextState, external);
+          showToast("Progressi di un'altra scheda uniti prima dell'importazione.");
+        } else {
+          showToast("Dati aggiornati in un'altra scheda: operazione annullata per non perdere lavoro. Chiudi le altre schede, ricarica e riprova.");
+          return false;
+        }
+      }
       nextState.updatedAt = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      state = writeStateToStorage(nextState, { snapshot: options.snapshot !== false });
     } catch (error) {
       console.error(error);
       showToast("Salvataggio non riuscito: nessun dato modificato. Esporta un backup e libera spazio nel browser.");
       return false;
     }
-    state = nextState;
-    lastSavedHash = stateHash(state);
     saveFailureNotified = false;
-    multiTabConflictState = null;
+    if (storageWarning) { showToast(storageWarning); storageWarning = null; }
     return true;
   }
   function clearTransientSessions() {
@@ -3536,9 +4303,18 @@ if (typeof document !== "undefined") {
     }));
     $("#materials-search").addEventListener("input", renderMaterials);
     $("#settings-form").addEventListener("submit", saveSettings);
-    $("#mission-start").addEventListener("click", () => startMission(false));
-    $("#hero-mission").addEventListener("click", () => startMission(false));
-    $("#mission-restart").addEventListener("click", () => startMission(true));
+    $("#hero-resume").addEventListener("click", resumeFreePath);
+    $("#hero-new-lesson").addEventListener("click", startNewLesson);
+    $("#hero-review").addEventListener("click", () => startFreeSession("review"));
+    $("#review-start").addEventListener("click", () => startFreeSession("review"));
+    $$('input[name="session-minutes"]').forEach((radio) => radio.addEventListener("change", () => {
+      state.profile.preferredSessionMinutes = Number(radio.value);
+      state.profile.dailyGoalMinutes = Number(radio.value);
+      saveState(false);
+      renderHome();
+      renderDashboard();
+    }));
+    $("#lesson-subject-filter").addEventListener("change", renderLessons);
     $("#diagnosis-start").addEventListener("click", startDiagnosis);
     $("#diagnosis-skip").addEventListener("click", () => {
       if (state.activeDiagnosis) {
@@ -3562,6 +4338,15 @@ Nota: ${n.note}`).join("\n\n");
       showToast("Note generate: contengono le tue annotazioni in chiaro, custodiscile.");
     });
     $("#reset-progress").addEventListener("click", resetProgress);
+    const freshConfirm = $("#fresh-start-confirm");
+    if (freshConfirm) freshConfirm.addEventListener("click", () => {
+      state.settings.freshStartConfirmedAt = new Date().toISOString();
+      state.settings.onboardingSeenAt = state.settings.freshStartConfirmedAt;
+      const saved = saveState();
+      renderAll();
+      const course = courseProgress();
+      showToast(saved ? `Ripartenza da zero confermata: ${fmtPercent(course.percent)}%, ${course.lessonsCompleted}/${course.lessonsTotal} lezioni, ${course.lessonsNotStarted} da iniziare.` : "Conferma non salvata: spazio insufficiente nel browser.");
+    });
     $("#oral-form").addEventListener("submit", startOralDraw);
     $("#oral-simulation-start").addEventListener("click", startOralSimulation);
     document.addEventListener("visibilitychange", () => {
@@ -3595,7 +4380,7 @@ Nota: ${n.note}`).join("\n\n");
       } catch (_) { return; }
       if (stateHash(external) === lastSavedHash) return;
       const busy = (state.activeSimulation && state.activeSimulation.status === "in-progress")
-        || quizSession || oralSession;
+        || quizSession || oralSession || state.activeMission || state.activeDiagnosis || state.activeBranchingCase;
       if (busy) {
         multiTabConflictState = external;
         showToast("Progressi aggiornati in un'altra scheda: verranno uniti al prossimo salvataggio per non perdere l'attività in corso.");
@@ -3603,6 +4388,7 @@ Nota: ${n.note}`).join("\n\n");
       }
       state = external;
       lastSavedHash = stateHash(state);
+      lastPersistedRawHash = rawHash(event.newValue);
       renderAll();
       showToast("Progressi aggiornati da un'altra scheda.");
     });
@@ -3649,11 +4435,12 @@ Nota: ${n.note}`).join("\n\n");
 
   function statCards() {
     const s = stats();
+    const course = courseProgress();
     return `
-      <div class="stat"><strong>${s.seen}/${s.total}</strong><span>concetti incontrati</span></div>
-      <div class="stat"><strong>${s.due}</strong><span>ripassi in scadenza</span></div>
-      <div class="stat"><strong>${s.fragile}</strong><span>fragili o da verificare</span></div>
-      <div class="stat"><strong>${s.consolidated}</strong><span>consolidati o padroneggiati</span></div>`;
+      <div class="stat"><strong>${fmtPercent(course.percent)}%</strong><span>avanzamento ponderato</span></div>
+      <div class="stat"><strong>${course.lessonsCompleted}/${course.lessonsTotal}</strong><span>lezioni completate</span></div>
+      <div class="stat"><strong>${course.conceptsConsolidated}/${course.conceptsTotal}</strong><span>concetti consolidati</span></div>
+      <div class="stat"><strong>${course.casesDone}/${course.casesTotal}</strong><span>casi svolti con esito sufficiente</span></div>`;
   }
 
   function renderAll() {
@@ -3673,21 +4460,76 @@ Nota: ${n.note}`).join("\n\n");
     applyProgressBars();
   }
 
+  function preferredMinutes() {
+    const value = Number(state.profile.preferredSessionMinutes || state.profile.dailyGoalMinutes);
+    return Core.SESSION_MINUTES.includes(value) ? value : 15;
+  }
+  function courseProgress() {
+    return Core.computeCourseProgress(state, data.lessons, data.questions, data.cases, preferredMinutes());
+  }
+  function fmtDateTime(iso) {
+    if (!iso) return "mai";
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? "mai" : date.toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function fmtPercent(value) {
+    const n = Number(value) || 0;
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
+  }
+  function estimateText(course) {
+    const estimate = course.estimate;
+    if (!estimate || estimate.maxSessions === 0) return "Percorso completato secondo i criteri dell’app.";
+    const range = estimate.minSessions === estimate.maxSessions
+      ? `circa ${estimate.minSessions} sessioni`
+      : `circa ${estimate.minSessions}–${estimate.maxSessions} sessioni`;
+    return `${range} da ${estimate.minutes} minuti (${estimate.basis}). È una stima di lavoro restante, non una data.`;
+  }
   function renderHome() {
     const s = stats();
+    const course = courseProgress();
+    const resume = Core.resumeTarget(state, data.lessons, data.questions, data.cases);
     const name = state.profile.displayName ? `, ${state.profile.displayName}` : "";
-    $("#home-title").textContent = s.seen ? `Continua dai tuoi progressi${name}` : `Oggi si parte dai progressi veri${name}`;
-    $("#home-summary").textContent = `${s.total} concetti distinti verificati, ${data.cases.length} casi pratici, missione quotidiana con ripasso programmato e simulazioni senza ripetizioni. Obiettivo: ${state.profile.dailyGoalMinutes} minuti, ${state.profile.weeklyGoalDays} giorni a settimana.`;
+    $("#home-title").textContent = course.percent > 0 || s.seen
+      ? `Riprendi quando puoi${name}`
+      : `Inizia quando puoi${name}`;
+    $("#home-summary").textContent = resume.lesson
+      ? `${resume.kind === "next-lesson" ? "Prossima lezione consigliata" : "Punto di ripresa"}: ${SUBJECT_LABELS[resume.lesson.subject] || resume.lesson.subject} · ${resume.lesson.title}. Nessun programma regolare da rispettare.`
+      : "Nessun programma regolare: inizia, interrompi e riprendi in qualunque momento.";
+    $("#course-progress-summary").innerHTML = `
+      <div><span class="course-percent">${fmtPercent(course.percent)}%</span> <strong>avanzamento ponderato del percorso</strong></div>
+      ${progressBarHtml(course.percent)}
+      <p>Lezioni completate ${course.lessonsCompleted}/${course.lessonsTotal} · in corso ${course.lessonsInProgress} · da consolidare ${course.lessonsToConsolidate} · da iniziare ${course.lessonsNotStarted}<br>
+      Concetti consolidati ${course.conceptsConsolidated}/${course.conceptsTotal} · in consolidamento ${course.conceptsInConsolidation} · fragili ${course.conceptsFragile} · mai incontrati ${course.conceptsNeverSeen}<br>
+      Casi svolti con esito sufficiente ${course.casesDone}/${course.casesTotal} · tentati ${course.casesAttempted} · da ripassare ${course.casesReview}</p>
+      <p>${escapeHtml(estimateText(course))}</p>`;
+    $$('input[name="session-minutes"]').forEach((radio) => { radio.checked = Number(radio.value) === preferredMinutes(); });
+    const resumeButton = $("#hero-resume");
+    resumeButton.textContent = resume.label;
+    const alternatives = (resume.alternatives || []).slice(1);
+    const altArea = $("#resume-alternatives");
+    if (altArea) {
+      altArea.innerHTML = alternatives.length
+        ? `<span class="muted">Altre attività riprendibili:</span> ${alternatives.map((item, index) => `<button class="button" type="button" data-resume-alt="${index + 1}">${escapeHtml(item.label)}${item.lesson ? ` · ${escapeHtml(item.lesson.title)}` : ""}</button>`).join("")}`
+        : "";
+      $$("[data-resume-alt]", altArea).forEach((button) => button.addEventListener("click", () => {
+        const item = resume.alternatives[Number(button.dataset.resumeAlt)];
+        if (item) resumeTargetAction(item);
+      }));
+    }
+    $("#hero-new-lesson").textContent = course.nextLesson && course.nextLesson.status === "da-iniziare"
+      ? "Nuova lezione" : "Scegli una lezione";
     $("#home-stats").innerHTML = statCards();
-    $("#subject-stats").innerHTML = s.p1.bySubject.map((item) => {
-      const percent = Math.round(item.mastery * 100);
-      return `<div class="subject-row">
-        <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br><span class="muted">${item.seen}/${item.total} incontrati · ${item.fragile} fragili/da verificare · padronanza stimata</span></span>
-        <span aria-label="${percent} per cento">${percent}%</span>
-        ${progressBarHtml(percent)}
-      </div>`;
-    }).join("");
-    renderMissionHome();
+    $("#subject-stats").innerHTML = course.bySubject.map((item) => `
+      <div class="subject-row">
+        <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br>
+        <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · concetti consolidati ${item.conceptsConsolidated}/${item.conceptsTotal} · casi ${item.casesDone}/${item.casesTotal}</span></span>
+        <span aria-label="${fmtPercent(item.percent)} per cento">${fmtPercent(item.percent)}%</span>
+        ${progressBarHtml(item.percent)}
+      </div>`).join("");
+    renderLessons(course);
+    renderReviewHome();
+    renderDiagnosisHome();
+    renderReadinessHome();
     renderOnboarding();
     const steps = [...(data.examProfile.nextSteps || [])];
     if (state.settings.customNextStep) steps.unshift({ title: "Promemoria personale", detail: state.settings.customNextStep, date: null });
@@ -3697,35 +4539,21 @@ Nota: ${n.note}`).join("\n\n");
         ${step.date ? `<span class="pill">${escapeHtml(step.date)}</span>` : ""}
         <p>${escapeHtml(step.detail)}</p>
       </article>`).join("");
-    $("#import-callout").hidden = state.migrations.length > 0;
-    renderLegacyDetection();
+    renderFreshStart();
     applyProgressBars();
   }
   function renderOnboarding() {
     const box = $("#onboarding");
     if (box) box.hidden = Boolean(state.settings.onboardingSeenAt);
   }
+  function renderFreshStart() {
+    const card = $("#fresh-start-card");
+    if (!card) return;
+    card.hidden = !(state.settings.preexistingStateDetected && !state.settings.freshStartConfirmedAt);
+  }
   function renderLegacyDetection() {
-    const box = $("#legacy-detect");
-    if (!box) return;
-    const storage = {};
-    try {
-      ["cagliari_gpg_quiz_v1", "cagliari_gpg_quiz_avanzato_v1", "cagliari_gpg_hub_links_v1"]
-        .forEach((key) => { storage[key] = localStorage.getItem(key); });
-    } catch (_) { /* storage non disponibile */ }
-    const detection = Core.detectLegacyStorage(storage, state);
-    detectedLegacyEntries = detection.entries.filter((entry) => entry.ok && entry.validAnswers > 0 && !entry.alreadyImported);
-    if (!detectedLegacyEntries.length || state.settings.legacyDetectDismissedAt) {
-      box.hidden = true;
-      return;
-    }
-    box.hidden = false;
-    const callout = $("#import-callout");
-    if (callout) callout.hidden = false;
-    const text = $("#legacy-detect-text");
-    if (text) {
-      text.innerHTML = `<strong>Progressi vecchi trovati su questo dispositivo:</strong> ${detectedLegacyEntries.map((entry) => `${escapeHtml(entry.label)} (${entry.validAnswers} risposte valide${entry.invalidAnswers ? `, ${entry.invalidAnswers} scartate` : ""})`).join(" · ")}. Puoi importarli con anteprima e conferma edizione: le vecchie chiavi non vengono cancellate.`;
-    }
+    // P2.2.1: nessuna promozione del recupero vecchi progressi in Home.
+    detectedLegacyEntries = [];
   }
 
   function populateSubjects() {
@@ -3733,6 +4561,11 @@ Nota: ${n.note}`).join("\n\n");
       .filter(([subject]) => publishedQuestions().some((q) => q.subject === subject));
     $("#study-subject").innerHTML = entries
       .map(([subject, label]) => `<option value="${subject}">${escapeHtml(label)}</option>`).join("");
+    const lessonFilter = $("#lesson-subject-filter");
+    if (lessonFilter && lessonFilter.options.length <= 1) {
+      lessonFilter.innerHTML = '<option value="">Tutte le materie</option>' + entries
+        .map(([subject, label]) => `<option value="${subject}">${escapeHtml(label)}</option>`).join("");
+    }
     const oralSelect = $("#oral-subject");
     if (oralSelect) {
       oralSelect.innerHTML = '<option value="">Casuale / tutte</option>' + entries
@@ -3802,7 +4635,7 @@ Nota: ${n.note}`).join("\n\n");
     }).join(" · ")}${question.verifiedAt ? ` <span class="muted">(verificata ${escapeHtml(question.verifiedAt)})</span>` : ""}</div>`;
   }
   function sessionTitle() {
-    if (quizSession.type === "mission") return "Missione quotidiana";
+    if (quizSession.type === "mission") return quizSession.lessonTitle ? `Lezione · ${quizSession.lessonTitle}` : "Sessione libera";
     if (quizSession.type === "diagnosis") return "Diagnosi breve";
     return "Sessione di studio";
   }
@@ -3816,17 +4649,17 @@ Nota: ${n.note}`).join("\n\n");
       let extra = "";
       if (wasDiagnosis) {
         const last = (state.diagnostics || []).slice(-1)[0];
-        if (last) extra = `<p>${escapeHtml(last.summary.note)}</p><ul>${last.summary.bySubject.map((r) => `<li><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}:</strong> ${r.correct}/${r.total} · ${escapeHtml(r.label)}</li>`).join("")}</ul><p>I ripassi sono stati impostati in modo prudente: la missione di oggi ne terrà conto.</p>`;
+        if (last) extra = `<p>${escapeHtml(last.summary.note)}</p><ul>${last.summary.bySubject.map((r) => `<li><strong>${escapeHtml(SUBJECT_LABELS[r.subject] || r.subject)}:</strong> ${r.correct}/${r.total} · ${escapeHtml(r.label)}</li>`).join("")}</ul><p>I ripassi sono stati impostati in modo prudente e compariranno tra i suggerimenti quando rientrerai.</p>`;
       }
-      if (wasMission) extra = `<p>Missione registrata nello storico. I prossimi ripassi sono già programmati in base a risposte e sicurezza.</p>`;
+      if (wasMission) extra = `<p>Sessione registrata. Puoi fermarti, farne subito un’altra o riprendere in un altro momento: nessun debito si accumula.</p>`;
       area.innerHTML = `<section class="card quiz-card" aria-labelledby="quiz-done-title">
         <p class="eyebrow">${sessionTitle()} completata</p>
         <h3 id="quiz-done-title" tabindex="-1">${quizSession.correct}/${quizSession.answered} risposte corrette</h3>
         ${extra}
-        <div class="action-row"><button class="button primary" type="button" data-go="home">Torna a Oggi</button>
+        <div class="action-row"><button class="button primary" type="button" data-go="home">Torna al percorso</button>
         <button class="button" type="button" id="quiz-again">Nuova sessione libera</button></div>
       </section>`;
-      $("#quiz-again").addEventListener("click", () => $("#study-form").requestSubmit());
+      $("#quiz-again").addEventListener("click", () => startFreeSession(quizSession.sessionKind === "free-review" ? "review" : "lesson", quizSession.lessonId || null));
       $$("[data-go]", area).forEach((b) => b.addEventListener("click", () => showView(b.dataset.go)));
       $("#quiz-done-title").focus();
       renderAll();
@@ -3854,8 +4687,8 @@ Nota: ${n.note}`).join("\n\n");
         <button class="text-button" type="button" id="bookmark-toggle" aria-pressed="${bookmarked}">${bookmarked ? "★ Segnalibro attivo" : "☆ Segnalibro"}</button>
       </div>
       ${progressBarHtml((quizSession.index / quizSession.items.length) * 100)}
-      <h3 id="quiz-question-title" class="question-text" tabindex="-1" ${question.subject === "inglese" ? 'lang="en"' : ""}>${escapeHtml(question.stem)}</h3>
-      ${question.subject === "inglese" && state.settings.ttsEnabled !== false ? '<div class="action-row"><button class="button" type="button" id="quiz-tts">▶ Ascolta la domanda in inglese</button></div>' : ""}
+      <h3 id="quiz-question-title" class="question-text" tabindex="-1" lang="${question.subject === "inglese" ? Core.englishStemInfo(question).stemLang : "it"}">${escapeHtml(question.stem)}</h3>
+      ${question.subject === "inglese" && state.settings.ttsEnabled !== false && Core.englishStemInfo(question).hasEnglishAudio ? '<div class="action-row"><button class="button" type="button" id="quiz-tts">▶ Ascolta la parte in inglese</button></div>' : ""}
       <form id="quiz-answer-form">
         <fieldset class="options">
           <legend>Scegli una risposta</legend>
@@ -3866,7 +4699,7 @@ Nota: ${n.note}`).join("\n\n");
             if (feedback && optionId === feedback.selectedOptionId && !feedback.correct) cls = "wrong";
             return `<label class="option ${cls}">
               <input type="radio" name="answer" value="${escapeHtml(optionId)}" ${feedback ? "disabled" : ""} ${feedback && feedback.selectedOptionId === optionId ? "checked" : ""}>
-              <span>${escapeHtml(option.text)}${feedback && optionId === question.correctOptionId ? " <strong>(corretta)</strong>" : ""}${feedback && optionId === feedback.selectedOptionId && !feedback.correct ? " <strong>(tua risposta)</strong>" : ""}</span>
+              <span lang="${question.subject === "inglese" ? Core.englishTextInfo(option.text).lang : "it"}">${escapeHtml(option.text)}${feedback && optionId === question.correctOptionId ? " <strong>(corretta)</strong>" : ""}${feedback && optionId === feedback.selectedOptionId && !feedback.correct ? " <strong>(tua risposta)</strong>" : ""}</span>
             </label>`;
           }).join("")}
         </fieldset>
@@ -3901,7 +4734,7 @@ Nota: ${n.note}`).join("\n\n");
     });
     applyProgressBars(area);
     const quizTts = $("#quiz-tts", area);
-    if (quizTts) quizTts.addEventListener("click", () => speakText(question.stem, "en-GB"));
+    if (quizTts) quizTts.addEventListener("click", () => speakText(Core.englishStemInfo(question).ttsText, "en-GB"));
     const form = $("#quiz-answer-form");
     if (!feedback) form.addEventListener("submit", answerQuizQuestion);
     bindLessonLinks(area);
@@ -3924,6 +4757,13 @@ Nota: ${n.note}`).join("\n\n");
     if (title) title.focus();
   }
 
+  function touchLessonFromRef(ref, nowIso = new Date().toISOString()) {
+    const lessonId = quizSession?.lessonId || (typeof ref === "string" && ref.includes("#") ? ref.split("#")[1] : null);
+    if (!lessonId) return;
+    state = Core.markLessonActivity(state, lessonId, "started", nowIso);
+    const synced = Core.syncLessonCompletions(state, data.lessons, data.questions, data.cases, nowIso);
+    state = synced.state;
+  }
   function renderCaseItem(area, item) {
     const caseItem = item.caseItem;
     if (quizSession.caseStartedIndex !== quizSession.index) {
@@ -3941,7 +4781,7 @@ Nota: ${n.note}`).join("\n\n");
       ${progressBarHtml((quizSession.index / quizSession.items.length) * 100)}
       <h3 id="case-title" class="question-text" tabindex="-1">${escapeHtml(caseItem.title)}</h3>
       <p>${escapeHtml(caseItem.scenario)}</p>
-      <p class="muted">Prova a rispondere a voce o mentalmente, poi confronta con la soluzione ragionata.</p>
+      <p class="muted">Prova a rispondere a voce o mentalmente, poi confronta con la soluzione ragionata. “Da ripassare” e la sola lettura della soluzione non contano come caso svolto.</p>
       ${revealed ? `<div class="feedback success"><h3>Soluzione ragionata</h3><p>${escapeHtml(caseItem.solution)}</p></div>
         ${caseItem.keyPoints && caseItem.keyPoints.length ? `<div class="key-points"><strong>Punti indispensabili</strong><ul>${caseItem.keyPoints.map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}</ul></div>` : ""}
         ${caseItem.criticalErrors && caseItem.criticalErrors.length ? `<div class="key-points"><strong>Errori da evitare</strong><ul>${caseItem.criticalErrors.map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}</ul></div>` : ""}
@@ -3959,8 +4799,10 @@ Nota: ${n.note}`).join("\n\n");
     if (attempted) attempted.addEventListener("click", () => { quizSession.caseAttempted = true; quizSession.caseRevealed = true; renderQuizQuestion(); });
     $$("[data-case-rate]", area).forEach((button) => button.addEventListener("click", () => {
       const rating = button.dataset.caseRate;
-      const review = { id: `case-review-${Date.now()}-${Math.random().toString(16).slice(2)}`, caseId: caseItem.id, rating, reviewedAt: new Date().toISOString(), mode: quizSession.type };
+      const outcome = !quizSession.caseAttempted ? "seen" : rating === "Da ripassare" ? "review" : "completed";
+      const review = { id: `case-review-${Date.now()}-${Math.random().toString(16).slice(2)}`, caseId: caseItem.id, rating, reviewedAt: new Date().toISOString(), mode: quizSession.type, outcome, attempted: Boolean(quizSession.caseAttempted), revealedBeforeAttempt: !quizSession.caseAttempted };
       state.caseReviews.push(review);
+      touchLessonFromRef(caseItem.lessonRef, review.reviewedAt);
       // Concetti collegati (se lo schema casi li dichiara): autovalutazione prudente, mai padronanza definitiva.
       (caseItem.conceptIds || []).forEach((conceptId) => {
         const concept = state.concepts[conceptId] || Core.blankConcept(conceptId);
@@ -3977,9 +4819,9 @@ Nota: ${n.note}`).join("\n\n");
         reason: `Mini-caso: ${caseItem.title}`
       });
       quizSession.answered += 1;
-      if (rating === "Sicuro, so spiegarlo") quizSession.correct += 1;
+      if (outcome === "completed" && rating === "Sicuro, so spiegarlo") quizSession.correct += 1;
       const stored = quizSession.type === "mission" ? state.activeMission : state.activeDiagnosis;
-      if (stored) { stored.results = stored.results || {}; stored.results[quizSession.index] = { caseId: caseItem.id, rating, correct: rating === "Sicuro, so spiegarlo" }; }
+      if (stored) { stored.results = stored.results || {}; stored.results[quizSession.index] = { caseId: caseItem.id, rating, correct: outcome === "completed" && rating === "Sicuro, so spiegarlo" }; }
       saveState();
       renderQuizQuestion();
     }));
@@ -4025,6 +4867,7 @@ Nota: ${n.note}`).join("\n\n");
       && state.concepts[question.conceptId].srs.dueDate && Core.diffDateKeys(state.concepts[question.conceptId].srs.dueDate, todayKey()) >= 0);
     state.attempts.push(attempt);
     state.concepts[question.conceptId] = Core.updateConceptAfterAttempt(state.concepts[question.conceptId], attempt);
+    touchLessonFromRef(question.lessonRef, attempt.answeredAt);
     quizSession.answered += 1;
     if (attempt.correct) quizSession.correct += 1;
     const xpResult = awardAndCelebrate({
@@ -4037,7 +4880,7 @@ Nota: ${n.note}`).join("\n\n");
     if (stored) {
       stored.results = stored.results || {};
       stored.results[quizSession.index] = { questionId: question.id, conceptId: question.conceptId, selectedOptionId: selected, correct: attempt.correct, confidence, optionOrder: [...quizSession.optionOrder] };
-      // Coda breve: errore in missione ricompare una volta a fine missione, senza far avanzare la padronanza.
+      // Coda breve: errore in sessione ricompare una volta a fine sessione, senza far avanzare la padronanza.
       if (quizSession.type === "mission" && !attempt.correct && !item.immediateRetry
           && !quizSession.items.some((i) => i.immediateRetry && i.conceptId === question.conceptId)) {
         quizSession.items.push({ kind: "question", question, questionId: question.id, conceptId: question.conceptId, subject: question.subject, role: "retry", immediateRetry: true });
@@ -4422,16 +5265,18 @@ Nota: ${n.note}`).join("\n\n");
     $("#migration-status").innerHTML = `${pendingStorageNotice ? `<div class="preview-box warning" role="alert"><strong>Recupero dati:</strong> ${escapeHtml(pendingStorageNotice)}</div>` : ""}${state.migrations.length
       ? `<p><strong>Migrazioni registrate:</strong> ${state.migrations.length}. I payload legacy validi sono conservati in forma minimizzata nel backup nuovo formato.</p>
          ${canUndo ? '<button class="button" type="button" id="undo-import">Annulla ultima importazione</button>' : ""}`
-      : '<p class="muted">Nessuna migrazione legacy registrata.</p>'}`;
+      : '<p class="muted">Ripartenza P2.2.1 da zero: nessuna importazione vecchi progressi registrata.</p>'}`;
     const undoButton = $("#undo-import");
     if (undoButton) undoButton.addEventListener("click", undoLastImport);
+    const backupSize = $("#backup-size");
+    if (backupSize) backupSize.textContent = `Dimensione attuale stimata dei dati locali: ${Math.ceil(Core.estimateStateBytes(state) / 1024)} KB. Copie locali di sicurezza a rotazione attive; esporta comunque un backup fuori dal tablet.`;
 
     const recentAttempts = [...state.attempts].slice(-10).reverse();
     const recentSimulations = [...state.simulations].slice(-5).reverse();
     const recentMissions = [...(state.missions || [])].slice(-5).reverse();
     const recentDiagnostics = [...(state.diagnostics || [])].slice(-3).reverse();
     $("#history-list").innerHTML = `
-      ${recentMissions.length ? `<h4>Missioni</h4>${recentMissions.map((m) => `<div class="history-item"><strong>${fmtDateKey(m.dateKey)}</strong> · ${escapeHtml(m.status === "completed" ? "completata" : "interrotta")} · ${escapeHtml(m.minutes || "")} min${m.correct !== undefined ? ` · ${escapeHtml(m.correct)}/${escapeHtml(m.answered)} corrette` : ""}</div>`).join("")}` : ""}
+      ${recentMissions.length ? `<h4>Sessioni libere e storiche</h4>${recentMissions.map((m) => `<div class="history-item"><strong>${fmtDateKey(m.dateKey)}</strong> · ${escapeHtml(m.status === "completed" ? "completata" : "interrotta")} · ${escapeHtml(m.minutes || "")} min${m.correct !== undefined ? ` · ${escapeHtml(m.correct)}/${escapeHtml(m.answered)} corrette` : ""}</div>`).join("")}` : ""}
       ${recentDiagnostics.length ? `<h4>Diagnosi</h4>${recentDiagnostics.map((d) => `<div class="history-item">${escapeHtml(new Date(d.completedAt).toLocaleString("it-IT"))} · ${d.skipped ? "saltata/interrotta" : `${escapeHtml(d.summary.correct)}/${escapeHtml(d.summary.total)} corrette`} <span class="muted">(orientativa)</span></div>`).join("")}` : ""}
       ${recentSimulations.length ? `<h4>Simulazioni</h4>${recentSimulations.map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result ? sim.result.score : "—")}/${escapeHtml(sim.result && sim.result.maxScore != null ? sim.result.maxScore : sim.questionIds.length)}</strong> · ${escapeHtml(new Date(sim.submittedAt).toLocaleString("it-IT"))} · profilo ${escapeHtml(sim.profile ? `${sim.profile.label} (${sim.profile.status}${sim.profile.officialDeclared ? " dichiarato" : ""})` : sim.profileStatus)}</div>`).join("")}` : ""}
       ${(state.oralSimulations || []).length ? `<h4>Simulazioni orali complete</h4>${[...state.oralSimulations].slice(-3).reverse().map((sim) => `<div class="history-item"><strong>${escapeHtml(sim.result.mainReferenceScore30)}/30</strong> materie+caso · inglese +${escapeHtml(sim.result.increments.inglese)}/1,5 · informatica +${escapeHtml(sim.result.increments.informatica)}/1,5 · ${escapeHtml(new Date(sim.completedAt).toLocaleString("it-IT"))}</div>`).join("")}` : ""}
@@ -4452,7 +5297,7 @@ Nota: ${n.note}`).join("\n\n");
 
   function stateLossesHtml() {
     const s = Core.summarizeState(state);
-    return `<p><strong>Con la sostituzione perderesti:</strong> ${s.concepts} concetti con progressi, ${s.attempts} tentativi, ${s.simulations} simulazioni, ${s.missions} missioni, ${s.diagnostics} diagnosi, ${s.oralSessions + s.oralSimulations} attività orali, ${s.branchingCaseRuns} casi a bivi, ${s.caseReviews} revisioni casi, ${s.bookmarks} segnalibri, ${s.errorNotes} note, ${s.xp} XP, ${s.badges} badge e ${s.challenges} sfide. Profilo, impostazioni e profili esame personalizzati restano.</p>`;
+    return `<p><strong>Con la sostituzione perderesti:</strong> ${s.concepts} concetti con progressi, ${s.attempts} tentativi, ${s.simulations} simulazioni, ${s.missions} sessioni, ${s.diagnostics} diagnosi, ${s.oralSessions + s.oralSimulations} attività orali, ${s.branchingCaseRuns} casi a bivi, ${s.caseReviews} revisioni casi, ${s.bookmarks} segnalibri, ${s.errorNotes} note, ${s.xp} XP, ${s.badges} badge e ${s.challenges} sfide. Profilo, impostazioni e profili esame personalizzati restano.</p>`;
   }
   async function handleLegacyFiles(event) {
     const files = [...event.target.files].slice(0, 2);
@@ -4634,7 +5479,7 @@ Nota: ${n.note}`).join("\n\n");
 
   function readUndoSnapshot() {
     try {
-      const raw = localStorage.getItem(UNDO_KEY) || localStorage.getItem(P1_UNDO_KEY) || localStorage.getItem(P0_UNDO_KEY);
+      const raw = localStorage.getItem(UNDO_KEY);
       if (!raw) return null;
       const undo = JSON.parse(raw);
       if (!undo || typeof undo !== "object" || !Core.validateStateShape(undo.state).ok) return null;
@@ -4652,8 +5497,8 @@ Nota: ${n.note}`).join("\n\n");
       return;
     }
     if (!confirm("Annullare l’ultima importazione e ripristinare lo stato precedente?")) return;
-    if (!commitState(Core.migrateState(undo.state))) return;
-    try { localStorage.removeItem(UNDO_KEY); } catch (_) { /* chiavi P0/P1 mai cancellate qui */ }
+    if (!commitState(Core.migrateState(undo.state), { mode: "replace" })) return;
+    try { localStorage.removeItem(UNDO_KEY); } catch (_) { /* undo già rimosso */ }
     clearTransientSessions();
     pendingLegacyAnalysis = null;
     pendingBackup = null;
@@ -4676,7 +5521,7 @@ Nota: ${n.note}`).join("\n\n");
       }
       if (!confirm("Snapshot di annullamento non salvato (spazio insufficiente?): procedere con l'unione senza possibilità di annullamento immediato?")) return;
     }
-    if (!commitState(result.state)) return;
+    if (!commitState(result.state, { mode })) return;
     const undoReady = markUndoAfterHash();
     const totals = pendingLegacyAnalysis.totals;
     pendingLegacyAnalysis = null;
@@ -4727,14 +5572,18 @@ Nota: ${n.note}`).join("\n\n");
 
 
   async function downloadBackup(options = {}) {
-    if (options.warn && !confirm("Il backup contiene in chiaro nome, note, cronologia, sfide e progressi (le registrazioni audio sono escluse). Custodiscilo in un luogo sicuro e non condividerlo con terzi. Scaricare il backup?")) {
+    const envelope = await makeBackupEnvelope();
+    const bytes = Core.estimateStateBytes(envelope);
+    const kb = Math.ceil(bytes / 1024);
+    if (options.warn && !confirm(`Il backup (${kb} KB) contiene in chiaro nome, note, cronologia, sfide e progressi (le registrazioni audio sono escluse). Custodiscilo in un luogo sicuro fuori dal tablet e non condividerlo con terzi. Scaricare il backup?`)) {
       return null;
     }
-    const envelope = await makeBackupEnvelope();
-    downloadJson(`cagliari-gpg-backup-${todayKey()}.json`, envelope);
-    if (JSON.stringify(envelope).length > Core.LIMITS.backupFileBytes) {
-      showToast("Attenzione: backup molto grande, potrebbe non essere reimportabile su questo dispositivo.");
+    if (bytes > Core.LIMITS.backupWarnBytes
+        && !confirm(`Attenzione: il backup è molto grande (${kb} KB) e potrebbe essere lento o non reimportabile su alcuni dispositivi. Scaricarlo comunque?`)) {
+      return null;
     }
+    downloadJson(`cagliari-gpg-backup-${todayKey()}.json`, envelope);
+    showToast(`Backup generato (${kb} KB): verifica il download e custodiscilo fuori dal tablet.`);
     return envelope;
   }
 
@@ -4777,10 +5626,10 @@ Nota: ${n.note}`).join("\n\n");
       const preview = Core.previewBackupMerge(state, payload);
       const added = preview.added;
       area.innerHTML = `<div class="preview-box"><h4>Anteprima backup</h4>
-        <p>Esportato il ${escapeHtml(new Date(envelope.exportedAt).toLocaleString("it-IT"))} · schema v${escapeHtml(envelope.schemaVersion)}${envelope.schemaVersion < 4 ? ` (P${envelope.schemaVersion - 2}: verrà migrato a P2 v4 senza perdita, XP di partenza prudente una tantum)` : ""} · checksum ${escapeHtml(algorithm)} verificato (integrità, non autenticità dell'origine).</p>
-        <p>Contiene: ${preview.incoming.concepts} concetti · ${preview.incoming.attempts} tentativi · ${preview.incoming.simulations} simulazioni · ${preview.incoming.missions} missioni · ${preview.incoming.oralSessions} orali · ${preview.incoming.branchingCaseRuns} casi a bivi · ${preview.incoming.xp} XP · ${preview.incoming.migrations} migrazioni.</p>
+        <p>Esportato il ${escapeHtml(new Date(envelope.exportedAt).toLocaleString("it-IT"))} · schema v${escapeHtml(envelope.schemaVersion)}${envelope.schemaVersion < Core.SCHEMA_VERSION ? ` (verrà normalizzato per P2.2.1 schema v${Core.SCHEMA_VERSION})` : ""} · checksum ${escapeHtml(algorithm)} verificato (integrità, non autenticità dell'origine).</p>
+        <p>Contiene: ${preview.incoming.concepts} concetti · ${preview.incoming.attempts} tentativi · ${preview.incoming.simulations} simulazioni · ${preview.incoming.missions} sessioni · ${preview.incoming.oralSessions} orali · ${preview.incoming.branchingCaseRuns} casi a bivi · ${preview.incoming.xp} XP · ${preview.incoming.migrations} migrazioni.</p>
         ${validation.warnings.length ? `<p role="alert"><strong>Normalizzazione:</strong> ${validation.warnings.map(escapeHtml).join(" ")}</p>` : ""}
-        <label class="radio-card"><input type="radio" name="backup-mode" value="merge" checked><span><strong>Unisci</strong><br><span class="muted">Nuovi elementi: ${added.attempts} tentativi, ${added.simulations} simulazioni, ${added.missions} missioni, ${added.oralSessions} orali, ${added.branchingCaseRuns} casi a bivi, ${preview.conceptsNew} concetti nuovi e ${preview.conceptsUpdated} già presenti da aggiornare. XP dopo l'unione: ${preview.xpAfter} (ora ${preview.xpBefore}; tetti anti-abuso applicati anche agli XP importati).</span></span></label>
+        <label class="radio-card"><input type="radio" name="backup-mode" value="merge" checked><span><strong>Unisci</strong><br><span class="muted">Nuovi elementi: ${added.attempts} tentativi, ${added.simulations} simulazioni, ${added.missions} sessioni, ${added.oralSessions} orali, ${added.branchingCaseRuns} casi a bivi, ${added.caseReviews} revisioni casi, ${added.lessonRecords} schede lezione, ${added.errorNotesAdded} note, ${preview.conceptsNew} concetti nuovi e ${preview.conceptsUpdated} già presenti da aggiornare. XP dopo l'unione: ${preview.xpAfter} (ora ${preview.xpBefore}; tetti anti-abuso applicati anche agli XP importati).</span></span></label>
         <label class="radio-card"><input type="radio" name="backup-mode" value="replace"><span><strong>Sostituisci tutto</strong><br><span class="muted">Richiede backup preventivo e conferma.</span></span></label>
         ${preview.activeIgnored.length ? `<p class="muted">Attività attive nel backup non adottate in unione (${preview.activeIgnored.map(escapeHtml).join(", ")}): sono stato di sessione, i progressi registrati vengono comunque uniti.</p>` : ""}
         <div id="backup-replace-safeguards" hidden>
@@ -4831,7 +5680,7 @@ Nota: ${n.note}`).join("\n\n");
       }
       if (!confirm("Snapshot di annullamento non salvato (spazio insufficiente?): procedere con l'unione senza annullamento immediato?")) return;
     }
-    if (!commitState(nextState)) return;
+    if (!commitState(nextState, { mode })) return;
     const undoReady = markUndoAfterHash();
     pendingBackup = null;
     const backupInput = $("#backup-file");
@@ -4843,9 +5692,7 @@ Nota: ${n.note}`).join("\n\n");
   }
   function renderSettings() {
     $("#setting-name").value = state.profile.displayName || "";
-    $("#setting-goal").value = String(state.profile.dailyGoalMinutes || 15);
-    $("#setting-weekly-days").value = String(state.profile.weeklyGoalDays || 6);
-    $("#setting-target-date").value = state.profile.targetDate || "";
+    $("#setting-goal").value = String(preferredMinutes());
     $("#setting-text-size").value = state.settings.textSize || "normal";
     const themeSelect = $("#setting-theme");
     if (themeSelect) themeSelect.value = state.settings.theme || "auto";
@@ -4870,9 +5717,8 @@ Nota: ${n.note}`).join("\n\n");
   function saveSettings(event) {
     event.preventDefault();
     state.profile.displayName = $("#setting-name").value.trim().slice(0, 60);
+    state.profile.preferredSessionMinutes = Number($("#setting-goal").value);
     state.profile.dailyGoalMinutes = Number($("#setting-goal").value);
-    state.profile.weeklyGoalDays = Number($("#setting-weekly-days").value);
-    state.profile.targetDate = $("#setting-target-date").value || null;
     state.settings.textSize = $("#setting-text-size").value;
     state.settings.highContrast = $("#setting-contrast").checked;
     state.settings.soundEnabled = $("#setting-sound").checked;
@@ -4892,17 +5738,21 @@ Nota: ${n.note}`).join("\n\n");
 
 
   async function resetProgress() {
-    if (!confirm("Cancellare TUTTI i dati locali di CagliariGPG su questo dispositivo? Verranno rimossi progressi, profilo, impostazioni, profili esame, sfide, snapshot di annullamento, copie P0/P1 e chiavi della vecchia app sullo stesso dominio. Prima verrà scaricato un backup completo.")) return;
+    if (!confirm("Azzerare i dati CagliariGPG su questo tablet e ripartire da zero? Verranno rimossi solo i dati noti di questa app e delle versioni P0/P1/P2/P2.1 sullo stesso sito; non verranno cancellati dati di altre app sullo stesso origin GitHub Pages. Prima verrà scaricato un backup dei dati P2.2.1 attuali.")) return;
     const envelope = await downloadBackup();
     if (!envelope) return;
-    if (!confirm("Backup generato: verifica che il download sia riuscito. Confermi la cancellazione completa e definitiva dei dati locali?")) return;
+    if (!confirm("Backup generato: verifica che il download sia riuscito. Confermi l'azzeramento e la ripartenza da zero (0%, 0/43 lezioni, 43 da iniziare)?")) return;
+    const external = readExternalState();
+    if (external && !isFreshResetState(external, state)) {
+      showToast("Dati aggiornati in un'altra scheda: azzeramento annullato per non perdere lavoro. Chiudi le altre schede, ricarica e riprova.");
+      return;
+    }
     clearTransientSessions();
     try {
-      const keys = [];
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith("cagliari_gpg_")) keys.push(key);
-      }
+      const keys = [STORAGE_KEY, ...SNAPSHOT_KEYS, SNAPSHOT_META_KEY, UNDO_KEY,
+        `${STORAGE_KEY}_corrupt_backup`, `${STORAGE_KEY}_corrupt_backup_prev`,
+        ...OLD_STATE_KEYS, ...OLD_UNDO_KEYS, ...LEGACY_STATE_KEYS,
+        ...OLD_STATE_KEYS.flatMap((key) => [`${key}_corrupt_backup`, `${key}_corrupt_backup_prev`])];
       keys.forEach((key) => localStorage.removeItem(key));
     } catch (error) {
       console.error(error);
@@ -4910,13 +5760,17 @@ Nota: ${n.note}`).join("\n\n");
       return;
     }
     const empty = Core.createEmptyState();
-    empty.gamification.migratedXpAt = new Date().toISOString();
+    empty.settings.freshStartVersion = "p2.2.1";
+    empty.settings.freshStartConfirmedAt = new Date().toISOString();
+    empty.settings.onboardingSeenAt = empty.settings.freshStartConfirmedAt;
+    empty.gamification.migratedXpAt = empty.settings.freshStartConfirmedAt;
     pendingLegacy = [];
     pendingLegacyAnalysis = null;
     pendingBackup = null;
     detectedLegacyEntries = [];
     editorDirty = false;
-    if (!commitState(empty)) return;
+    lastPersistedRawHash = null;
+    if (!commitState(empty, { mode: "reset", snapshot: false })) return;
     applyAccessibility();
     renderLegacyFileList();
     const legacyPreview = $("#legacy-preview");
@@ -4924,7 +5778,8 @@ Nota: ${n.note}`).join("\n\n");
     const backupPreview = $("#backup-preview");
     if (backupPreview) backupPreview.innerHTML = "";
     renderAll();
-    showToast("Tutti i dati locali CagliariGPG sono stati cancellati. L'app riparte da zero; il backup scaricato resta l'unica copia.");
+    const course = courseProgress();
+    showToast(`Ripartenza da zero completata: ${course.percent}%, ${course.lessonsCompleted}/${course.lessonsTotal} lezioni, ${course.lessonsNotStarted} da iniziare.`);
   }
   /* ---- P1 UI: missione, diagnosi, piano, padronanza, note errore ---- */
   function todayKey() { return Core.romeDateKey(new Date()); }
@@ -4935,7 +5790,7 @@ Nota: ${n.note}`).join("\n\n");
     return `${d}/${m}/${y}`;
   }
   const STATE_LABELS = { nuovo: "Nuovi", visto: "Visti", fragile: "Fragili", "in-consolidamento": "In consolidamento", consolidato: "Consolidati", padroneggiato: "Padroneggiati", "da-verificare": "Da verificare" };
-  const ROLE_LABELS = { ripasso: "Ripasso in scadenza", "nuovo-fragile": "Nuovo/fragile", trabocchetto: "Trabocchetto", "mini-caso": "Mini-caso", inglese: "Micro-inglese", completamento: "Completamento", retry: "Ripasso breve dopo errore", diagnosi: "Diagnosi" };
+  const ROLE_LABELS = { lezione: "Lezione", ripasso: "Ripasso suggerito", "nuovo-fragile": "Nuovo/fragile", trabocchetto: "Trabocchetto", "mini-caso": "Mini-caso", inglese: "Micro-inglese", completamento: "Completamento", "completamento-materia": "Completamento stessa materia", "completamento-caso": "Caso di completamento", retry: "Ripasso breve dopo errore", diagnosi: "Diagnosi" };
 
   function lessonLinkHtml(question) {
     const lesson = Core.findLessonForQuestion(question, data.lessons);
@@ -4996,28 +5851,121 @@ Nota: ${n.note}`).join("\n\n");
     });
   }
 
-  function renderMissionHome() {
-    const plan = Core.buildStudyPlan(state, data.questions, todayKey());
-    const statsP1 = Core.computeStats(state, data.questions, data.cases, todayKey());
-    const active = state.activeMission;
-    const doneToday = (state.missions || []).some((m) => m.dateKey === todayKey() && m.status === "completed");
-    $("#mission-badge").textContent = `${plan.minutes} min · ${statsP1.week.weekCount}/${plan.weeklyGoalDays} giorni questa settimana`;
-    let html = `<p><strong>Prossima azione:</strong> ${escapeHtml(plan.nextAction.label)}<br><span class="muted">${escapeHtml(plan.nextAction.detail)}</span></p>`;
-    html += `<p>${statsP1.due.totalDue} ripassi in scadenza${statsP1.due.deferred.length ? ` (${statsP1.due.deferred.length} redistribuiti nei prossimi giorni, senza debito punitivo)` : ""} · serie sobria: ${statsP1.week.streak} giorni di studio${statsP1.week.restDayEarned ? " · obiettivo settimanale raggiunto: riposo facoltativo meritato" : ""}.</p>`;
-    if (active && active.status === "in-progress") {
-      html += `<p><strong>Missione interrotta da riprendere:</strong> ${active.index} di ${active.items.length} attività completate (${fmtDateKey(active.dateKey)}).</p>`;
-      $("#mission-start").textContent = "Riprendi missione";
-      $("#mission-restart").hidden = false;
-    } else if (doneToday) {
-      html += `<p><strong>Missione di oggi completata.</strong> Puoi fermarti o farne una extra facoltativa.</p>`;
-      $("#mission-start").textContent = "Missione extra facoltativa";
-      $("#mission-restart").hidden = true;
-    } else {
-      $("#mission-start").textContent = "Inizia missione";
-      $("#mission-restart").hidden = true;
-    }
-    $("#mission-summary").innerHTML = html;
-    // Diagnosi
+  function lessonActionLabel(lesson) {
+    if (lesson.status === "completata") return "Rivedi";
+    if (lesson.status === "in-corso" || lesson.status === "da-consolidare") return "Riprendi";
+    return "Inizia";
+  }
+  function renderLessons(courseInput = null) {
+    const list = $("#lesson-list");
+    if (!list || !data.questions.length) return;
+    const course = courseInput || courseProgress();
+    const filter = $("#lesson-subject-filter")?.value || "";
+    $("#lessons-badge").textContent = `${course.lessonsCompleted}/${course.lessonsTotal} completate · ${fmtPercent(course.percent)}% avanzamento`;
+    const subjects = Core.COURSE_SUBJECTS.filter((subject) => !filter || subject === filter);
+    list.innerHTML = subjects.map((subject) => {
+      const rows = course.lessons.filter((lesson) => lesson.subject === subject);
+      const summary = course.bySubject.find((item) => item.subject === subject);
+      const open = filter === subject || rows.some((lesson) => lesson.lessonId === selectedLessonId)
+        || (course.nextLesson && course.nextLesson.subject === subject);
+      return `<details class="lesson-group" ${open ? "open" : ""}>
+        <summary><span>${escapeHtml(SUBJECT_LABELS[subject] || subject)}</span><span>${summary.lessonsCompleted}/${summary.lessonsTotal} · ${fmtPercent(summary.percent)}%</span></summary>
+        <div class="lesson-rows">
+          ${rows.map((lesson) => `<article class="lesson-row">
+            <div>
+              <span class="pill">${lesson.order}. ${escapeHtml(lesson.statusLabel)}</span>
+              <h4>${escapeHtml(lesson.title)}</h4>
+              <p class="muted">${lesson.attemptedConcepts}/${lesson.totalConcepts} concetti affrontati · ${lesson.consolidatedConcepts} consolidati · ${lesson.casesDone}/${lesson.totalCases} casi svolti · ${lesson.casesReview} da ripassare<br>
+              Ultima attività: ${escapeHtml(fmtDateTime(lesson.lastActivityAt))}${lesson.missing.length ? `<br>Manca: ${escapeHtml(lesson.missing.join(" · "))}` : ""}</p>
+              ${progressBarHtml(Math.round(lesson.progressFraction * 100))}
+            </div>
+            <div class="action-row">
+              <button class="button" type="button" data-open-lesson="${escapeHtml(lesson.lessonId)}">Apri lezione</button>
+              <button class="button primary" type="button" data-start-lesson="${escapeHtml(lesson.lessonId)}">${lessonActionLabel(lesson)}</button>
+            </div>
+          </article>`).join("")}
+        </div>
+      </details>`;
+    }).join("");
+    $$("[data-open-lesson]", list).forEach((button) => button.addEventListener("click", () => openLesson(button.dataset.openLesson)));
+    $$("[data-start-lesson]", list).forEach((button) => button.addEventListener("click", () => startFreeSession("lesson", button.dataset.startLesson)));
+    if (selectedLessonId) renderLessonDetail(selectedLessonId, course);
+    applyProgressBars(list);
+  }
+  function renderLessonDetail(lessonId, courseInput = null) {
+    const area = $("#lesson-detail");
+    if (!area) return;
+    const course = courseInput || courseProgress();
+    const lesson = course.lessons.find((item) => item.lessonId === lessonId);
+    if (!lesson) { area.innerHTML = ""; return; }
+    const paragraphs = String(lesson.body || lesson.summary || "")
+      .split(/\n+/).map((part) => part.trim()).filter(Boolean).slice(0, 80);
+    area.innerHTML = `<article class="lesson-detail" aria-labelledby="lesson-detail-title">
+      <p class="eyebrow">${escapeHtml(SUBJECT_LABELS[lesson.subject] || lesson.subject)} · Lezione ${lesson.order} di ${course.lessonsTotal}</p>
+      <h4 id="lesson-detail-title" tabindex="-1">${escapeHtml(lesson.title)}</h4>
+      <p><strong class="lesson-status ${escapeHtml(lesson.status)}">${escapeHtml(lesson.statusLabel)}</strong>
+      · ${lesson.attemptedConcepts}/${lesson.totalConcepts} concetti affrontati
+      · ${lesson.correctEvidenceConcepts} con risposta corretta
+      · ${lesson.consolidatedConcepts} consolidati
+      · ${lesson.casesDone}/${lesson.totalCases} casi svolti</p>
+      ${lesson.summary ? `<p>${escapeHtml(lesson.summary)}</p>` : ""}
+      <h5>Quando è completata?</h5>
+      <ul class="lesson-criteria">
+        <li>${lesson.criteria.confirmed ? "✓" : "○"} Hai confermato di aver studiato la sezione.</li>
+        <li>${lesson.criteria.coverage ? "✓" : "○"} Hai affrontato almeno ${lesson.requiredCoverage} dei ${lesson.totalConcepts} concetti collegati (70%).</li>
+        <li>${lesson.criteria.correctEvidence ? "✓" : "○"} Almeno il 60% dei concetti affrontati ha una risposta corretta.</li>
+        <li>${lesson.criteria.cases ? "✓" : "○"} Hai svolto con esito sufficiente ${lesson.requiredCases} ${lesson.requiredCases === 1 ? "caso collegato" : "casi collegati"}${lesson.totalCases ? ` su ${lesson.totalCases}` : " (nessun caso collegato)"}. Tentati: ${lesson.casesAttempted}; da ripassare: ${lesson.casesReview}; solo visti non contano come svolti.</li>
+        <li>${lesson.fragileConcepts <= lesson.fragileThreshold ? "✓" : "○"} Concetti fragili: ${lesson.fragileConcepts}/${lesson.totalConcepts}; soglia massima per completare: ${lesson.fragileThreshold} (25%). ${lesson.fragileExcess ? `Devono rientrare almeno ${lesson.fragileExcess} concetti fragili con risposte corrette successive.` : "La soglia è rispettata."}</li>
+      </ul>
+      <p class="muted">Concetti mai incontrati: ${lesson.neverSeenConcepts} · in consolidamento: ${lesson.consolidatingConcepts} · fragili: ${lesson.fragileConcepts} · con ripasso ravvicinato programmato ma non fragili: ${lesson.shortReviewConcepts}. Una risposta corretta con sicurezza 1–3 programma un ripasso vicino, ma non blocca da sola il completamento.</p>
+      <p class="muted">Aprire il PDF o questa pagina segna solo “vista”: non completa la lezione. La conferma di studio è una tua dichiarazione esplicita dopo aver letto la sezione.</p>
+      <div class="action-row">
+        ${lesson.href ? `<a class="button" href="${escapeHtml(Core.safeUrl(lesson.href) || "#")}" target="_blank" rel="noopener noreferrer">Apri dispensa PDF${lesson.page ? ` pag. ${lesson.page}` : ""}</a>` : ""}
+        <button class="button" type="button" id="lesson-confirm-study">${lesson.criteria.confirmed ? "Studio già confermato" : "Ho studiato questa sezione"}</button>
+        <button class="button primary" type="button" id="lesson-start-practice">${lessonActionLabel(lesson)} esercizi (${preferredMinutes()} min)</button>
+      </div>
+      <details>
+        <summary><strong>Testo della lezione</strong></summary>
+        <div class="lesson-body">${paragraphs.length ? paragraphs.map((part) => `<p>${escapeHtml(part)}</p>`).join("") : "<p>Testo non disponibile: usa la dispensa PDF.</p>"}</div>
+      </details>
+    </article>`;
+    $("#lesson-confirm-study", area).addEventListener("click", () => confirmLessonStudy(lesson.lessonId));
+    $("#lesson-start-practice", area).addEventListener("click", () => startFreeSession("lesson", lesson.lessonId));
+  }
+  function openLesson(lessonId) {
+    selectedLessonId = lessonId;
+    state = Core.markLessonActivity(state, lessonId, "viewed");
+    saveState(false);
+    renderHome();
+    renderDashboard();
+    const title = $("#lesson-detail-title");
+    if (title) { title.scrollIntoView({ behavior: "smooth", block: "start" }); title.focus({ preventScroll: true }); }
+  }
+  function confirmLessonStudy(lessonId) {
+    state = Core.markLessonActivity(state, lessonId, "confirmed");
+    const synced = Core.syncLessonCompletions(state, data.lessons, data.questions, data.cases);
+    state = synced.state;
+    const saved = saveState();
+    renderAll();
+    showToast(saved
+      ? (synced.newlyCompleted.includes(lessonId) ? "Lezione completata secondo i criteri dell’app." : "Studio confermato. Ora completa le attività collegate per chiudere la lezione.")
+      : "Conferma non salvata: spazio insufficiente nel browser.");
+  }
+  function renderReviewHome() {
+    const area = $("#review-summary");
+    if (!area) return;
+    const due = Core.planReviewQueue(state, publishedQuestions(), todayKey(), Core.FREE_SESSION_PRESETS[preferredMinutes()].reviews);
+    area.innerHTML = due.totalDue
+      ? `<p><strong>${due.totalDue} concetti</strong> sono pronti per un ripasso. In questa sessione ne vedrai al massimo ${due.today.length} in totale, riempimento incluso; gli altri resteranno suggerimenti per quando rientrerai, senza accumulo punitivo.</p>`
+      : "<p>Nessun ripasso in scadenza adesso. Il pulsante è disattivato: inizia una lezione o fai una sessione libera.</p>";
+    ["#review-start", "#hero-review"].forEach((selector) => {
+      const button = $(selector);
+      if (!button) return;
+      button.disabled = due.totalDue === 0;
+      button.textContent = due.totalDue ? `Ripassi suggeriti (max ${due.today.length})` : "Nessun ripasso in scadenza";
+    });
+  }
+  function renderDiagnosisHome() {
     const lastDiagnosis = (state.diagnostics || []).slice(-1)[0];
     if (state.activeDiagnosis && state.activeDiagnosis.status === "in-progress") {
       $("#diagnosis-summary").innerHTML = `<p>Diagnosi iniziata: ${state.activeDiagnosis.index} di ${state.activeDiagnosis.items.length} attività. Puoi riprenderla o saltarla.</p>`;
@@ -5027,17 +5975,19 @@ Nota: ${n.note}`).join("\n\n");
       $("#diagnosis-summary").innerHTML = `<p>Ultima diagnosi ${escapeHtml(new Date(lastDiagnosis.completedAt).toLocaleDateString("it-IT"))}: ${lastDiagnosis.summary.correct}/${lastDiagnosis.summary.total}. ${escapeHtml(lastDiagnosis.summary.note)}</p><ul>${rows}</ul>`;
       $("#diagnosis-start").textContent = "Ripeti diagnosi";
     } else if (state.settings.diagnosisSkippedAt) {
-      $("#diagnosis-summary").innerHTML = `<p>Diagnosi saltata: la missione si adatta comunque a progressi importati e risposte. Puoi farla quando vuoi.</p>`;
+      $("#diagnosis-summary").innerHTML = "<p>Diagnosi saltata: il percorso si adatta comunque alle tue risposte. Puoi farla quando vuoi.</p>";
       $("#diagnosis-start").textContent = "Avvia diagnosi (14 attività)";
     } else {
-      $("#diagnosis-summary").innerHTML = `<p>14 attività tra materie, inglese e informatica. Non è un esame: serve a impostare ripassi prudenti senza padronanza definitiva.</p>`;
+      $("#diagnosis-summary").innerHTML = "<p>14 attività tra materie, inglese e informatica. Non è un esame: serve a impostare ripassi prudenti senza padronanza definitiva.</p>";
       $("#diagnosis-start").textContent = "Avvia diagnosi (14 attività)";
     }
-    // Piano + settimana
-    $("#plan-summary").innerHTML = `<p><strong>${plan.minutes} minuti</strong> per <strong>${plan.weeklyGoalDays} giorni/settimana</strong> (${plan.weeklyMinutes} min/settimana)${plan.targetDate ? ` · data obiettivo ${fmtDateKey(plan.targetDate)}${plan.daysToTarget >= 0 ? ` tra ${plan.daysToTarget} giorni, circa ${plan.studyDaysToTarget} giorni di studio: ~${plan.suggestedNewPerDay} concetti da affrontare al giorno` : " (già passata: aggiornala in Impostazioni)"}` : " · nessuna data obiettivo impostata"} · ${plan.remainingConcepts} concetti ancora da consolidare.</p>
-      <p><strong>Preparazione stimata (qualitativa):</strong> ${escapeHtml(statsP1.readiness.label)}. <span class="muted">${escapeHtml(statsP1.readiness.detail)}</span></p>`;
-    $("#week-view").innerHTML = plan.week.map((d) => `<div class="week-day ${d.isToday ? "today" : ""} ${d.studied ? "studied" : ""} ${d.rest ? "rest" : ""}">
-      <strong>${d.name}</strong><span>${d.studied ? "✓ studiato" : d.rest ? "riposo" : d.isToday ? "oggi" : `${d.plannedMinutes} min`}</span></div>`).join("");
+  }
+  function renderReadinessHome() {
+    const area = $("#readiness-summary");
+    if (!area) return;
+    const st = Core.computeStats(state, data.questions, data.cases, todayKey(), { profile: currentExamProfile() });
+    area.innerHTML = `<p><strong>${escapeHtml(st.readiness.label)}</strong> — ${escapeHtml(st.readiness.detail)}</p>
+      <p class="muted">Simulazioni svolte: ${st.simulations.count}${st.simulations.lastScore !== null ? ` · ultima ${escapeHtml(st.simulations.lastScore)}` : ""}. Questo indicatore è separato dalla percentuale di completamento del corso.</p>`;
   }
 
   function sessionItemsFromStored(storedItems) {
@@ -5050,24 +6000,68 @@ Nota: ${n.note}`).join("\n\n");
   function storedItems(items) {
     return items.map((item) => ({ kind: item.kind, questionId: item.questionId || (item.question && item.question.id) || null, caseId: item.caseId || (item.caseItem && item.caseItem.id) || null, conceptId: item.conceptId || null, subject: item.subject || null, role: item.role || "studio", immediateRetry: Boolean(item.immediateRetry) }));
   }
-  function startMission(regenerate = false) {
-    if (state.activeMission && state.activeMission.status === "in-progress" && !regenerate) {
-      resumeStoredSession("mission");
-      return;
+  function archiveActiveSession() {
+    if (!state.activeMission) return;
+    state.missions.push({ ...state.activeMission, status: "interrupted", endedAt: new Date().toISOString() });
+    state.activeMission = null;
+    quizSession = null;
+  }
+  function startFreeSession(mode = "mixed", lessonId = null) {
+    if (state.activeMission && state.activeMission.status === "in-progress") {
+      const sameLesson = mode === "lesson" && lessonId && state.activeMission.lessonId === lessonId;
+      const sameReview = mode === "review" && state.activeMission.sessionKind === "free-review";
+      if (sameLesson || sameReview) { resumeStoredSession("mission"); return; }
+      if (!confirm("Hai una sessione interrotta. Le risposte già date restano salvate. Archiviarla e iniziare questa nuova sessione?")) {
+        resumeStoredSession("mission");
+        return;
+      }
+      archiveActiveSession();
     }
-    if (regenerate && state.activeMission && !confirm("Rigenerare la missione? Le risposte già date restano nei progressi, la missione interrotta viene archiviata.")) return;
-    if (regenerate && state.activeMission) {
-      state.missions.push({ ...state.activeMission, status: "interrupted", endedAt: new Date().toISOString() });
-      state.activeMission = null;
-    }
-    const built = Core.buildMission({ questions: data.questions, cases: data.cases, state, dateKey: todayKey(), minutes: state.profile.dailyGoalMinutes });
+    const built = Core.buildFreeSession({
+      state, lessons: data.lessons, questions: data.questions, cases: data.cases,
+      minutes: preferredMinutes(), mode, lessonId, dateKey: todayKey()
+    });
+    if (!built.items.length) { showToast(built.emptyReason || "Nessuna attività disponibile per questa sessione."); renderReviewHome(); return; }
+    const nowIso = new Date().toISOString();
+    if (built.lessonId) state = Core.markLessonActivity(state, built.lessonId, "session", nowIso);
     state.activeMission = {
-      id: `mission-${Date.now()}`, dateKey: todayKey(), minutes: built.preset.minutes, status: "in-progress",
-      items: storedItems(built.items), index: 0, results: {}, startedAt: new Date().toISOString(),
-      composition: built.composition, dueTotal: built.dueTotal, deferredReviews: built.deferredReviews
+      id: `session-${Date.now()}`, dateKey: todayKey(), minutes: built.minutes,
+      sessionKind: mode === "lesson" ? "free-lesson" : mode === "review" ? "free-review" : "free-mixed",
+      lessonId: built.lessonId, subject: built.subject, status: "in-progress",
+      items: storedItems(built.items), index: 0, results: {}, startedAt: nowIso,
+      composition: built.composition, dueTotal: built.dueTotal || 0, deferredReviews: built.deferredReviews || 0
     };
+    selectedLessonId = built.lessonId || selectedLessonId;
     saveState();
     resumeStoredSession("mission");
+  }
+  function startNewLesson() {
+    const course = courseProgress();
+    const next = course.lessons.find((lesson) => lesson.status === "da-iniziare")
+      || course.lessons.find((lesson) => lesson.status === "da-consolidare")
+      || course.lessons[0];
+    if (!next) { showToast("Nessuna lezione disponibile."); return; }
+    openLesson(next.lessonId);
+  }
+  function resumeTargetAction(target) {
+    if (target.kind === "session") { resumeStoredSession("mission"); return; }
+    if (target.kind === "diagnosis") { resumeStoredSession("diagnosis"); return; }
+    if (target.kind === "simulation") { showView("simulation"); return; }
+    if (target.kind === "oral" || target.kind === "oral-simulation") { showView("oral"); return; }
+    if (target.kind === "branching") { showView("materials"); return; }
+    if (target.lessonId) { openLesson(target.lessonId); return; }
+    startFreeSession("mixed");
+  }
+  function resumeFreePath() {
+    resumeTargetAction(Core.resumeTarget(state, data.lessons, data.questions, data.cases));
+  }
+  function startMission(regenerate = false) {
+    // Compatibilità interna: le vecchie "missioni" sono ora sessioni libere.
+    if (regenerate && state.activeMission) {
+      if (!confirm("Archiviare la sessione interrotta? Le risposte già date restano nei progressi.")) return;
+      archiveActiveSession();
+    }
+    startFreeSession("mixed");
   }
   function startDiagnosis() {
     if (state.activeDiagnosis && state.activeDiagnosis.status === "in-progress") { resumeStoredSession("diagnosis"); return; }
@@ -5090,7 +6084,9 @@ Nota: ${n.note}`).join("\n\n");
       answered: Object.keys(stored.results || {}).length,
       correct: Object.values(stored.results || {}).filter((r) => r.correct).length,
       startedAt: Date.parse(stored.startedAt) || Date.now(), questionStartedAt: Date.now(),
-      feedback: null, optionOrder: null, optionQuestionId: null
+      feedback: null, optionOrder: null, optionQuestionId: null,
+      lessonId: stored.lessonId || null, sessionKind: stored.sessionKind || null,
+      lessonTitle: stored.lessonId ? (Core.buildCoursePath(data.lessons, data.questions, data.cases).find((l) => l.lessonId === stored.lessonId)?.title || null) : null
     };
     // Se l'attività corrente ha già un risultato (feedback interrotto), mostralo senza registrare di nuovo.
     const current = items[quizSession.index];
@@ -5117,8 +6113,12 @@ Nota: ${n.note}`).join("\n\n");
       const mission = { ...state.activeMission, status: "completed", completedAt: new Date().toISOString(), correct: quizSession.correct, answered: quizSession.answered };
       state.missions.push(mission);
       state.activeMission = null;
+      if (mission.lessonId) state = Core.markLessonActivity(state, mission.lessonId, "started", mission.completedAt);
+      const synced = Core.syncLessonCompletions(state, data.lessons, data.questions, data.cases, mission.completedAt);
+      state = synced.state;
       saveState();
-      awardAndCelebrate({ type: "mission", sourceKey: mission.dateKey, reason: "Missione quotidiana completata" });
+      awardAndCelebrate({ type: "mission", sourceKey: mission.dateKey, reason: "Sessione libera completata" });
+      if (synced.newlyCompleted.length) showToast("Lezione completata secondo i criteri dell’app.");
     } else if (quizSession.type === "diagnosis" && state.activeDiagnosis) {
       const attempts = Object.values(state.activeDiagnosis.results || {}).filter((r) => r.questionId);
       const summary = Core.summarizeDiagnosis(attempts, data.questions);
@@ -5142,7 +6142,7 @@ Nota: ${n.note}`).join("\n\n");
         <div class="stat"><strong>${pct(st.accuracyHistorical)}</strong><span>accuratezza storica</span></div>
         <div class="stat"><strong>${pct(st.coverage)}</strong><span>copertura concetti</span></div>
         <div class="stat"><strong>${st.simulations.count}</strong><span>simulazioni${st.simulations.lastScore !== null ? ` · ultima ${st.simulations.lastScore}` : ""}</span></div>
-        <div class="stat"><strong>${st.week.attempts}</strong><span>attività questa settimana</span></div>
+        <div class="stat"><strong>${st.week.attempts}</strong><span>attività negli ultimi 7 giorni</span></div>
         <div class="stat"><strong>${st.casesReviewed}/${st.casesTotal}</strong><span>casi affrontati</span></div>
       </div>
       <h4>Stati di padronanza</h4>
@@ -5394,45 +6394,51 @@ Nota: ${n.note}`).join("\n\n");
   }
 
   /* ---- Dashboard / gamification UI ---- */
-  function streakRecoveryCandidate() {
-    const today = todayKey();
-    const studied = new Set(Core.studyDateKeys(state));
-    const recovered = new Set(state.gamification.streakRecovery.recoveredDates || []);
-    for (let back = 1; back <= 3; back += 1) {
-      const key = Core.addDaysToDateKey(today, -back);
-      if (!studied.has(key) && !recovered.has(key) && [...studied].some((k) => Core.diffDateKeys(k, key) > 0)) return key;
-    }
-    return null;
-  }
+
   function renderDashboard() {
     const area = $("#home-dashboard");
     if (!area || !data.questions.length) return;
-    const gamification = state.gamification;
-    const rank = Core.rankForXp(gamification.xp);
-    const streak = Core.computeStudyStreak(state, todayKey(), state.profile.weeklyGoalDays);
-    const weekly = Core.weeklyMissions(state, todayKey());
-    const badges = Core.BADGE_DEFS.filter((def) => gamification.badges[def.id]).length;
-    const places = Core.evaluateMap(state, data.questions).filter((place) => place.unlocked).length;
-    const recovery = streakRecoveryCandidate();
+    const course = courseProgress();
     area.innerHTML = `
-      <p><strong>${escapeHtml(rank.current.label)}</strong> · ${rank.xp} XP${rank.next ? ` · ${rank.xpToNext} XP a «${escapeHtml(rank.next.label)}»` : " · grado massimo"}
-      · serie ${streak.streak} giorni${streak.recoveredUsed ? ` (con ${streak.recoveredUsed} recupero)` : ""} · badge ${badges}/${Core.BADGE_DEFS.length} · luoghi mappa ${places}/${Core.MAP_PLACES.length}</p>
-      <div class="xp-track" role="progressbar" aria-label="Avanzamento grado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill xp-fill--${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}" data-progress="${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}"></div></div>
-      <p class="muted">Missioni settimanali: ${weekly.map((m) => `${escapeHtml(m.label)} ${m.progress}/${m.target}${m.claimed ? " ✓" : m.complete ? " (da riscuotere)" : ""}`).join(" · ")}</p>
-      ${recovery ? `<p>Hai saltato il ${fmtDateKey(recovery)}: puoi proteggere la serie con il recupero settimanale (il giorno resta segnato come recupero, non come studio).
-        <button class="button" type="button" id="streak-recovery">Usa recupero serie</button></p>` : ""}`;
+      <p><strong>${fmtPercent(course.percent)}% avanzamento ponderato</strong> · lezioni completate ${course.lessonsCompleted}/${course.lessonsTotal} · da iniziare ${course.lessonsNotStarted} · in corso ${course.lessonsInProgress} · da consolidare ${course.lessonsToConsolidate}</p>
+      ${progressBarHtml(course.percent)}
+      <div class="stat-grid">
+        <div class="stat"><strong>${course.lessonsCompleted}/${course.lessonsTotal}</strong><span>lezioni completate</span></div>
+        <div class="stat"><strong>${course.conceptsConsolidated}/${course.conceptsTotal}</strong><span>concetti consolidati</span></div>
+        <div class="stat"><strong>${course.casesDone}/${course.casesTotal}</strong><span>casi svolti</span></div>
+        <div class="stat"><strong>${course.conceptsSeen}/${course.conceptsTotal}</strong><span>concetti incontrati</span></div>
+      </div>
+      <p>${escapeHtml(estimateText(course))}</p>
+      <p class="muted">Formula trasparente dell’avanzamento ponderato: circa 30% lezioni, 55% concetti consolidati/padroneggiati e fino a 15% casi svolti con esito sufficiente. Nelle materie con pochi casi il peso dei casi è ridotto in proporzione, così un solo caso non vale 15 punti. Le lezioni “da consolidare” contano 0,75. I conteggi grezzi sopra sono la distanza reale dal completamento.</p>
+      <div class="course-subject-grid">
+        ${course.bySubject.map((item) => `<div class="subject-row">
+          <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br>
+          <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · mancano ${item.lessonsRemaining} · concetti ${item.conceptsConsolidated}/${item.conceptsTotal}</span></span>
+          <span>${fmtPercent(item.percent)}%</span>${progressBarHtml(item.percent)}
+        </div>`).join("")}
+      </div>`;
     applyProgressBars(area);
-    const recoveryButton = $("#streak-recovery", area);
-    if (recoveryButton) recoveryButton.addEventListener("click", () => {
-      const result = Core.useStreakRecovery(state, recovery);
-      if (!result.applied) { showToast(result.reason); return; }
-      state = result.state;
-      const badgeResult = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases });
-      state = badgeResult.state;
-      const saved = saveState();
-      renderAll();
-      showToast(saved ? result.reason : "Recupero non salvato: spazio insufficiente nel browser.");
-    });
+    renderCourseDetail(course);
+  }
+  function renderCourseDetail(courseInput = null) {
+    const area = $("#course-detail");
+    if (!area || !data.questions.length) return;
+    const course = courseInput || courseProgress();
+    area.innerHTML = `
+      <p><strong>${fmtPercent(course.percent)}% avanzamento ponderato</strong> · ${course.lessonsCompleted}/${course.lessonsTotal} lezioni completate · ${course.lessonsNotStarted} da iniziare · ${course.lessonsInProgress} in corso · ${course.lessonsToConsolidate} da consolidare</p>
+      ${progressBarHtml(course.percent)}
+      <p>Concetti: ${course.conceptsConsolidated}/${course.conceptsTotal} consolidati/padroneggiati · ${course.conceptsInConsolidation} in consolidamento · ${course.conceptsFragile} fragili · ${course.conceptsNeverSeen} mai incontrati.<br>
+      Casi: ${course.casesDone}/${course.casesTotal} svolti con esito sufficiente · ${course.casesAttempted} tentati · ${course.casesReview} da ripassare · ${course.casesRemaining} non ancora svolti.</p>
+      <p>${escapeHtml(estimateText(course))}</p>
+      <div class="course-subject-grid">
+        ${course.bySubject.map((item) => `<div class="subject-row">
+          <span><strong>${escapeHtml(SUBJECT_LABELS[item.subject] || item.subject)}</strong><br>
+          <span class="muted">Lezioni ${item.lessonsCompleted}/${item.lessonsTotal} · concetti ${item.conceptsConsolidated}/${item.conceptsTotal} · casi ${item.casesDone}/${item.casesTotal}</span></span>
+          <span>${fmtPercent(item.percent)}%</span>${progressBarHtml(item.percent)}
+        </div>`).join("")}
+      </div>
+      <p class="muted">Criterio lezione: studio confermato + almeno 70% concetti affrontati + almeno 60% degli affrontati con risposta corretta + casi collegati richiesti. Se oltre il 25% dei concetti resta fragile, la lezione è “da consolidare”; il ripasso ravvicinato dopo una risposta corretta non è fragilità.</p>`;
+    applyProgressBars(area);
   }
   function renderGamification() {
     const area = $("#gamification-dashboard");
@@ -5440,7 +6446,6 @@ Nota: ${n.note}`).join("\n\n");
     const gamification = state.gamification;
     const rank = Core.rankForXp(gamification.xp);
     const todayEarned = gamification.xpEvents.filter((e) => e.dateKey === todayKey() && e.type !== "migration").reduce((sum, e) => sum + (e.amount || 0), 0);
-    const weekly = Core.weeklyMissions(state, todayKey());
     const badgeResult = Core.BADGE_DEFS.map((def) => ({ ...def, unlocked: Boolean(gamification.badges[def.id]), unlockedAt: gamification.badges[def.id]?.unlockedAt }));
     const places = Core.evaluateMap(state, data.questions);
     const records = { ...gamification.personalRecords, ...Core.computePersonalRecords(state) };
@@ -5450,10 +6455,6 @@ Nota: ${n.note}`).join("\n\n");
       ${gamification.migratedXp ? `· include ${gamification.migratedXp} XP di partenza prudenti da P0/P1` : ""}</p>
       <div class="xp-track" role="progressbar" aria-label="Avanzamento grado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rank.progress * 100)}"><div class="xp-fill xp-fill--${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}" data-progress="${Math.max(0, Math.min(100, Math.round(rank.progress * 100)))}"></div></div>
       <p class="muted">Regole XP: niente XP per retry immediato, soluzione vista prima o ripetizione immediata; diminishing returns sulla stessa attività; tetto giornaliero ${Core.XP_DAILY_CAP}. Suoni ${state.settings.soundEnabled ? "attivi" : "disattivati"} (Impostazioni), animazioni ${state.settings.reduceMotion ? "ridotte" : "normali"}.</p>
-      <h4>Missioni settimanali (${fmtDateKey(weekly[0].weekStart)}–${fmtDateKey(weekly[0].weekEnd)})</h4>
-      ${weekly.map((mission) => `<div class="weekly-mission"><strong>${escapeHtml(mission.label)}</strong> · ${escapeHtml(mission.progress)}/${escapeHtml(mission.target)} · ${escapeHtml(mission.rewardXp)} XP
-        <br><span class="muted">${escapeHtml(mission.detail)}</span>
-        ${mission.claimed ? '<span class="pill">Riscossa ✓</span>' : mission.complete ? `<button class="button primary" type="button" data-claim-weekly="${escapeHtml(mission.id)}">Riscuoti ${escapeHtml(mission.remainingXp)} XP${mission.claimedXp ? ` (già riscossi ${escapeHtml(mission.claimedXp)})` : ""}</button>` : ""}</div>`).join("")}
       <h4>Badge personali</h4>
       <div class="badge-grid">${badgeResult.map((badge) => `<div class="badge-card ${badge.unlocked ? "unlocked" : ""}"><strong>${badge.unlocked ? "★" : "☆"} ${escapeHtml(badge.label)}</strong><span class="muted">${escapeHtml(badge.detail)}${badge.unlockedAt ? ` · ${escapeHtml(new Date(badge.unlockedAt).toLocaleDateString("it-IT"))}` : ""}</span></div>`).join("")}</div>
       <h4>Mappa stilizzata di Cagliari</h4>
@@ -5476,11 +6477,11 @@ Nota: ${n.note}`).join("\n\n");
         <div class="stat"><strong>${escapeHtml(records.bestSimulationPercent || 0)}%</strong><span>migliore simulazione (del massimo)</span></div>
         <div class="stat"><strong>${escapeHtml(records.bestOralPercent || 0)}%</strong><span>migliore orale</span></div>
         <div class="stat"><strong>${escapeHtml(records.bestBranchingPercent || 0)}%</strong><span>migliore caso a bivi</span></div>
-        <div class="stat"><strong>${escapeHtml(records.studyDays || 0)}</strong><span>giorni di studio reali</span></div>
+        <div class="stat"><strong>${escapeHtml(records.studyDays || 0)}</strong><span>giornate con studio registrato</span></div>
       </div>
       <h4>Sfide personali asincrone (solo codice locale, nessun backend)</h4>
       <form id="challenge-form" class="form-grid">
-        <label>Titolo sfida <input id="challenge-title" type="text" maxlength="90" value="Sfida della settimana"></label>
+        <label>Titolo sfida <input id="challenge-title" type="text" maxlength="90" value="Sfida personale"></label>
         <label>Tipo
           <select id="challenge-type">
             <option value="simulation">Punteggio simulazione</option>
@@ -5508,21 +6509,8 @@ Nota: ${n.note}`).join("\n\n");
         }).join("") : '<p class="muted">Nessuna sfida creata o importata.</p>'}
       </div>
       <h4>Ultimi XP</h4>
-      ${gamification.xpEvents.length ? [...gamification.xpEvents].slice(-8).reverse().map((event) => `<div class="history-item">+${escapeHtml(event.amount)} XP · ${escapeHtml(event.type)} · ${escapeHtml(event.reason || "")} <span class="muted">${escapeHtml(new Date(event.at).toLocaleString("it-IT"))}</span></div>`).join("") : '<p class="muted">Nessun XP ancora: completa una missione o una domanda.</p>'}`;
+      ${gamification.xpEvents.length ? [...gamification.xpEvents].slice(-8).reverse().map((event) => `<div class="history-item">+${escapeHtml(event.amount)} XP · ${escapeHtml(event.type)} · ${escapeHtml(event.reason || "")} <span class="muted">${escapeHtml(new Date(event.at).toLocaleString("it-IT"))}</span></div>`).join("") : '<p class="muted">Nessun XP ancora: completa una sessione o una domanda.</p>'}`;
     applyProgressBars(area);
-    $$("[data-claim-weekly]", area).forEach((button) => button.addEventListener("click", () => {
-      const result = Core.claimWeeklyMission(state, button.dataset.claimWeekly);
-      state = result.state;
-      const badgeResult2 = Core.evaluateBadges(state, { questions: data.questions, cases: data.cases });
-      state = badgeResult2.state;
-      const saved = saveState();
-      renderAll();
-      showToast(!saved
-        ? "Riscossione non salvata: spazio insufficiente nel browser."
-        : result.awarded
-          ? `Missione settimanale ${result.partial ? "riscossa in parte (tetto giornaliero): il resto resta riscuotibile questa settimana" : "riscossa"}: +${result.awarded} XP.`
-          : result.reason);
-    }));
     $$("[data-map-study]", area).forEach((button) => button.addEventListener("click", () => {
       showView("study");
       $("#study-mode").value = "subject";
@@ -6389,7 +7377,7 @@ Nota: ${n.note}`).join("\n\n");
     window.speechSynthesis.speak(utterance);
     ttsStatus(preferred
       ? `Lettura in corso con voce inglese (${preferred.name}).`
-      : "Nessuna voce inglese installata: il dispositivo potrebbe leggere con voce italiana. Controlla le voci nelle impostazioni del telefono.");
+      : "Nessuna voce inglese installata: il dispositivo potrebbe leggere con voce italiana. Controlla le voci nelle impostazioni del tablet.");
     return true;
   }
   function stopSpeech() {
@@ -6419,7 +7407,7 @@ Nota: ${n.note}`).join("\n\n");
       if (!("speechSynthesis" in window)) {
         ttsStatus("Sintesi vocale non disponibile su questo browser: leggi la frase ad alta voce e confronta la traduzione.");
       } else if (!voices.length) {
-        ttsStatus("Nessuna voce inglese rilevata: la lettura potrebbe usare la voce italiana. Puoi installare una voce inglese dalle impostazioni del telefono.");
+        ttsStatus("Nessuna voce inglese rilevata: la lettura potrebbe usare la voce italiana. Puoi installare una voce inglese dalle impostazioni del tablet.");
       }
     }
     const rate = $("#tts-rate");

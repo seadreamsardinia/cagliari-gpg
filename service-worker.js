@@ -1,9 +1,9 @@
 "use strict";
-/* CagliariGPG P2.1 service worker — offline completo, nessun tracking, nessuna notifica.
+/* CagliariGPG P2.2.1 service worker — offline completo, nessun tracking, nessuna notifica.
    Percorsi relativi: funziona in sottopercorso GitHub Pages (es. /repo/).
 
    Regole di coerenza (anti "mix di versioni"):
-   - CACHE_VERSION cambia a OGNI rilascio di codice/contenuti (P2.1 = p2-1-v1).
+   - CACHE_VERSION cambia a OGNI rilascio di codice/contenuti (P2.2.1 = p2-2-1-v1).
    - Asset di una versione sono immutabili: fetch cache-first dentro la versione,
      niente stale-while-revalidate che mescola file vecchi e nuovi.
    - Installazione resiliente: un singolo asset 404/errore di rete non blocca
@@ -12,7 +12,7 @@
    - In cache entra solo response.ok same-origin; mai risposte di errore.
    - Niente skipWaiting automatico: l'aggiornamento parte solo dopo conferma
      dell'utente (messaggio SKIP_WAITING dalla pagina). */
-const CACHE_VERSION = "cagliari-gpg-p2-1-v1";
+const CACHE_VERSION = "cagliari-gpg-p2-2-1-v1";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const CACHE_PREFIX = "cagliari-gpg-";

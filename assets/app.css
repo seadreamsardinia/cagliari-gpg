@@ -1,4 +1,4 @@
-/* CagliariGPG P2.1 — tema chiaro/scuro vero, testo grande uniforme, accessibilità.
+/* CagliariGPG P2.2.1 Percorso libero — tema chiaro/scuro vero, testo grande uniforme, accessibilità.
    Contratti con app.js (NON rinominare):
    - <html data-theme="auto|light|dark" data-text-size="normal|large|xlarge"
            data-contrast="normal|high" data-motion="normal|reduced">
@@ -268,7 +268,7 @@ a.external-link::after {
 .brand h1 { margin: 0; font-size: 1.35rem; line-height: 1.1; color: var(--brand); }
 .eyebrow { margin: 0 0 .25rem; color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .version-badge { margin: 0; padding: .4rem .65rem; border-radius: 999px; background: var(--brand-bg); color: #ffffff; font-size: .8rem; font-weight: 700; white-space: nowrap; }
-.app-main { width: min(920px, 100%); margin: 0 auto; padding: 1rem; }
+.app-main { width: min(1080px, 100%); margin: 0 auto; padding: 1rem; }
 .view { display: grid; gap: 1rem; }
 .view[hidden], [hidden] { display: none !important; }
 .card {
@@ -469,12 +469,55 @@ audio { width: 100%; margin-top: .6rem; min-height: 48px; }
 .informatica-scenario-choices { display: grid; gap: .6rem; margin-top: .8rem; }
 .lang-en { font-style: normal; }
 
+
+/* P2.2.1: percorso libero tablet */
+.course-progress-summary { margin-top: 1rem; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); border-radius: 16px; padding: 1rem; }
+.course-progress-summary .course-percent { font-size: 2.2rem; font-weight: 950; line-height: 1; }
+.course-progress-summary .progress-track { background: rgba(255,255,255,.28); margin-top: .7rem; }
+.duration-picker { border: 0; padding: 0; margin: 1rem 0 0; }
+.duration-picker legend { font-weight: 850; margin-bottom: .55rem; }
+.duration-options { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .55rem; }
+.duration-options label { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 56px; border: 2px solid rgba(255,255,255,.55); border-radius: 14px; padding: .55rem .35rem; background: rgba(255,255,255,.1); cursor: pointer; text-align: center; }
+.duration-options label:has(input:checked) { background: #ffffff; color: #123c5a; border-color: #ffffff; }
+.duration-options input { width: 1.35rem; height: 1.35rem; min-height: 1.35rem; flex: 0 0 auto; }
+.hero-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.large-action { min-height: 64px; font-size: 1.08rem; padding: 1rem; }
+.lesson-list { display: grid; gap: 1rem; margin-top: 1rem; }
+.lesson-group { border: 1px solid var(--border); border-radius: 16px; padding: .8rem; background: var(--surface-soft); }
+.lesson-group > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; font-weight: 900; color: var(--brand); }
+.lesson-rows { display: grid; gap: .65rem; margin-top: .7rem; }
+.lesson-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .8rem; align-items: center; border: 1px solid var(--border); border-radius: 14px; padding: .85rem; background: var(--surface); }
+.lesson-row h4 { margin: .15rem 0 .35rem; }
+.lesson-status { font-weight: 900; }
+.lesson-status.completata { color: var(--success); }
+.lesson-status.da-consolidare { color: var(--warning); }
+.lesson-status.in-corso { color: var(--brand); }
+.lesson-detail { border: 2px solid var(--accent-border); border-radius: 16px; padding: 1rem; margin-top: 1rem; background: var(--surface-soft); }
+.lesson-detail .lesson-body { max-height: 34rem; overflow: auto; padding-right: .4rem; line-height: 1.65; }
+.lesson-criteria { display: grid; gap: .4rem; margin: .8rem 0; padding-left: 1.3rem; }
+.course-subject-grid { display: grid; gap: .65rem; margin-top: 1rem; }
+@media (min-width: 700px) {
+  .lesson-rows { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .course-subject-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bottom-nav button { font-size: .9rem; }
+}
+@media (min-width: 700px) and (orientation: landscape) {
+  .hero-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .lesson-rows { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .hero-actions { grid-template-columns: 1fr; }
+  .duration-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .lesson-row { grid-template-columns: 1fr; }
+  .lesson-row .button { width: 100%; }
+}
+
 @media (min-width: 700px) {
   .app-main { padding: 1.5rem; }
   .stat-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; }
   .simulation-nav { grid-template-columns: repeat(10,minmax(0,1fr)); }
-  .bottom-nav { width: min(920px,100%); margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); border-radius: 18px 18px 0 0; }
+  .bottom-nav { width: min(1080px,100%); margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); border-radius: 18px 18px 0 0; }
   .badge-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .distribution-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .dimension-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }

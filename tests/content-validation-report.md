@@ -1,5 +1,8 @@
 # CagliariGPG P2.1 — Rapporto contenuti e fonti
 
+> Documento storico della versione indicata; per P2.2.1 vedi `tests/p221-corrections-report.md`.
+
+
 Data: 21 dicembre 2026
 
 ## Conteggi

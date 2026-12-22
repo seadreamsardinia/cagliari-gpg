@@ -1,5 +1,8 @@
 # CagliariGPG P2.1 — Rapporto test
 
+> Documento storico della versione indicata; per P2.2.1 vedi `tests/p221-corrections-report.md`.
+
+
 Data: 21 dicembre 2026
 
 ## Validatore contenuti
@@ -25,3 +28,11 @@ VALIDAZIONE SUPERATA (warning: trap penale 38/60)
 ## Non dichiarato come testato
 
 Browser/dispositivo Android reale, installazione PWA, offline reale, update P2→P2.1 su GitHub Pages, microfono, voci TTS, TalkBack e backup legacy reali: da collaudare con `CHECKLIST-COLLAUDO.md`. GitHub non aggiornato: pubblicazione a cura di Piergiorgio dopo revisione.
+
+## Aggiornamento P2.2 Percorso libero
+
+- Validatore contenuti superato: 460 domande, 48 casi, 7 dispense, 500 mapping legacy; warning non bloccante trap penale 38/60.
+- `node tests/run-tests.mjs`: 29/29 superati.
+- `node tests/p21-regressions.mjs`: 59/59 superate.
+- `node tests/p22-regressions.mjs`: 14/14 superate.
+- Dettagli, criteri completamento e limiti: `tests/p22-percorso-libero-report.md`.

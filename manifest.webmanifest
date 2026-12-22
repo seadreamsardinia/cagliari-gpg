@@ -4,7 +4,7 @@
     "education",
     "productivity"
   ],
-  "description": "Studio personale P2.1 per il concorso Guardia Particolare Giurata del Comune di Cagliari: missioni, ripasso programmato, simulazioni, urna orale, ascolto inglese, informatica interattiva, casi a bivi. Dati solo sul dispositivo.",
+  "description": "Percorso libero P2.2.1 per il concorso Guardia Particolare Giurata del Comune di Cagliari: lezioni riprendibili in qualunque momento, progressi e distanza dal completamento, ripassi senza debito, simulazioni, urna orale, ascolto inglese, informatica interattiva e casi a bivi. Pensata per tablet Android e turnisti. Dati solo sul dispositivo.",
   "dir": "ltr",
   "display": "standalone",
   "display_override": [
@@ -39,8 +39,8 @@
   ],
   "id": "./index.html",
   "lang": "it",
-  "name": "CagliariGPG — Studio GPG Cagliari",
-  "orientation": "portrait",
+  "name": "CagliariGPG — Percorso libero",
+  "orientation": "any",
   "prefer_related_applications": false,
   "scope": "./",
   "short_name": "CagliariGPG",

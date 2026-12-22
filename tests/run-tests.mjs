@@ -242,18 +242,19 @@ function p0State() {
   };
 }
 
-test("migrazione stato/backup P0 v2 -> P2 v4 senza perdita", () => {
+test("migrazione stato/backup P0 v2 -> P2.2 v5 senza perdita", () => {
   const before = p0State();
   assert.equal(Core.validateStateShape(before).ok, true);
   const migrated = Core.migrateState(before, "2026-12-21T09:00:00.000Z");
-  assert.equal(migrated.schemaVersion, 4);
-  assert.equal(migrated.appVersion, "0.3.1-p2.1");
+  assert.equal(migrated.schemaVersion, 5);
+  assert.equal(migrated.appVersion, "0.4.1-p2.2.1");
   assert.equal(migrated.attempts.length, 1);
   assert.equal(migrated.simulations.length, 1);
   assert.deepEqual(migrated.bookmarks, before.bookmarks);
   assert.deepEqual(migrated.migrations[0].rawPayload, { answers: { 1: 0 } });
   assert.deepEqual(migrated.campoExtraP0, { conservare: true });
-  assert.equal(migrated.profile.dailyGoalMinutes, 20); // 30 P0 -> tetto P1 20
+  assert.equal(migrated.profile.dailyGoalMinutes, 30); // P2.2: 30 minuti è una durata libera valida
+  assert.equal(migrated.profile.preferredSessionMinutes, 30);
   assert.equal(migrated.profile.weeklyGoalDays, 6);
   assert.deepEqual(migrated.missions, []);
   assert.deepEqual(migrated.diagnostics, []);
@@ -265,7 +266,7 @@ test("migrazione stato/backup P0 v2 -> P2 v4 senza perdita", () => {
   // backup P0 (envelope v2) -> merge in P1
   const envelope = { format: "cagliari-gpg-backup", schemaVersion: 2, payload: before, checksum: crypto.createHash("sha256").update(Core.canonicalStringify(before)).digest("hex") };
   const merged = Core.mergeBackupState(Core.createEmptyState(), JSON.parse(JSON.stringify(envelope)).payload, "2026-12-21T09:00:00.000Z");
-  assert.equal(merged.schemaVersion, 4);
+  assert.equal(merged.schemaVersion, 5);
   assert.equal(merged.attempts.length, 1);
   assert.equal(Object.keys(merged.concepts).length, 3);
   const mergedTwice = Core.mergeBackupState(merged, before, "2026-12-21T10:00:00.000Z");
@@ -370,7 +371,7 @@ test("P1 missione scenari: vuoto, importato legacy, arretrati con tetto/redistri
     { fileName: "avanzato.json", edition: "advanced", payload: fixture("advanced-valid.json") }
   ], legacyMap, questions, empty);
   const imported = Core.applyLegacyImport(empty, analysis, "merge", "2026-12-21T09:00:00.000Z").state;
-  assert.equal(imported.schemaVersion, 4);
+  assert.equal(imported.schemaVersion, 5);
   Object.values(imported.concepts).forEach((c) => assert.ok(c.srs.dueDate, "SRS seed dopo import legacy"));
   const missionImported = Core.buildMission({ questions, cases: casesAll, state: imported, dateKey: "2026-12-21", minutes: 15, rng: seededRng(2) });
   assertMissionShape(missionImported, 15);
@@ -474,13 +475,15 @@ test("P1 lessons 7 dispense aggiornate, link sezione e mappe complete", () => {
   assert.deepEqual(Core.normalizeLessons(null).dispense, []);
 });
 
-test("smoke UI P2.1: missione/diagnosi/piano/note/orale/bivi/PWA, nessun tracking", () => {
+test("smoke UI P2.2: percorso libero/diagnosi/note/orale/bivi/PWA, nessun tracking", () => {
   const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
-  assert.match(index, /P2\.1 · dati locali/);
-  assert.match(index, /Missione quotidiana/);
+  assert.match(index, /P2\.2\.1 · percorso libero · offline/);
+  assert.match(index, /Percorso libero/);
+  assert.match(index, /Nuova lezione/);
+  assert.doesNotMatch(index, /Missione di oggi|Missione quotidiana|6 giorni a settimana/);
   assert.match(index, /Diagnosi breve/);
-  assert.match(index, /Piano di studio/);
+  assert.match(index, /Distanza dal completamento/);
   assert.match(index, /Urna orale/);
   assert.match(index, /manifest\.webmanifest/);
   assert.match(index, /Installa app/);
@@ -512,7 +515,7 @@ test("P2 migrazione v3->v4 lossless, XP prudente una tantum, nessuna serie inven
   };
   assert.equal(Core.validateStateShape(v3).ok, true);
   const migrated = Core.migrateState(v3, "2026-12-21T09:00:00.000Z");
-  assert.equal(migrated.schemaVersion, 4);
+  assert.equal(migrated.schemaVersion, 5);
   assert.deepEqual(migrated.campoExtraV3, { conservare: [1, 2, 3] });
   assert.deepEqual(migrated.migrations[0].rawPayload, { answers: { 1: 2 } });
   assert.equal(migrated.attempts.length, 1);
@@ -552,7 +555,7 @@ test("P2 migrazione v3->v4 lossless, XP prudente una tantum, nessuna serie inven
   assert.equal(mergedTwice.gamification.xp, 47); // evento migrazione deduplicato
   assert.equal(mergedTwice.attempts.length, 1);
   const mergedV3 = Core.mergeBackupState(Core.createEmptyState(), v3, "2026-12-21T12:00:00.000Z");
-  assert.equal(mergedV3.schemaVersion, 4);
+  assert.equal(mergedV3.schemaVersion, 5);
   assert.equal(mergedV3.gamification.xp, 47);
 });
 
@@ -803,7 +806,7 @@ test("P2 PWA statica: manifest, icone PNG 192/512/maskable, service worker, offl
     assert.ok(fs.existsSync(path.join(root, icon.src)), icon.src);
   });
   const sw = fs.readFileSync(path.join(root, "service-worker.js"), "utf8");
-  assert.match(sw, /CACHE_VERSION = "cagliari-gpg-p2-1-v\d+"/);
+  assert.match(sw, /CACHE_VERSION = "cagliari-gpg-p2-2-1-v\d+"/);
   ["index.html", "offline.html", "manifest.webmanifest", "assets/app.css", "assets/app.js",
    "data/questions.json", "data/cases.json", "data/lessons.json", "data/exam-profiles.json",
    "assets/icons/icon-192.png", "assets/icons/icon-maskable-512.png"].forEach((asset) => {
